@@ -1,7 +1,7 @@
 # bateekh — halal & boycott scanner with a watermelon pal
 
 Scan a barcode → bateekh checks every ingredient (HalalLens), checks the brand and its owner against the
-Tech for Palestine boycott list, and shows approved community reports. Your pal (Bateekh the watermelon,
+Tech for Palestine boycott list, and shows approved community reports. Your pal (bateekh the watermelon,
 plus 5 more) levels up as you scan. 10% of profits go to Palestine.
 
 Built with Expo SDK 58 (React Native, TypeScript). Backend: Supabase project **bateekh** (Sydney).
@@ -18,13 +18,13 @@ Built with Expo SDK 58 (React Native, TypeScript). Backend: Supabase project **b
 
 | Screen | What it does | Talks to |
 |---|---|---|
-| Onboarding | 3 steps: meet Bateekh, what each scan checks, sign in or skip | Supabase Auth |
+| Onboarding | 3 steps: meet bateekh, what each scan checks, sign in or skip | Supabase Auth |
 | Home | Pal, level, streak number, scan button, "kept from boycotted brands" (you + everyone) | `global_kept_total()` |
 | Scan | Barcode camera, or type a brand / ingredient | Open Food Facts, HalalLens, boycott list, community reports |
 | Result | Verdict, halal + boycott tiles, why it's boycotted, alternatives, "I put it back", ingredients, share, report | `scans`, `kept`, Open Prices |
 | Pal | Switch pals, outfits, each pal's own exclusives (earned by bond) | profile (`xp`, `pal_char`) |
 | Scans | History and your put-back total | — |
-| More | Account, Plus, family circle, report a product, my reports, admin review, currency, delete account | |
+| More | Account, bateekh+, family circle, report a product, my reports, admin review, currency, delete account | |
 | Report | Not halal / should be boycotted, reason, link, label photo | `submissions`, `submission-photos` |
 | Review (admin only) | Waiting / approved / rejected, label photo, note, approve / reject / remove | `review_submission()` |
 | Family circle | Create (family plan) or join with a code, weekly leaderboard, up to 6 people | `create_family()`, `join_family()`, `family_board()` |
@@ -57,21 +57,20 @@ The "Review reports (admin)" row then appears under More.
 
 ### Switch on Apple and Google sign-in
 Supabase dashboard → Authentication → Sign In / Providers:
-- **Apple**: needs your Apple Developer account. Add the app's bundle ID (`com.getbateekh.app`, change it in `app.json` first) as a Client ID.
+- **Apple**: needs your Apple Developer account. Add the app's bundle ID `com.getbateekh.app` as a Client ID.
 - **Google**: create OAuth client IDs in Google Cloud, paste the Web client ID and secret.
 - Authentication → URL Configuration → add `bateekh://**` to Redirect URLs (Google sign-in returns to the app this way).
 - Email works now. To skip the confirmation email while testing, turn off "Confirm email" under Providers → Email.
 
 ## Before you publish
-- Change `com.getbateekh.app` in `app.json` to your own ID.
+- The store ID is `com.getbateekh.app` (in `app.json`). It can't change after the app is published.
 - Put a real contact email in `OFF_USER_AGENT` (`src/config.ts`), and your store link in `SHARE_URL`.
-- Replace the placeholder icon and splash images in `assets/`.
-- Connect RevenueCat (see `src/purchases.ts`). Until then **the Continue button unlocks Plus without paying** — test only.
+- Connect RevenueCat (see `src/purchases.ts`). Until then **the Unlock bateekh+ button unlocks it without paying** — test only.
 
 ## Also in the app
 - Daily challenges (3 a day, +10 XP each, +20 bonus) on Home, and 13 badges on the Pal screen.
 - Share cards: Story 9:16 and Post 4:5 images, shared through the phone's share sheet (Instagram, TikTok, Facebook, WhatsApp…).
-- App icon, Android icon and launch screen drawn from Bateekh.
+- App icon, Android icon and launch screen from the bateekh brand kit.
 
 ## Not in the phone app yet (in the web demo)
 Languages other than English, custom halal standard and certifier choices.
