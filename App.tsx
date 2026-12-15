@@ -1,4 +1,4 @@
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +11,7 @@ import { refreshCommunity } from './src/community';
 import { Icon, type IconName } from './src/components/Icon';
 import { Toast } from './src/components/ui';
 import type { Nav, Route } from './src/nav';
+import { DEMO } from './src/demo';
 import { configurePurchases } from './src/purchases';
 import { FamilyScreen } from './src/screens/FamilyScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
@@ -22,6 +23,7 @@ import { AdminScreen, MyReportsScreen, ReportScreen } from './src/screens/Report
 import { ResultScreen } from './src/screens/ResultScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
 import { CurrencyScreen, SettingsScreen } from './src/screens/SettingsScreen';
+import { ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { StoreProvider, useStore } from './src/store';
 import { colors, font } from './src/theme';
@@ -83,6 +85,7 @@ function Main() {
         {route.name === 'home' && <HomeScreen nav={nav} />}
         {route.name === 'scan' && <ScanScreen nav={nav} />}
         {route.name === 'result' && <ResultScreen nav={nav} id={route.id} />}
+        {route.name === 'share' && <ShareScreen nav={nav} id={route.id} />}
         {route.name === 'pal' && <PalScreen nav={nav} />}
         {route.name === 'history' && <HistoryScreen nav={nav} />}
         {route.name === 'paywall' && <PaywallScreen nav={nav} />}
@@ -102,7 +105,7 @@ function Main() {
               return (
                 <Pressable key={t.route} accessibilityRole="button" accessibilityLabel="Scan a product" style={s.tab} onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })}>
                   <View style={s.scanBtn}>
-                    <Icon name="scan" color="#fff" size={26} />
+                    <Icon name="scan" color={colors.ink} size={28} />
                   </View>
                 </Pressable>
               );
@@ -128,9 +131,11 @@ function Main() {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold });
+  // The Claude preview embeds the fonts in its page, so it skips loading them here.
+  const [fontsLoaded] = useFonts(DEMO ? {} : { Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold });
   useEffect(() => {
     configurePurchases();
+    if (DEMO) return;
     refreshBoycott();
     refreshCommunity();
   }, []);
@@ -149,8 +154,8 @@ export default function App() {
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.ground },
   center: { alignItems: 'center', justifyContent: 'center' },
-  tabs: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 2, borderTopColor: colors.line, paddingTop: 8 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 2.5, borderTopColor: colors.line, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingBottom: 6, minHeight: 52 },
   tabText: { fontSize: 12, fontFamily: font.bodyBold },
-  scanBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: -22, shadowColor: colors.green, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4 },
+  scanBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.green, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: -24, boxShadow: `3px 3px 0px 0px ${colors.ink}` },
 });

@@ -1,6 +1,6 @@
 // bateekh pals, drawn as SVG text and shown with react-native-svg's SvgXml. Same art as the web demo.
 export type Mood = 'happy' | 'excited' | 'worried' | 'thinking' | 'sleepy';
-const O = '#1F1D1B';
+const O = '#1C1C1C';
 const ol = `stroke="${O}" stroke-width="3" stroke-linejoin="round"`;
 let uid = 0;
 const RIG: Record<string, { ey: number; my: number; acc: Record<string, number> }> = {
@@ -15,11 +15,11 @@ const BODY: Record<string, (ear: number) => string> = {
   melon: () => {
     const id = 'wm' + ++uid;
     return `<defs><clipPath id="${id}"><circle cx="60" cy="66" r="40"/></clipPath></defs>
-<path d="M60 28 Q58 18 63 12" stroke="${O}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M63 16 Q76 6 86 14 Q76 24 63 16 Z" fill="#7BC67E" ${ol}/>
-<ellipse cx="22" cy="74" rx="8" ry="11" fill="#6CC070" ${ol} transform="rotate(30 22 74)"/><ellipse cx="98" cy="70" rx="8" ry="11" fill="#6CC070" ${ol} transform="rotate(-35 98 70)"/>
-<ellipse cx="46" cy="107" rx="9" ry="6" fill="#4E9F52" ${ol}/><ellipse cx="74" cy="107" rx="9" ry="6" fill="#4E9F52" ${ol}/>
-<circle cx="60" cy="66" r="40" fill="#6CC070"/>
-<g clip-path="url(#${id})" fill="none" stroke="#2F7D32" stroke-width="6" stroke-linejoin="round"><path d="M30 24 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M50 22 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M70 22 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/><path d="M90 24 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/></g>
+<path d="M60 28 Q58 18 63 12" stroke="${O}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M63 16 Q76 6 86 14 Q76 24 63 16 Z" fill="#6BBF6B" ${ol}/>
+<ellipse cx="22" cy="74" rx="8" ry="11" fill="#6BBF6B" ${ol} transform="rotate(30 22 74)"/><ellipse cx="98" cy="70" rx="8" ry="11" fill="#6BBF6B" ${ol} transform="rotate(-35 98 70)"/>
+<ellipse cx="46" cy="107" rx="9" ry="6" fill="#6BBF6B" ${ol}/><ellipse cx="74" cy="107" rx="9" ry="6" fill="#6BBF6B" ${ol}/>
+<circle cx="60" cy="66" r="40" fill="#6BBF6B"/>
+<g clip-path="url(#${id})" fill="none" stroke="#2E7D3A" stroke-width="6" stroke-linejoin="round"><path d="M30 24 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M50 22 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M70 22 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/><path d="M90 24 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/></g>
 <circle cx="60" cy="66" r="40" fill="none" ${ol}/>`;
   },
   camel: (ear) => `<ellipse cx="60" cy="30" rx="20" ry="13" fill="#D9A25F" ${ol} data-hump/><ellipse cx="28" cy="42" rx="8" ry="12" fill="#D9A25F" ${ol} transform="rotate(-${ear} 28 42)"/><ellipse cx="92" cy="42" rx="8" ry="12" fill="#D9A25F" ${ol} transform="rotate(${ear} 92 42)"/>
@@ -58,10 +58,10 @@ export const EX: Record<string, string> = {
 export const ACC: Record<string, string> = {
   scarf: `<path d="M28 94 Q60 108 92 94 L90 102 Q60 116 30 102 Z" fill="#E8505B" ${ol} stroke-width="2.2"/><rect x="68" y="100" width="10" height="16" rx="3" fill="#E8505B" ${ol} stroke-width="2.2"/>`,
   shades: `<rect x="33" y="49" width="24" height="16" rx="7" fill="${O}"/><rect x="63" y="49" width="24" height="16" rx="7" fill="${O}"/><path d="M57 55h6" stroke="${O}" stroke-width="3"/><path d="M37 53 l5 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
-  kufi: `<path d="M36 36 Q60 10 84 36 Z" fill="#fff" ${ol} stroke-width="2.5"/><path d="M42 32h36M48 26h24" stroke="#2F7D32" stroke-width="1.5" stroke-dasharray="3 3"/>`,
+  kufi: `<path d="M36 36 Q60 10 84 36 Z" fill="#fff" ${ol} stroke-width="2.5"/><path d="M42 32h36M48 26h24" stroke="#2E7D3A" stroke-width="1.5" stroke-dasharray="3 3"/>`,
   lantern: `<path d="M104 70v6" stroke="${O}" stroke-width="2"/><path d="M98 78h12l2 5v10l-2 5H98l-2-5V83z" fill="#E9B949" ${ol} stroke-width="2"/><circle cx="104" cy="88" r="3" fill="#FFF4DB"/>`,
   crown: `<path d="M42 24 L46 8 L54 18 L60 4 L66 18 L74 8 L78 24 Z" fill="#FCC419" ${ol} stroke-width="2.5"/>`,
-  eid: `<path d="M30 98 Q60 120 90 98 L94 118 L26 118 Z" fill="#2F7D32" ${ol} stroke-width="2.2"/><path d="M50 104 L60 112 L70 104" stroke="#FCC419" stroke-width="2" fill="none"/>`,
+  eid: `<path d="M30 98 Q60 120 90 98 L94 118 L26 118 Z" fill="#2E7D3A" ${ol} stroke-width="2.2"/><path d="M50 104 L60 112 L70 104" stroke="#FCC419" stroke-width="2" fill="none"/>`,
   keffiyeh: `<path d="M26 92 Q60 110 94 92 L92 104 Q60 120 28 104 Z" fill="#fff" ${ol} stroke-width="2.2"/><path d="M34 98 l6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4 6 4" stroke="${O}" stroke-width="1.6" fill="none"/><rect x="70" y="102" width="10" height="16" rx="2" fill="#fff" ${ol} stroke-width="2"/>`,
 };
 export function palSvg(size: number, mood: Mood = 'happy', worn: string | null = null, char = 'melon', evolved = false, label = '', extra: string | null = null): string {
@@ -75,12 +75,12 @@ export function palSvg(size: number, mood: Mood = 'happy', worn: string | null =
   const zz = mood === 'sleepy' ? `<text x="92" y="26" font-size="16" font-weight="900" fill="${O}" font-family="sans-serif">z</text><text x="103" y="14" font-size="11" font-weight="900" fill="${O}" font-family="sans-serif">z</text>` : '';
   const brows = mood === 'worried' ? `<path d="M36 ${ey - 15} L52 ${ey - 11}M84 ${ey - 15} L68 ${ey - 11}" ${sw}/>` : '';
   const mouths: Record<string, string> = {
-    happy: `<path d="M52 82 Q60 92 68 82 Z" fill="${O}" ${ol} stroke-width="2"/><path d="M56 86 Q60 90 64 86" fill="#E8505B"/>`,
-    excited: `<path d="M50 80 Q60 96 70 80 Z" fill="${O}" ${ol} stroke-width="2"/><path d="M54 86 Q60 93 66 86" fill="#E8505B"/>`,
+    happy: `<path d="M52 82 Q60 92 68 82 Z" fill="${O}" ${ol} stroke-width="2"/><path d="M56 86 Q60 90 64 86" fill="#EE6372"/>`,
+    excited: `<path d="M50 80 Q60 96 70 80 Z" fill="${O}" ${ol} stroke-width="2"/><path d="M54 86 Q60 93 66 86" fill="#EE6372"/>`,
     worried: `<path d="M52 88 Q60 80 68 88" ${sw}/>`, thinking: `<path d="M53 85 L67 85" ${sw}/>`, sleepy: `<ellipse cx="60" cy="85" rx="3.5" ry="4" fill="${O}"/>`,
   };
   const mouth = rig.my ? `<g transform="translate(0 ${rig.my - 84})">${mouths[mood] || mouths.happy}</g>` : '';
-  const blush = (mood === 'happy' || mood === 'excited') && c !== 'bird' ? `<ellipse cx="34" cy="${ey + 15}" rx="6.5" ry="4" fill="#F48FA0" opacity=".85"/><ellipse cx="86" cy="${ey + 15}" rx="6.5" ry="4" fill="#F48FA0" opacity=".85"/>` : '';
+  const blush = (mood === 'happy' || mood === 'excited') && c !== 'bird' ? `<ellipse cx="34" cy="${ey + 15}" rx="6.5" ry="4" fill="#F4A3A6" opacity=".85"/><ellipse cx="86" cy="${ey + 15}" rx="6.5" ry="4" fill="#F4A3A6" opacity=".85"/>` : '';
   let body = BODY[c](mood === 'worried' ? 50 : 30);
   if (c === 'camel' && worn === 'crown') body = body.replace(/<ellipse[^>]*data-hump\/>/, '');
   const acc = worn && ACC[worn] ? `<g transform="translate(0 ${rig.acc[worn] || 0})">${ACC[worn]}</g>` : '';

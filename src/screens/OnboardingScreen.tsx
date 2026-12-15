@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Pal, Slice } from '../components/Pal';
-import { Bubble, Btn, Card, T } from '../components/ui';
+import { Bubble, Btn, Card, T, Wordmark } from '../components/ui';
 import { DONATION_PERCENT } from '../config';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -25,8 +25,9 @@ export function OnboardingScreen() {
       {step === 0 && (
         <View style={s.body}>
           <View style={{ alignItems: 'center', gap: 14 }}>
-            <Pal size={190} mood="excited" char="melon" worn="scarf" label="Bateekh the watermelon" />
-            <Bubble text="Salaam! I'm Bateekh." />
+            <Wordmark size={40} />
+            <Pal size={190} mood="excited" char="melon" worn="scarf" label="bateekh the watermelon" />
+            <Bubble text="Salaam! I'm bateekh, your scanning pal." />
           </View>
           <T v="hero" style={{ textAlign: 'center' }}>Scan it.{'\n'}Know it.</T>
           <T style={{ textAlign: 'center', color: colors.muted }}>
@@ -38,18 +39,18 @@ export function OnboardingScreen() {
       {step === 1 && (
         <View style={s.body}>
           <T v="h1" style={{ textAlign: 'center' }}>Three things, every scan</T>
-          <Card style={{ transform: [{ rotate: '-1.5deg' }] }} tint={colors.halalBg}>
+          <Card style={{ transform: [{ rotate: '-1.5deg' }] }} tint={colors.green}>
             <T v="h3">Halal check</T>
             <T>Every ingredient checked against the HalalLens database, including E-numbers.</T>
           </Card>
-          <Card style={{ transform: [{ rotate: '1.5deg' }] }} tint={colors.haramBg}>
+          <Card style={{ transform: [{ rotate: '1.5deg' }] }} tint={colors.red}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Slice size={26} />
               <T v="h3">Boycott check</T>
             </View>
             <T>Brands and owners from the Tech for Palestine list, updated every day, with alternatives.</T>
           </Card>
-          <Card style={{ transform: [{ rotate: '-1deg' }] }} tint={colors.doubtBg}>
+          <Card style={{ transform: [{ rotate: '-1deg' }] }} tint={colors.soft}>
             <T v="h3">Your pal grows</T>
             <T>Every scan earns XP. Unlock new pals and outfits as you go.</T>
           </Card>

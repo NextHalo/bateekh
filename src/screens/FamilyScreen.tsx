@@ -47,7 +47,7 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} refreshControl={<RefreshControl refreshing={fam === undefined} onRefresh={load} />} keyboardShouldPersistTaps="handled">
         {fam === null && (
           <>
-            <Card tint="#F1F8E9">
+            <Card tint={colors.green}>
               <T v="h3">Scan together</T>
               <T>A family circle has up to 6 people. See who scanned the most this week and how much you kept from boycotted brands together.</T>
             </Card>
@@ -70,7 +70,7 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
 
         {fam && (
           <>
-            <Card tint="#F1F8E9">
+            <Card tint={colors.green}>
               <T v="label">Invite code</T>
               <T v="hero" selectable style={{ letterSpacing: 4 }}>{fam.invite_code}</T>
               <T v="small">{fam.members} of 6 people</T>
@@ -82,7 +82,7 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
 
             <T v="h2">This week</T>
             {board.map((m, i) => (
-              <View key={m.user_id} style={[s.row, m.is_me && { backgroundColor: colors.halalBg }]}>
+              <View key={m.user_id} style={[s.row, m.is_me && { backgroundColor: colors.soft }]}>
                 <T v="h2" style={{ width: 26 }}>{i + 1}</T>
                 <Pal size={48} char={m.pal_char} mood={i === 0 ? 'excited' : 'happy'} />
                 <View style={{ flex: 1 }}>
@@ -111,5 +111,5 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
 });

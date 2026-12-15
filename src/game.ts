@@ -29,12 +29,12 @@ export interface Char {
   about: string;
 }
 export const CHARS: Char[] = [
-  { id: 'melon', name: 'Bateekh', kind: 'watermelon', lv: 1, about: 'Your watermelon pal. Green, white, red and black, for Palestine.' },
+  { id: 'melon', name: 'bateekh', kind: 'watermelon', lv: 1, about: 'Your watermelon pal. Green, white, red and black, for Palestine.' },
   { id: 'camel', name: 'Dara', kind: 'camel', lv: 3, about: 'Loves dates and long desert walks.' },
   { id: 'olive', name: 'Zaytoon', kind: 'olive', lv: 6, about: 'An olive from the old groves. Patient and strong.' },
   { id: 'bird', name: 'Nunu', kind: 'sunbird', lv: 10, about: 'A Palestine sunbird, the national bird. Tiny but brave.' },
-  { id: 'lamp', name: 'Fanoos', kind: 'Ramadan lantern', lv: 99, season: 'ramadan', about: 'Glows during Ramadan. Free for everyone in Ramadan, or with Plus.' },
-  { id: 'cat', name: 'Qamar', kind: 'moon cat', lv: 99, plus: true, about: 'A sleepy cat with a crescent moon. bateekh Plus only.' },
+  { id: 'lamp', name: 'Fanoos', kind: 'Ramadan lantern', lv: 99, season: 'ramadan', about: 'Glows during Ramadan. Free for everyone in Ramadan, or with bateekh+.' },
+  { id: 'cat', name: 'Qamar', kind: 'moon cat', lv: 99, plus: true, about: 'A sleepy cat with a crescent moon. bateekh+ only.' },
 ];
 export const charById = (id: string) => CHARS.find((c) => c.id === id) ?? CHARS[0];
 
@@ -126,3 +126,44 @@ export function liveStreak(s: Streak, today = dayKey()) {
   if (gap === 2 && s.freezes > 0) return s.count;
   return 0;
 }
+
+// ---------- Daily challenges: 3 a day, the same 3 for everyone on a given date ----------
+export const CHALLENGES = [
+  { id: 'scan3', text: 'Scan 3 products', goal: 3 },
+  { id: 'halal1', text: 'Find a halal product', goal: 1 },
+  { id: 'share', text: 'Share a result', goal: 1 },
+  { id: 'keep1', text: 'Put back a boycotted product', goal: 1 },
+  { id: 'ingred', text: 'Read a full ingredient list', goal: 1 },
+];
+export const CHALLENGE_XP = 10;
+export const ALL_DONE_XP = 20;
+
+export function picksFor(day: string): string[] {
+  let h = 0;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const ids = CHALLENGES.map((c) => c.id).filter((id) => id !== 'scan3');
+  const out = ['scan3'];
+  while (out.length < 3) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const id = ids[h % ids.length];
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+// ---------- Badges ----------
+export const BADGES = [
+  { id: 'first', name: 'First scan', text: 'Scanned your first product' },
+  { id: 'ten', name: 'Label reader', text: 'Scanned 10 products' },
+  { id: 'fifty', name: 'Scan master', text: 'Scanned 50 products' },
+  { id: 'caught', name: 'Sharp eye', text: 'Caught a product that isn’t halal' },
+  { id: 'kept', name: 'Kept it out', text: 'Put back a boycotted product' },
+  { id: 'kept50', name: 'A$50 club', text: 'Kept about A$50 from boycotted brands' },
+  { id: 'streak3', name: '3-day streak', text: 'Scanned 3 days in a row' },
+  { id: 'streak7', name: '7-day streak', text: 'Scanned 7 days in a row' },
+  { id: 'share', name: 'Spreading the word', text: 'Shared a result' },
+  { id: 'daily', name: 'Challenge complete', text: 'Finished all daily challenges' },
+  { id: 'lv5', name: 'Level 5', text: 'Reached level 5' },
+  { id: 'ramadan', name: 'Ramadan scanner', text: 'Scanned during Ramadan' },
+  { id: 'contrib', name: 'Community helper', text: 'Had a product report approved' },
+];

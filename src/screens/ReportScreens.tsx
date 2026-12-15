@@ -80,7 +80,7 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
             const on = kinds.includes(k);
             return (
               <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(k)} style={[s.chip, on && { backgroundColor: colors.ink }]}>
-                <T v="bodyBold" style={{ color: on ? '#fff' : colors.ink }}>{label}</T>
+                <T v="bodyBold" style={{ color: on ? colors.cream : colors.ink }}>{label}</T>
               </Pressable>
             );
           })}
@@ -182,7 +182,7 @@ export function AdminScreen({ nav }: { nav: Nav }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20 }}>
         {(['pending', 'approved', 'rejected'] as const).map((t) => (
           <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[s.chip, { flex: 1 }, tab === t && { backgroundColor: colors.ink }]}>
-            <T v="bodyBold" style={{ color: tab === t ? '#fff' : colors.ink }}>{t === 'pending' ? 'Waiting' : t === 'approved' ? 'Approved' : 'Rejected'}</T>
+            <T v="bodyBold" style={{ color: tab === t ? colors.cream : colors.ink }}>{t === 'pending' ? 'Waiting' : t === 'approved' ? 'Approved' : 'Rejected'}</T>
           </Pressable>
         ))}
       </View>
@@ -228,6 +228,6 @@ function AdminItem({ sub, onDone }: { sub: Submission; onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  photo: { width: '100%', height: 220, borderRadius: 16, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.soft },
+  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 24, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  photo: { width: '100%', height: 220, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.soft },
 });

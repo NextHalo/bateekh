@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Pal } from '../components/Pal';
 import { Card, Screen, T } from '../components/ui';
-import { charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
+import { BADGES, charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -14,12 +14,12 @@ export function PalScreen({ nav }: { nav: Nav }) {
   const ch = charById(st.char);
   const bond = st.bond[st.char] || 0;
   const charOpen = (c: Char) => (c.plus ? st.isPro : c.season ? st.isPro || isRamadan() : st.level >= c.lv);
-  const lockText = (c: Char) => (c.plus ? 'Plus' : c.season ? 'Ramadan' : `Level ${c.lv}`);
+  const lockText = (c: Char) => (c.plus ? 'bateekh+' : c.season ? 'Ramadan' : `Level ${c.lv}`);
 
   return (
     <Screen>
       <T v="h1" accessibilityRole="header">Your pal</T>
-      <Card style={{ alignItems: 'center', backgroundColor: '#F1F8E9' }}>
+      <Card style={{ alignItems: 'center' }}>
         <Pal size={190} mood={homeMood(st)} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
         <T v="h1">{ch.name}</T>
         <T v="small">the {ch.kind} · Level {st.level}</T>
@@ -72,18 +72,18 @@ export function PalScreen({ nav }: { nav: Nav }) {
               key={it.id}
               accessibilityRole="button"
               accessibilityState={{ selected: on, disabled: !open }}
-              accessibilityLabel={`${it.name}${open ? '' : `, locked, ${it.plus ? 'Plus' : `level ${it.lv}`}`}`}
+              accessibilityLabel={`${it.name}${open ? '' : `, locked, ${it.plus ? 'bateekh+' : `level ${it.lv}`}`}`}
               onPress={() => (open ? st.wear(it.id) : it.plus ? nav.go({ name: 'paywall' }) : undefined)}
               style={[s.cell, on && s.cellOn]}
             >
               <View style={{ opacity: open ? 1 : 0.35 }}>
                 <Pal size={68} char={st.char} worn={it.id} mood="happy" />
               </View>
-              <T v="bodyBold" numberOfLines={1}>{it.name}</T>
+              <T v="bodyBold" numberOfLines={2} style={{ textAlign: 'center' }}>{it.name}</T>
               {!open && (
                 <View style={s.lock}>
                   <Icon name="lock" size={14} />
-                  <T v="small">{it.plus ? 'Plus' : `Level ${it.lv}`}</T>
+                  <T v="small">{it.plus ? 'bateekh+' : `Level ${it.lv}`}</T>
                 </View>
               )}
             </Pressable>
@@ -109,7 +109,7 @@ export function PalScreen({ nav }: { nav: Nav }) {
               <View style={{ opacity: open ? 1 : 0.35 }}>
                 <Pal size={68} char={st.char} extra={it.id} mood="happy" />
               </View>
-              <T v="bodyBold" numberOfLines={1}>{it.name}</T>
+              <T v="bodyBold" numberOfLines={2} style={{ textAlign: 'center' }}>{it.name}</T>
               {!open && (
                 <View style={s.lock}>
                   <Icon name="lock" size={14} />
@@ -120,13 +120,32 @@ export function PalScreen({ nav }: { nav: Nav }) {
           );
         })}
       </View>
+
+      <T v="h2">Badges</T>
+      <T v="small">{st.badges.length} of {BADGES.length} earned</T>
+      <View style={s.grid}>
+        {BADGES.map((b) => {
+          const got = st.badges.includes(b.id);
+          return (
+            <View key={b.id} style={[s.badge, got && { backgroundColor: colors.soft }]} accessibilityLabel={`${b.name}: ${b.text}${got ? ', earned' : ', not yet'}`}>
+              <View style={[s.medal, { backgroundColor: got ? colors.gold : colors.soft }]}>
+                <Icon name={got ? 'star' : 'lock'} size={20} color={got ? colors.ink : colors.muted} />
+              </View>
+              <T v="bodyBold" style={{ textAlign: 'center', color: got ? colors.ink : colors.muted }} numberOfLines={2}>{b.name}</T>
+              <T v="small" style={{ textAlign: 'center' }} numberOfLines={3}>{b.text}</T>
+            </View>
+          );
+        })}
+      </View>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
-  cellOn: { backgroundColor: colors.halalBg, borderWidth: 3 },
+  cell: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  cellOn: { backgroundColor: colors.green },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  badge: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  medal: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });

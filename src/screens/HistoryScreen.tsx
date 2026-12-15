@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { globalKeptTotal } from '../api/backend';
+import { DEMO, DEMO_GLOBAL_BASE } from '../demo';
 import { Slice } from '../components/Pal';
 import { BoycottPill, Card, Screen, StatusPill, T } from '../components/ui';
 import { formatMoney } from '../money';
@@ -31,19 +32,19 @@ export function HistoryScreen({ nav }: { nav: Nav }) {
   const st = useStore();
   const [global, setGlobal] = useState<number | null>(null);
   useEffect(() => {
-    globalKeptTotal().then(setGlobal).catch(() => {});
+    if (!DEMO) globalKeptTotal().then(setGlobal).catch(() => {});
   }, []);
   const keptCount = st.history.filter((h) => h.kept != null).length;
   return (
     <Screen>
       <T v="h1" accessibilityRole="header">Your scans</T>
-      <Card tint={colors.haramBg}>
+      <Card tint={colors.red}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Slice size={34} />
           <T v="h3">Kept from boycotted brands</T>
         </View>
         <T v="hero">{formatMoney(st.keptTotal, st.currency)}</T>
-        <T>{keptCount} {keptCount === 1 ? 'product' : 'products'} put back. Everyone on bateekh: <T v="bodyBold">{global == null ? '…' : formatMoney(global, st.currency)}</T></T>
+        <T>{keptCount} {keptCount === 1 ? 'product' : 'products'} put back. Everyone on bateekh: <T v="bodyBold">{DEMO ? formatMoney(DEMO_GLOBAL_BASE + st.keptTotal, st.currency) : global == null ? '…' : formatMoney(global, st.currency)}</T></T>
       </Card>
       {st.history.length === 0 ? (
         <Card><T>No scans yet. Tap Scan to check your first product.</T></Card>
@@ -55,6 +56,6 @@ export function HistoryScreen({ nav }: { nav: Nav }) {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
   thumb: { width: 52, height: 52, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.soft },
 });

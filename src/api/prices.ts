@@ -1,10 +1,15 @@
 // Shelf price for a barcode from Open Prices (prices.openfoodfacts.org), a free crowd-sourced price database.
 // Falls back to a typical price for that kind of product.
 import { OFF_USER_AGENT } from '../config';
+import { DEMO, SAMPLES } from '../demo';
 import { CATEGORY_PRICE, FX } from '../money';
 
 export async function estimatePrice(barcode: string | null, category: string): Promise<{ aud: number; source: 'open-prices' | 'typical' }> {
   const typical = { aud: CATEGORY_PRICE[category] ?? CATEGORY_PRICE.other, source: 'typical' as const };
+  if (DEMO) {
+    const p = SAMPLES.find((x) => 'demo-' + x.id === barcode);
+    return p ? { aud: p.price, source: 'open-prices' } : typical;
+  }
   if (!barcode) return typical;
   try {
     const q = new URLSearchParams({ product_code: barcode, order_by: '-date', size: '10' });

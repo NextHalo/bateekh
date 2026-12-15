@@ -32,7 +32,7 @@ Built with Expo SDK 58 (React Native, TypeScript). Backend: Supabase project **b
 ## Where things are
 
 - `App.tsx` — fonts, sign-in and app state providers, screen switching, tab bar.
-- `src/theme.ts` — colours and fonts (Fredoka + DM Sans). `src/components/ui.tsx` — cards, buttons, tiles.
+- `src/theme.ts` — bateekh brand tokens: colours, Fredoka + Nunito, 2.5px outlines, hard 4px shadows (from the bateekh brand kit). `src/components/ui.tsx` — cards, buttons, tiles.
 - `src/pal/art.ts` — all pal artwork (same SVG as the web demo). `src/game.ts` — levels, pals, outfits, exclusives, streaks.
 - `src/auth.tsx` — Apple, Google and email sign-in. `src/store.tsx` — progress on the phone, synced to the server when signed in.
 - `src/api/backend.ts` — every Supabase call. `src/boycott.ts`, `src/community.ts` — lists cached on the phone for offline use.
@@ -57,17 +57,21 @@ The "Review reports (admin)" row then appears under More.
 
 ### Switch on Apple and Google sign-in
 Supabase dashboard → Authentication → Sign In / Providers:
-- **Apple**: needs your Apple Developer account. Add the app's bundle ID (`com.yourcompany.bateekh`, change it in `app.json` first) as a Client ID.
+- **Apple**: needs your Apple Developer account. Add the app's bundle ID (`com.getbateekh.app`, change it in `app.json` first) as a Client ID.
 - **Google**: create OAuth client IDs in Google Cloud, paste the Web client ID and secret.
 - Authentication → URL Configuration → add `bateekh://**` to Redirect URLs (Google sign-in returns to the app this way).
 - Email works now. To skip the confirmation email while testing, turn off "Confirm email" under Providers → Email.
 
 ## Before you publish
-- Change `com.yourcompany.bateekh` in `app.json` to your own ID.
+- Change `com.getbateekh.app` in `app.json` to your own ID.
 - Put a real contact email in `OFF_USER_AGENT` (`src/config.ts`), and your store link in `SHARE_URL`.
 - Replace the placeholder icon and splash images in `assets/`.
 - Connect RevenueCat (see `src/purchases.ts`). Until then **the Continue button unlocks Plus without paying** — test only.
 
+## Also in the app
+- Daily challenges (3 a day, +10 XP each, +20 bonus) on Home, and 13 badges on the Pal screen.
+- Share cards: Story 9:16 and Post 4:5 images, shared through the phone's share sheet (Instagram, TikTok, Facebook, WhatsApp…).
+- App icon, Android icon and launch screen drawn from Bateekh.
+
 ## Not in the phone app yet (in the web demo)
-Languages other than English, daily challenges and badges, custom halal standard and certifier choices,
-streak-freeze purchase, image share cards sized for Instagram / TikTok stories (sharing is text for now).
+Languages other than English, custom halal standard and certifier choices.

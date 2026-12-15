@@ -11,7 +11,7 @@ export const DONATION_PERCENT = 10;
 export const CHARITY_NAME: string | null = null;
 
 /** Shown at the end of shared results. Change to your App Store / website link when you have it. */
-export const SHARE_URL = 'bateekh.app';
+export const SHARE_URL = 'getbateekh.com';
 
 /** Open Food Facts asks every app to identify itself. Put a real contact email here. */
 export const OFF_USER_AGENT = 'bateekh/1.0 (contact@example.com)';

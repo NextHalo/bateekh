@@ -5,6 +5,7 @@ import { Cancelled, useAuth } from '../auth';
 import { Pal } from '../components/Pal';
 import { Btn, Field, Header, Screen, T } from '../components/ui';
 import type { Nav, Route } from '../nav';
+import { DEMO } from '../demo';
 import { colors } from '../theme';
 
 const friendly = (e: any) => {
@@ -42,6 +43,16 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
     } finally {
       setBusy(null);
     }
+  }
+
+  if (DEMO) {
+    return (
+      <View style={{ gap: 12 }}>
+        <Btn label="Continue with Google" kind="secondary" disabled onPress={() => {}} />
+        <Btn label="Continue with email" kind="secondary" icon="mail" disabled onPress={() => {}} />
+        <T v="small" style={{ textAlign: 'center' }}>This is a preview. Sign-in works in the phone app.</T>
+      </View>
+    );
   }
 
   if (mode !== 'buttons') {

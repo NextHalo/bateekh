@@ -1,15 +1,22 @@
+// bateekh+ — the subscription. Brand: green block with the pal on a cream circle, the bateekh+ mark,
+// pill plan cards, the 10% pledge, one black "Unlock bateekh+" pill.
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Pal } from '../components/Pal';
-import { Btn, Card, Header, Screen, T } from '../components/ui';
-import { CHARITY_NAME, DONATION_PERCENT } from '../config';
+import { Btn, Card, chunky, PlusMark, RoundBtn, Screen, T } from '../components/ui';
+import { CHARITY_NAME, DONATION_PERCENT, FREE_SCANS } from '../config';
 import type { Nav } from '../nav';
 import { getPlans, purchase, restore, type Plan } from '../purchases';
 import { useStore } from '../store';
-import { colors } from '../theme';
+import { colors, font, OUTLINE, radius } from '../theme';
 
-const PERKS = ['Unlimited scans', 'Qamar the moon cat and the Eid outfit', 'Fanoos the Ramadan lantern, all year', 'Family plan: share with up to 6 people'];
+const PERKS: [string, string][] = [
+  ['Unlimited scans', `Free accounts get ${FREE_SCANS}.`],
+  ['Every pal and outfit', 'Qamar the moon cat, Fanoos all year and the Eid outfit.'],
+  ['Family circle', 'The family plan covers up to 6 people.'],
+  ['Support Palestine', `${DONATION_PERCENT}% of our profits go to Palestine.`],
+];
 
 export function PaywallScreen({ nav }: { nav: Nav }) {
   const st = useStore();
@@ -34,42 +41,82 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
     }
   }
 
+  const outOfScans = st.scansLeft === 0 && !st.isPro;
+
   return (
     <View style={{ flex: 1 }}>
-      <Header title="bateekh Plus" onBack={nav.back} />
-      <Screen>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pal size={140} mood="excited" char="cat" extra="collar" label="Qamar the moon cat" />
-          <T v="h1" style={{ textAlign: 'center' }}>{st.scansLeft === 0 && !st.isPro ? "You've used your free scans" : 'Get bateekh Plus'}</T>
+      <View style={s.top}>
+        <RoundBtn icon="close" label="Close" onPress={nav.back} />
+      </View>
+      <Screen style={{ paddingTop: 0 }}>
+        <View style={[s.hero, chunky()]}>
+          <View style={s.circle}>
+            <Pal size={150} mood="excited" char="melon" worn="crown" label="bateekh wearing a crown" />
+          </View>
+          <PlusMark size={34} />
+          <T style={s.heroText}>
+            {st.isPro ? "You're on bateekh+. Thank you!" : outOfScans ? "You've used your free scans. Keep scanning with bateekh+." : 'Scan without limits and unlock every pal.'}
+          </T>
         </View>
-        <Card>
-          {PERKS.map((p) => (
-            <View key={p} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <Icon name="check" size={20} color={colors.halalText} />
-              <T v="bodyBold" style={{ flex: 1 }}>{p}</T>
+
+        <View style={{ gap: 14 }}>
+          {PERKS.map(([title, text]) => (
+            <View key={title} style={s.perk}>
+              <View style={[s.tick, chunky(2)]}>
+                <Icon name="check" size={16} color={colors.ink} stroke={3} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T v="bodyBold">{title}</T>
+                <T v="small">{text}</T>
+              </View>
             </View>
           ))}
+        </View>
+
+        {!st.isPro && (
+          <View style={{ gap: 14 }} accessibilityRole="radiogroup">
+            {plans.map((p) => {
+              const on = pick === p.id;
+              return (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${p.title}, ${p.price}`}
+                  onPress={() => setPick(p.id)}
+                  style={[s.plan, on ? [s.planOn, chunky()] : chunky(2)]}
+                >
+                  <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.radioDot} /> : null}</View>
+                  <View style={{ flex: 1 }}>
+                    <T v="h3">{p.title}</T>
+                    <T v="small" style={{ color: colors.ink }}>{p.price}</T>
+                  </View>
+                  {p.badge ? (
+                    <View style={[s.badge, p.id === 'family' && { backgroundColor: colors.gold }]}>
+                      <T style={s.badgeText}>{p.badge}</T>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        <Card style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.soft }}>
+          <View style={[s.dot, chunky(2)]}>
+            <T style={s.dotText}>{DONATION_PERCENT}%</T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: font.display, fontSize: 18, lineHeight: 22 }}>{DONATION_PERCENT}% to Palestine</T>
+            <T v="small">Of our profits, every year{CHARITY_NAME ? `, through ${CHARITY_NAME}` : ''}.</T>
+          </View>
         </Card>
-        {plans.map((p) => {
-          const on = pick === p.id;
-          return (
-            <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPick(p.id)} style={[s.plan, on && s.planOn]}>
-              <View style={[s.radio, on && { backgroundColor: colors.ink }]} />
-              <View style={{ flex: 1 }}>
-                <T v="h3">{p.title}</T>
-                <T v="small">{p.price}</T>
-              </View>
-              {p.badge ? <View style={s.badge}><T v="label" style={{ color: colors.ink }}>{p.badge}</T></View> : null}
-            </Pressable>
-          );
-        })}
-        <Card tint={colors.haramBg} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Icon name="heart" size={24} color={colors.red} />
-          <T style={{ flex: 1 }}>
-            {DONATION_PERCENT}% of bateekh's profits are donated to Palestine{CHARITY_NAME ? ` through ${CHARITY_NAME}` : ''}.
-          </T>
-        </Card>
-        <Btn label="Continue" busy={busy} onPress={buy} />
+
+        {st.isPro ? (
+          <Btn label="Back to scanning" onPress={nav.back} />
+        ) : (
+          <Btn label="Unlock bateekh+" busy={busy} onPress={buy} />
+        )}
         <Pressable
           accessibilityRole="button"
           style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
@@ -79,7 +126,7 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
             Alert.alert(ok ? 'Purchases restored' : 'No purchases found');
           }}
         >
-          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>Restore purchases</T>
+          <T v="bodyBold" style={{ color: colors.greenDark, textDecorationLine: 'underline' }}>Restore purchases</T>
         </Pressable>
         <T v="small" style={{ textAlign: 'center' }}>Renews automatically. Cancel any time in your App Store or Google Play settings.</T>
       </Screen>
@@ -88,8 +135,19 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
 }
 
 const s = StyleSheet.create({
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
-  planOn: { backgroundColor: colors.halalBg, borderWidth: 3 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.line },
-  badge: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1.5, borderColor: colors.line },
+  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 8 },
+  hero: { backgroundColor: colors.green, borderRadius: radius.lg, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, alignItems: 'center', gap: 12 },
+  circle: { width: 176, height: 176, borderRadius: 88, backgroundColor: colors.cream, borderWidth: OUTLINE, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  heroText: { fontFamily: font.bodyBold, fontSize: 17, lineHeight: 24, color: colors.ink, textAlign: 'center' },
+  perk: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  tick: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.green, borderWidth: OUTLINE, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14, borderRadius: radius.pill, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card },
+  planOn: { backgroundColor: colors.green },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { backgroundColor: colors.cream },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.ink },
+  badge: { backgroundColor: colors.red, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, borderWidth: OUTLINE, borderColor: colors.line },
+  badgeText: { fontFamily: font.bodyBold, fontSize: 11, lineHeight: 14, letterSpacing: 0.3, color: colors.ink, textTransform: 'uppercase' },
+  dot: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.red, borderWidth: OUTLINE, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  dotText: { fontFamily: font.display, fontSize: 16, color: colors.ink },
 });

@@ -54,7 +54,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
             <Row icon="mail" title="Sign in or create account" onPress={() => nav.go({ name: 'signin' })} />
           )}
           <Divider />
-          <Row icon="star" title="bateekh Plus" detail={st.isPro ? 'Active' : 'Not active'} onPress={() => nav.go({ name: 'paywall' })} />
+          <Row icon="star" title="bateekh+" detail={st.isPro ? 'Active' : 'Not active'} onPress={() => nav.go({ name: 'paywall' })} />
         </Card>
 
         <T v="label">Community</T>
@@ -77,7 +77,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
           <Row icon="settings" title="Currency" detail={st.cur ? st.cur : `${st.currency} (your region)`} onPress={() => nav.go({ name: 'currency' })} />
         </Card>
 
-        <Card tint={colors.haramBg}>
+        <Card tint={colors.red}>
           <T v="h3">{DONATION_PERCENT}% to Palestine</T>
           <T>
             {DONATION_PERCENT}% of bateekh's profits are donated to Palestine{CHARITY_NAME ? ` through ${CHARITY_NAME}` : ''}. We'll share each donation here.

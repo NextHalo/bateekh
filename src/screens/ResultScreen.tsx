@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import type { HalalStatus } from '../api/halal';
 import { estimatePrice } from '../api/prices';
 import { REASON_LABELS } from '../boycott';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
-import { Btn, Card, Header, Pill, Screen, StatusPill, statusStyle, T, Tile } from '../components/ui';
-import { SHARE_URL } from '../config';
+import { Btn, Card, Header, Pill, RoundBtn, Screen, StatusPill, statusStyle, T, Tile } from '../components/ui';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
 import { boycottOf, halalOf, type ScanRecord } from '../scan';
@@ -15,15 +14,19 @@ import { colors } from '../theme';
 
 const HALAL_WORD: Record<HalalStatus, string> = { HALAL: 'Halal', HARAM: 'Not halal', MUSHBOOH: 'Doubtful', UNKNOWN: 'Not sure', NOT_FOOD: 'Not food' };
 
+/** Headline + one-line reason in the brand voice: short, friendly, certain, and always says why. */
 export function verdict(r: ScanRecord): { head: string; sub: string; mood: Mood } {
   const h = halalOf(r);
   const b = boycottOf(r);
-  if (b && h === 'HALAL') return { head: 'Halal, but boycotted', sub: `${b.name} is on the boycott list.`, mood: 'worried' };
-  if (b && h === 'HARAM') return { head: 'Not halal and boycotted', sub: 'Best to put this one back.', mood: 'worried' };
-  if (b) return { head: 'Boycotted brand', sub: `${b.name} is on the boycott list.`, mood: 'worried' };
-  if (h === 'HARAM') return { head: 'Not halal', sub: 'One or more ingredients are not halal.', mood: 'worried' };
-  if (h === 'MUSHBOOH') return { head: 'Doubtful', sub: 'Some ingredients depend on their source. Look for a halal logo.', mood: 'thinking' };
-  if (h === 'HALAL') return { head: 'Looks good!', sub: 'Halal ingredients and not on the boycott list.', mood: 'excited' };
+  const bad = r.ingredients.find((i) => i.status === 'HARAM')?.name;
+  const doubt = r.ingredients.find((i) => i.status === 'MUSHBOOH')?.name;
+  const swap = b?.entry?.a.length ? " Here's a swap below." : '';
+  if (b && h === 'HALAL') return { head: 'Halal, but on the boycott list', sub: `${b.name} is on the boycott list.${swap}`, mood: 'worried' };
+  if (b && h === 'HARAM') return { head: 'Not halal, and on the boycott list', sub: 'Best to put this one back.', mood: 'worried' };
+  if (b) return { head: 'On the boycott list', sub: `${b.name} is on the boycott list.${swap}`, mood: 'worried' };
+  if (h === 'HARAM') return { head: 'Not halal', sub: bad ? `Contains ${bad.toLowerCase()}.` : r.community[0]?.reason ?? 'One or more ingredients are not halal.', mood: 'worried' };
+  if (h === 'MUSHBOOH') return { head: 'Doubtful', sub: `Not sure yet: ${doubt ? doubt + ' can be animal or plant' : 'some ingredients depend on their source'}. Check for a halal logo.`, mood: 'thinking' };
+  if (h === 'HALAL') return { head: 'Halal ✓ — enjoy.', sub: 'No doubtful ingredients, and not on the boycott list.', mood: 'excited' };
   return { head: 'Not sure yet', sub: "We couldn't check every ingredient. Look for a halal logo.", mood: 'thinking' };
 }
 
@@ -46,24 +49,14 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
   const flagged = r.ingredients.filter((i) => i.status === 'HARAM' || i.status === 'MUSHBOOH');
   const list = showAll ? r.ingredients : flagged.length ? flagged : r.ingredients.slice(0, 6);
 
-  async function share() {
-    const lines = [
-      `${r!.name}${r!.brand ? ` (${r!.brand})` : ''}: ${v.head}`,
-      `Halal: ${HALAL_WORD[h]}${b ? ` · Boycott: yes (${b.name})` : ' · Boycott: no'}`,
-      b?.entry?.a.length ? `Try instead: ${b.entry.a.slice(0, 3).join(', ')}` : '',
-      `Checked with bateekh 🍉 ${SHARE_URL}`,
-    ].filter(Boolean);
-    await Share.share({ message: lines.join('\n') });
-  }
+  const share = () => nav.go({ name: 'share', id: r.id });
 
   return (
     <View style={{ flex: 1 }}>
       <Header
         onBack={nav.back}
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Share result" onPress={share} style={s.round}>
-            <Icon name="share" size={20} />
-          </Pressable>
+          <RoundBtn icon="share" label="Share result" onPress={share} />
         }
       />
       <Screen style={{ paddingTop: 4 }}>
@@ -85,13 +78,13 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
 
         <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
           <Tile title="Halal" value={HALAL_WORD[h]} bg={hs.bg} fg={hs.fg} tilt={-2.5} />
-          <Tile title="Boycott" value={b ? 'Boycotted' : 'Not listed'} bg={b ? colors.ink : colors.card} fg={b ? '#fff' : colors.ink} tilt={2.5}>
+          <Tile title="Boycott" value={b ? 'Boycott' : 'Not listed'} bg={b ? colors.ink : colors.card} fg={b ? colors.cream : colors.ink} tilt={2.5}>
             {b ? <Slice size={36} /> : null}
           </Tile>
         </View>
 
         {r.community.length > 0 && (
-          <Card tint={colors.doubtBg}>
+          <Card tint={colors.soft}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Icon name="users" size={20} />
               <T v="h3">Reported by the community</T>
@@ -122,7 +115,10 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
               </View>
             ))}
             {r.ingredients.length > list.length || showAll ? (
-              <Pressable accessibilityRole="button" onPress={() => setShowAll(!showAll)} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" onPress={() => {
+                if (!showAll) st.progress('ingred');
+                setShowAll(!showAll);
+              }} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{showAll ? 'Show less' : `Show all ${r.ingredients.length} ingredients`}</T>
               </Pressable>
             ) : null}
@@ -160,7 +156,7 @@ function BoycottCard({ r }: { r: ScanRecord }) {
           <T v="bodyBold">Try instead</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {e.a.slice(0, 8).map((a) => (
-              <Pill key={a} label={a} bg={colors.halalBg} fg={colors.halalText} />
+              <Pill key={a} label={a} bg={colors.green} fg={colors.ink} />
             ))}
           </View>
         </View>
@@ -203,7 +199,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 
   const step = (d: number) => setAmount((a) => Math.max(0.5, Math.min(200, Math.round(((a ?? 4) + d) * 2) / 2)));
   return (
-    <Card tint="#FFF3BF" style={{ transform: [{ rotate: '-1deg' }] }}>
+    <Card tint={colors.soft} style={{ transform: [{ rotate: '-1deg' }] }}>
       <T v="h3">Putting it back?</T>
       <T>Count what you didn't spend on this brand.</T>
       <View style={s.stepper}>
@@ -233,9 +229,8 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 }
 
 const s = StyleSheet.create({
-  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  photo: { width: 84, height: 84, borderRadius: 16, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
-  ing: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.soft },
+  photo: { width: 84, height: 84, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  ing: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1.5, borderBottomColor: colors.hairline },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepBtn: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.ink}` },
 });

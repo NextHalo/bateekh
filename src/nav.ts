@@ -2,6 +2,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'scan' }
   | { name: 'result'; id: string }
+  | { name: 'share'; id: string }
   | { name: 'pal' }
   | { name: 'history' }
   | { name: 'paywall' }

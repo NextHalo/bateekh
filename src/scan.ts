@@ -3,6 +3,7 @@ import { checkIngredient, checkIngredients, overall, type HalalStatus, type Ingr
 import { lookupBarcode } from './api/products';
 import { checkBoycott, searchBrands, type BoycottEntry } from './boycott';
 import { communityFor } from './community';
+import { DEMO, demoIngredient, type SampleProduct } from './demo';
 
 export interface ScanRecord {
   id: string;
@@ -61,7 +62,7 @@ export async function scanText(text: string): Promise<ScanRecord> {
   const q = text.trim();
   const first = searchBrands(q, 1)[0];
   const brandHit = checkBoycott([q]) ?? (first ? checkBoycott([first.n]) : null);
-  const ingredient = await checkIngredient(q);
+  const ingredient = DEMO ? demoIngredient(q) : await checkIngredient(q);
   return {
     id: newId(),
     at: Date.now(),
@@ -74,5 +75,23 @@ export async function scanText(text: string): Promise<ScanRecord> {
     ingredients: [ingredient],
     boycott: brandHit,
     community: communityFor({ barcode: null, name: q, brand: null }).map((c) => ({ kinds: c.kinds, reason: c.reason })),
+  };
+}
+
+/** Demo mode only: a sample product instead of a camera scan. */
+export function scanSample(p: SampleProduct): ScanRecord {
+  const ingredients = p.ings.map(demoIngredient);
+  return {
+    id: newId(),
+    at: Date.now(),
+    barcode: 'demo-' + p.id,
+    name: p.name,
+    brand: p.brand,
+    imageUrl: null,
+    category: 'other',
+    halal: p.cert ? 'HALAL' : overall(ingredients), // certified products count as halal
+    ingredients,
+    boycott: checkBoycott([p.brand]),
+    community: [],
   };
 }

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { globalKeptTotal } from '../api/backend';
+import { DEMO, DEMO_GLOBAL_BASE } from '../demo';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
-import { Bubble, Btn, Card, Screen, T } from '../components/ui';
+import { Bubble, Btn, Card, PlusMark, Screen, T, Wordmark } from '../components/ui';
 import { charById } from '../game';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
@@ -24,7 +25,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   const mood = homeMood(st);
 
   useEffect(() => {
-    globalKeptTotal().then(setGlobal).catch(() => {});
+    if (!DEMO) globalKeptTotal().then(setGlobal).catch(() => {});
   }, [st.keptTotal]);
 
   const line =
@@ -33,7 +34,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   return (
     <Screen>
       <View style={s.top}>
-        <T v="h1" accessibilityRole="header">bateekh</T>
+        {st.isPro ? <PlusMark size={28} /> : <Wordmark size={30} />}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <View style={s.streak} accessibilityLabel={`Streak: ${st.streakNow} days`}>
             <Icon name="flame" size={18} color={st.streakNow ? '#F08C00' : '#B9B1A6'} />
@@ -60,31 +61,51 @@ export function HomeScreen({ nav }: { nav: Nav }) {
             <View style={[s.fill, { width: `${Math.round((st.levelInto / st.levelNeed) * 100)}%` }]} />
           </View>
         </View>
-        <Btn label="Scan a product" icon="scan" onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })} />
+        <Btn
+          label="Scan a product"
+          kind="scan"
+          left={<Pal size={46} mood="excited" char="melon" />}
+          onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })}
+        />
         {!st.isPro && (
           <T v="small" style={{ textAlign: 'center' }}>
-            {st.scansLeft > 0 ? `${st.scansLeft} free ${st.scansLeft === 1 ? 'scan' : 'scans'} left` : 'Free scans used. Get Plus for unlimited scans.'}
+            {st.scansLeft > 0 ? `${st.scansLeft} free ${st.scansLeft === 1 ? 'scan' : 'scans'} left` : 'Free scans used. Get bateekh+ for unlimited scans.'}
           </T>
         )}
       </Card>
 
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T v="h3">Today's challenges</T>
+          <T v="small">{st.today.filter((c) => c.done).length}/3 · +10 XP each</T>
+        </View>
+        {st.today.map((c) => (
+          <View key={c.id} style={s.ch} accessibilityLabel={`${c.text}, ${c.done ? 'done' : `${c.prog} of ${c.goal}`}`}>
+            <View style={[s.tick, c.done && { backgroundColor: colors.green }]}>{c.done ? <Icon name="check" size={14} color={colors.ink} stroke={3} /> : null}</View>
+            <T v="bodyBold" style={{ flex: 1, textDecorationLine: c.done ? 'line-through' : 'none', color: c.done ? colors.muted : colors.ink }}>{c.text}</T>
+            {c.goal > 1 && !c.done ? <T v="small">{c.prog}/{c.goal}</T> : null}
+          </View>
+        ))}
+        <T v="small">Finish all three for a +20 XP bonus. New challenges every day.</T>
+      </Card>
+
       <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'history' })}>
-        <Card tint={colors.haramBg} style={{ transform: [{ rotate: '-1deg' }] }}>
+        <Card tint={colors.red} style={{ transform: [{ rotate: '-1deg' }] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Slice size={34} />
             <T v="label" style={{ color: colors.ink }}>Kept from boycotted brands</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <T v="small">You</T>
+              <T v="small" style={{ color: colors.ink }}>You</T>
               <T v="h1">{formatMoney(st.keptTotal, st.currency)}</T>
             </View>
             <View style={{ flex: 1 }}>
-              <T v="small">Everyone on bateekh</T>
-              <T v="h1">{global == null ? '…' : formatMoney(global, st.currency)}</T>
+              <T v="small" style={{ color: colors.ink }}>Everyone on bateekh</T>
+              <T v="h1">{DEMO ? formatMoney(DEMO_GLOBAL_BASE + st.keptTotal, st.currency) : global == null ? '…' : formatMoney(global, st.currency)}</T>
             </View>
           </View>
-          <T v="small">Estimated from shelf prices of products people put back.</T>
+          <T v="small" style={{ color: colors.ink }}>Estimated from shelf prices of products people put back.</T>
         </Card>
       </Pressable>
 
@@ -107,9 +128,10 @@ export function HomeScreen({ nav }: { nav: Nav }) {
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
-  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  hero: { gap: 14, backgroundColor: '#F1F8E9' },
-  bar: { height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, overflow: 'hidden' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  hero: { gap: 16 },
+  bar: { height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.soft, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.green },
+  ch: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
+  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });
