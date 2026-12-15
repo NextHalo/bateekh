@@ -1,61 +1,20 @@
 {
-  "expo": {
-    "name": "bateekh",
-    "slug": "bateekh",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.getbateekh.app",
-      "infoPlist": {
-        "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes and photograph labels for reports.",
-        "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a report."
-      },
-      "usesAppleSignIn": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#FFF8EE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.getbateekh.app",
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "plugins": [
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "bateekh uses the camera to scan product barcodes.",
-          "recordAudioAndroid": false
-        }
-      ],
-      "expo-apple-authentication",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "bateekh lets you attach a photo of a product label to a report.",
-          "cameraPermission": "bateekh uses the camera to photograph product labels for reports."
-        }
-      ],
-      "expo-font",
-      "expo-web-browser",
-      "expo-localization"
-    ],
-    "scheme": "bateekh",
-    "extra": {
-      "eas": {
-        "projectId": "870f4304-d3ae-45e6-ba36-74c6d0acf336"
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
       }
+    },
+    "production": {
+      "autoIncrement": true
     }
+  },
+  "submit": {
+    "production": {}
   }
 }
