@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.yourcompany.bateekh",
+      "bundleIdentifier": "com.getbateekh.app",
       "infoPlist": {
         "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes and photograph labels for reports.",
         "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a report."
@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.yourcompany.bateekh",
+      "package": "com.getbateekh.app",
       "permissions": [
         "android.permission.CAMERA"
       ]
@@ -51,6 +51,11 @@
       "expo-web-browser",
       "expo-localization"
     ],
-    "scheme": "bateekh"
+    "scheme": "bateekh",
+    "extra": {
+      "eas": {
+        "projectId": "870f4304-d3ae-45e6-ba36-74c6d0acf336"
+      }
+    }
   }
 }
