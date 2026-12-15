@@ -14,9 +14,9 @@ import { boycottOf, halalOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { DEMO } from '../demo';
-import { verdict } from './ResultScreen';
+import { halalWord, verdict } from './ResultScreen';
+import { t } from '../i18n';
 
-const WORD: Record<HalalStatus, string> = { HALAL: 'Halal', HARAM: 'Not halal', MUSHBOOH: 'Doubtful', UNKNOWN: 'Not sure', NOT_FOOD: 'Not food' };
 const CARD_W = 300;
 const FORMATS = { post: { label: 'Post 4:5', ratio: 5 / 4, out: [1080, 1350] }, story: { label: 'Story 9:16', ratio: 16 / 9, out: [1080, 1920] } } as const;
 
@@ -25,9 +25,9 @@ export function shareText(r: ScanRecord) {
   const b = boycottOf(r);
   return [
     `${r.name}${r.brand ? ` (${r.brand})` : ''}: ${v.head}`,
-    `Halal: ${WORD[halalOf(r)]}${b ? ` · Boycott: yes (${b.name})` : ' · Boycott: no'}`,
-    b?.entry?.a.length ? `Try instead: ${b.entry.a.slice(0, 3).join(', ')}` : '',
-    `Checked with bateekh 🍉 ${SHARE_URL}`,
+    `${t('Halal')}: ${halalWord(halalOf(r))} · ${t('Boycott')}: ${b ? t('yes ({b})', { b: b.name }) : t('no')}`,
+    b?.entry?.a.length ? t('Try instead: {x}', { x: b.entry.a.slice(0, 3).join(', ') }) : '',
+    t('Checked with bateekh 🍉 {url}', { url: SHARE_URL }),
   ]
     .filter(Boolean)
     .join('\n');
@@ -51,11 +51,11 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
     try {
       const [w, h] = FORMATS[fmt].out;
       const uri = await captureRef(card, { format: 'png', quality: 1, width: w, height: h, result: 'tmpfile' });
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your bateekh result' });
+      if (!(await Sharing.isAvailableAsync())) throw new Error(t('Sharing is not available on this device.'));
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('Share your bateekh result') });
       done();
     } catch (e: any) {
-      Alert.alert('Could not share', String(e?.message ?? e));
+      Alert.alert(t('Could not share'), String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -69,12 +69,12 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Share" onBack={nav.back} />
+      <Header title={t("Share")} onBack={nav.back} />
       <Screen style={{ alignItems: 'center' }}>
         <View style={s.toggle}>
           {(Object.keys(FORMATS) as (keyof typeof FORMATS)[]).map((k) => (
             <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: fmt === k }} onPress={() => setFmt(k)} style={[s.opt, fmt === k && { backgroundColor: colors.ink }]}>
-              <T v="bodyBold" style={{ color: fmt === k ? colors.cream : colors.ink }}>{FORMATS[k].label}</T>
+              <T v="bodyBold" style={{ color: fmt === k ? colors.cream : colors.ink }}>{t(FORMATS[k].label)}</T>
             </Pressable>
           ))}
         </View>
@@ -87,39 +87,39 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
           </View>
           <View style={{ alignItems: 'center', gap: story ? 10 : 6 }}>
             <Pal size={story ? 120 : 84} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
-            <T v="label" style={{ color: colors.muted, textAlign: 'center' }} numberOfLines={1}>{r.brand || 'I checked'}</T>
+            <T v="label" style={{ color: colors.muted, textAlign: 'center' }} numberOfLines={1}>{r.brand || t('I checked')}</T>
             <T style={[s.name, { fontSize: story ? 22 : 19 }]} numberOfLines={2}>{r.name}</T>
             <T style={[s.verdict, { fontSize: story ? 26 : 22 }]} numberOfLines={2}>{v.head}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={[s.tile, { backgroundColor: hs.bg, transform: [{ rotate: '-3deg' }] }]}>
-              <T style={[s.tileLabel, { color: hs.fg }]}>HALAL</T>
-              <T style={[s.tileValue, { color: hs.fg }]}>{WORD[h]}</T>
+              <T style={[s.tileLabel, { color: hs.fg }]}>{t("HALAL")}</T>
+              <T style={[s.tileValue, { color: hs.fg }]}>{halalWord(h)}</T>
             </View>
             <View style={[s.tile, { backgroundColor: b ? colors.ink : colors.card, transform: [{ rotate: '3deg' }] }]}>
-              <T style={[s.tileLabel, { color: b ? colors.cream : colors.ink }]}>BOYCOTT</T>
-              <T style={[s.tileValue, { color: b ? colors.cream : colors.ink }]}>{b ? 'Boycott' : 'Not listed'}</T>
+              <T style={[s.tileLabel, { color: b ? colors.cream : colors.ink }]}>{t("BOYCOTT")}</T>
+              <T style={[s.tileValue, { color: b ? colors.cream : colors.ink }]}>{b ? t('Boycott') : t('Not listed')}</T>
             </View>
           </View>
           {b?.entry?.a.length ? (
-            <T style={s.alt} numberOfLines={2}>Try instead: {b.entry.a.slice(0, 3).join(', ')}</T>
+            <T style={s.alt} numberOfLines={2}>{t('Try instead: {x}', { x: b.entry.a.slice(0, 3).join(', ') })}</T>
           ) : r.kept != null ? (
-            <T style={s.alt}>I put it back: {formatMoney(r.kept, st.currency)} kept from {b?.name}</T>
+            <T style={s.alt}>{t('I put it back: {x} kept from {b}', { x: formatMoney(r.kept, st.currency), b: b?.name ?? '' })}</T>
           ) : null}
           <View style={s.foot}>
-            <T style={s.footText} numberOfLines={1}>Check yours at {SHARE_URL}</T>
+            <T style={s.footText} numberOfLines={1}>{t('Check yours at {url}', { url: SHARE_URL })}</T>
           </View>
         </View>
 
         <View style={{ alignSelf: 'stretch', gap: 10 }}>
           {DEMO ? (
-            <Btn label="Share image (phone app only)" icon="share" onPress={done} />
+            <Btn label={t("Share image (phone app only)")} icon="share" onPress={done} />
           ) : (
-            <Btn label="Share image" icon="share" busy={busy} onPress={shareImage} />
+            <Btn label={t("Share image")} icon="share" busy={busy} onPress={shareImage} />
           )}
-          <T v="small" style={{ textAlign: 'center' }}>Pick Instagram, TikTok, Facebook, WhatsApp or any app from the list.</T>
+          <T v="small" style={{ textAlign: 'center' }}>{t("Pick Instagram, TikTok, Facebook, WhatsApp or any app from the list.")}</T>
           <Btn
-            label="Share as text"
+            label={t("Share as text")}
             kind="secondary"
             small
             onPress={async () => {

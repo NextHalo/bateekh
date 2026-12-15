@@ -7,15 +7,16 @@ import { Btn, Field, Header, Screen, T } from '../components/ui';
 import type { Nav, Route } from '../nav';
 import { DEMO } from '../demo';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
 const friendly = (e: any) => {
   const m = String(e?.message ?? e);
-  if (/provider is not enabled|Unsupported provider/i.test(m)) return 'This sign-in option is not switched on yet. Please use email for now.';
-  if (/Invalid login credentials/i.test(m)) return 'That email and password don’t match.';
-  if (/Email not confirmed/i.test(m)) return 'Please tap the link in the email we sent you first.';
-  if (/already registered/i.test(m)) return 'That email already has an account. Sign in instead.';
-  if (/Password should be/i.test(m)) return 'Use a password of at least 6 characters.';
-  if (/network|fetch/i.test(m)) return 'No connection. Check your internet and try again.';
+  if (/provider is not enabled|Unsupported provider/i.test(m)) return t('This sign-in option is not switched on yet. Please use email for now.');
+  if (/Invalid login credentials/i.test(m)) return t('That email and password don’t match.');
+  if (/Email not confirmed/i.test(m)) return t('Please tap the link in the email we sent you first.');
+  if (/already registered/i.test(m)) return t('That email already has an account. Sign in instead.');
+  if (/Password should be/i.test(m)) return t('Use a password of at least 6 characters.');
+  if (/network|fetch/i.test(m)) return t('No connection. Check your internet and try again.');
   return m;
 };
 
@@ -35,7 +36,7 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
     try {
       const r = await fn();
       if (r === 'check-email') {
-        setMsg('Check your inbox and tap the link to confirm your email, then sign in here.');
+        setMsg(t('Check your inbox and tap the link to confirm your email, then sign in here.'));
         setMode('signin');
       } else onDone();
     } catch (e) {
@@ -48,9 +49,9 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
   if (DEMO) {
     return (
       <View style={{ gap: 12 }}>
-        <Btn label="Continue with Google" kind="secondary" disabled onPress={() => {}} />
-        <Btn label="Continue with email" kind="secondary" icon="mail" disabled onPress={() => {}} />
-        <T v="small" style={{ textAlign: 'center' }}>This is a preview. Sign-in works in the phone app.</T>
+        <Btn label={t("Continue with Google")} kind="secondary" disabled onPress={() => {}} />
+        <Btn label={t("Continue with email")} kind="secondary" icon="mail" disabled onPress={() => {}} />
+        <T v="small" style={{ textAlign: 'center' }}>{t("This is a preview. Sign-in works in the phone app.")}</T>
       </View>
     );
   }
@@ -59,19 +60,19 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
     const up = mode === 'signup';
     return (
       <View style={{ gap: 12 }}>
-        {up && <Field label="Your name" value={name} onChangeText={setName} placeholder="Shown to your family circle" autoComplete="name" />}
-        <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 6 characters" secureTextEntry autoComplete={up ? 'new-password' : 'password'} />
+        {up && <Field label={t("Your name")} value={name} onChangeText={setName} placeholder={t("Shown to your family circle")} autoComplete="name" />}
+        <Field label={t("Email")} value={email} onChangeText={setEmail} placeholder={t("you@example.com")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+        <Field label={t("Password")} value={password} onChangeText={setPassword} placeholder={t("At least 6 characters")} secureTextEntry autoComplete={up ? 'new-password' : 'password'} />
         {msg && <T v="bodyBold" style={{ color: colors.haramText }} accessibilityLiveRegion="polite">{msg}</T>}
         <Btn
-          label={up ? 'Create account' : 'Sign in'}
+          label={up ? t('Create account') : t('Sign in')}
           busy={busy === 'email'}
           disabled={!email.includes('@') || password.length < 6}
           onPress={() => attempt('email', () => (up ? auth.signUpEmail(email, password, name) : auth.signInEmail(email, password)))}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <Pressable accessibilityRole="button" onPress={() => setMode(up ? 'signin' : 'signup')} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{up ? 'I have an account' : 'Create an account'}</T>
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{up ? t('I have an account') : t('Create an account')}</T>
           </Pressable>
           {!up && (
             <Pressable
@@ -79,16 +80,16 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
               style={{ minHeight: 44, justifyContent: 'center' }}
               onPress={() =>
                 email.includes('@')
-                  ? auth.resetPassword(email).then(() => setMsg('We sent a password reset link to your email.')).catch((e) => setMsg(friendly(e)))
-                  : setMsg('Type your email first, then tap “Forgot password”.')
+                  ? auth.resetPassword(email).then(() => setMsg(t('We sent a password reset link to your email.'))).catch((e) => setMsg(friendly(e)))
+                  : setMsg(t('Type your email first, then tap “Forgot password”.'))
               }
             >
-              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>Forgot password</T>
+              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Forgot password")}</T>
             </Pressable>
           )}
         </View>
         <Pressable accessibilityRole="button" onPress={() => setMode('buttons')} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-          <T v="small">Other ways to sign in</T>
+          <T v="small">{t("Other ways to sign in")}</T>
         </Pressable>
       </View>
     );
@@ -105,8 +106,8 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
           onPress={() => attempt('apple', auth.signInApple)}
         />
       )}
-      <Btn label="Continue with Google" kind="secondary" busy={busy === 'google'} onPress={() => attempt('google', auth.signInGoogle)} />
-      <Btn label="Continue with email" kind="secondary" icon="mail" onPress={() => setMode('signin')} />
+      <Btn label={t("Continue with Google")} kind="secondary" busy={busy === 'google'} onPress={() => attempt('google', auth.signInGoogle)} />
+      <Btn label={t("Continue with email")} kind="secondary" icon="mail" onPress={() => setMode('signin')} />
       {msg && <T v="bodyBold" style={{ color: colors.haramText }} accessibilityLiveRegion="polite">{msg}</T>}
     </View>
   );
@@ -115,15 +116,15 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
 export function SignInScreen({ nav, then }: { nav: Nav; then?: Route }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title="Sign in" onBack={nav.back} />
+      <Header title={t("Sign in")} onBack={nav.back} />
       <Screen>
         <View style={{ alignItems: 'center' }}>
           <Pal size={110} mood="happy" />
         </View>
-        <T v="h1" style={{ textAlign: 'center' }}>Sign in to bateekh</T>
-        <T style={{ textAlign: 'center', color: colors.muted }}>Keep your pal and scans safe, join a family circle and send product reports.</T>
+        <T v="h1" style={{ textAlign: 'center' }}>{t("Sign in to bateekh")}</T>
+        <T style={{ textAlign: 'center', color: colors.muted }}>{t("Keep your pal and scans safe, join a family circle and send product reports.")}</T>
         <SignInOptions onDone={() => (then ? nav.replace(then) : nav.back())} />
-        <T v="small" style={{ textAlign: 'center' }}>We only use your email to sign you in. We never sell your data.</T>
+        <T v="small" style={{ textAlign: 'center' }}>{t("We only use your email to sign you in. We never sell your data.")}</T>
       </Screen>
     </KeyboardAvoidingView>
   );

@@ -11,6 +11,7 @@ import { XP } from '../game';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
 type Kind = 'haram' | 'boycott';
 
@@ -44,10 +45,10 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
     try {
       await submitReport({ product_name: name.trim(), brand: brand.trim(), barcode: barcode.trim() || undefined, kinds, reason: reason.trim(), source_url: link.trim() || undefined, photoUri: photo ?? undefined });
       st.addXP(XP.report);
-      Alert.alert('Thanks! Report sent', "We'll check it and let you know in My reports.");
+      Alert.alert(t('Thanks! Report sent'), t("We'll check it and let you know in My reports."));
       nav.back();
     } catch (e: any) {
-      Alert.alert('Could not send', String(e?.message ?? e));
+      Alert.alert(t('Could not send'), String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -56,13 +57,13 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
   if (!auth.session) {
     return (
       <View style={{ flex: 1 }}>
-        <Header title="Report a product" onBack={nav.back} />
+        <Header title={t("Report a product")} onBack={nav.back} />
         <Screen>
           <Card>
-            <T v="h3">Sign in to send reports</T>
-            <T>So we can tell you when your report is approved, and stop spam.</T>
+            <T v="h3">{t("Sign in to send reports")}</T>
+            <T>{t("So we can tell you when your report is approved, and stop spam.")}</T>
           </Card>
-          <Btn label="Sign in" onPress={() => nav.go({ name: 'signin', then: { name: 'report', id } })} />
+          <Btn label={t("Sign in")} onPress={() => nav.go({ name: 'signin', then: { name: 'report', id } })} />
         </Screen>
       </View>
     );
@@ -71,12 +72,12 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
   const ok = name.trim().length > 1 && brand.trim().length > 0 && kinds.length > 0 && reason.trim().length >= 10;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title="Report a product" onBack={nav.back} />
+      <Header title={t("Report a product")} onBack={nav.back} />
       <Screen>
-        <T>Know something we got wrong or missed? Tell us. Every report is checked before it goes live.</T>
-        <T v="bodyBold">What's the problem?</T>
+        <T>{t("Know something we got wrong or missed? Tell us. Every report is checked before it goes live.")}</T>
+        <T v="bodyBold">{t("What's the problem?")}</T>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([['haram', 'Not halal'], ['boycott', 'Should be boycotted']] as [Kind, string][]).map(([k, label]) => {
+          {([['haram', t('Not halal')], ['boycott', t('Should be boycotted')]] as [Kind, string][]).map(([k, label]) => {
             const on = kinds.includes(k);
             return (
               <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(k)} style={[s.chip, on && { backgroundColor: colors.ink }]}>
@@ -85,34 +86,34 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
             );
           })}
         </View>
-        <Field label="Product name" value={name} onChangeText={setName} placeholder="e.g. Chocolate wafer bar" />
-        <Field label="Brand" value={brand} onChangeText={setBrand} placeholder="e.g. Example Foods" />
-        <Field label="Barcode (optional)" value={barcode} onChangeText={setBarcode} keyboardType="number-pad" placeholder="The number under the barcode" />
-        <Field label="Why?" value={reason} onChangeText={setReason} multiline placeholder="e.g. Contains pork gelatin (see ingredients photo)" />
-        <Field label="Source link (optional)" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://" />
-        <T v="bodyBold">Photo of the label (optional)</T>
+        <Field label={t("Product name")} value={name} onChangeText={setName} placeholder={t("e.g. Chocolate wafer bar")} />
+        <Field label={t("Brand")} value={brand} onChangeText={setBrand} placeholder={t("e.g. Example Foods")} />
+        <Field label={t("Barcode (optional)")} value={barcode} onChangeText={setBarcode} keyboardType="number-pad" placeholder={t("The number under the barcode")} />
+        <Field label={t("Why?")} value={reason} onChangeText={setReason} multiline placeholder={t("e.g. Contains pork gelatin (see ingredients photo)")} />
+        <Field label={t("Source link (optional)")} value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder={t("https://")} />
+        <T v="bodyBold">{t("Photo of the label (optional)")}</T>
         {photo ? (
           <View style={{ gap: 8 }}>
             <Image source={{ uri: photo }} style={s.photo} />
-            <Btn label="Remove photo" kind="secondary" small onPress={() => setPhoto(null)} />
+            <Btn label={t("Remove photo")} kind="secondary" small onPress={() => setPhoto(null)} />
           </View>
         ) : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn label="Camera" icon="camera" kind="secondary" small onPress={() => pick(true)} style={{ flex: 1 }} />
-            <Btn label="Photos" icon="image" kind="secondary" small onPress={() => pick(false)} style={{ flex: 1 }} />
+            <Btn label={t("Camera")} icon="camera" kind="secondary" small onPress={() => pick(true)} style={{ flex: 1 }} />
+            <Btn label={t("Photos")} icon="image" kind="secondary" small onPress={() => pick(false)} style={{ flex: 1 }} />
           </View>
         )}
-        <Btn label="Send report" busy={busy} disabled={!ok} onPress={send} />
-        {!ok && <T v="small">Pick a problem, add the product name and brand, and say why in a sentence.</T>}
+        <Btn label={t("Send report")} busy={busy} disabled={!ok} onPress={send} />
+        {!ok && <T v="small">{t("Pick a problem, add the product name and brand, and say why in a sentence.")}</T>}
       </Screen>
     </KeyboardAvoidingView>
   );
 }
 
 const STATUS_LOOK = {
-  pending: { label: 'WAITING', bg: colors.doubtBg, fg: colors.doubtText },
-  approved: { label: 'APPROVED', bg: colors.halalBg, fg: colors.halalText },
-  rejected: { label: 'NOT APPROVED', bg: colors.haramBg, fg: colors.haramText },
+  pending: { label: 'Waiting', bg: colors.doubtBg, fg: colors.doubtText },
+  approved: { label: 'Approved', bg: colors.halalBg, fg: colors.halalText },
+  rejected: { label: 'Not approved', bg: colors.haramBg, fg: colors.haramText },
 };
 
 function SubCard({ sub, children }: { sub: Submission; children?: React.ReactNode }) {
@@ -124,14 +125,14 @@ function SubCard({ sub, children }: { sub: Submission; children?: React.ReactNod
           <T v="h3">{sub.product_name}</T>
           <T v="small">{sub.brand}{sub.barcode ? ` · ${sub.barcode}` : ''}</T>
         </View>
-        <Pill label={look.label} bg={look.bg} fg={look.fg} />
+        <Pill label={t(look.label)} bg={look.bg} fg={look.fg} />
       </View>
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        {sub.kinds.map((k) => <Pill key={k} label={k === 'haram' ? 'NOT HALAL' : 'BOYCOTT'} />)}
+        {sub.kinds.map((k) => <Pill key={k} label={k === 'haram' ? t('Not halal') : t('Boycott')} />)}
       </View>
       <T>{sub.reason}</T>
       {sub.source_url ? <T v="small" selectable>{sub.source_url}</T> : null}
-      {sub.admin_note ? <T v="small">Note from bateekh: {sub.admin_note}</T> : null}
+      {sub.admin_note ? <T v="small">{t('Note from bateekh: {x}', { x: sub.admin_note })}</T> : null}
       <T v="small">{new Date(sub.created_at).toLocaleDateString()}</T>
       {children}
     </Card>
@@ -146,9 +147,9 @@ export function MyReportsScreen({ nav }: { nav: Nav }) {
   }, []);
   return (
     <View style={{ flex: 1 }}>
-      <Header title="My reports" onBack={nav.back} />
+      <Header title={t("My reports")} onBack={nav.back} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} refreshControl={<RefreshControl refreshing={subs == null} onRefresh={load} />}>
-        {subs?.length === 0 && <Card><T>No reports yet. Use Report on any result to send one.</T></Card>}
+        {subs?.length === 0 && <Card><T>{t("No reports yet. Use Report on any result to send one.")}</T></Card>}
         {subs?.map((x) => <SubCard key={x.id} sub={x} />)}
       </ScrollView>
     </View>
@@ -170,24 +171,24 @@ export function AdminScreen({ nav }: { nav: Nav }) {
   if (!auth.admin) {
     return (
       <View style={{ flex: 1 }}>
-        <Header title="Review reports" onBack={nav.back} />
-        <Screen><T>Only admins can see this page.</T></Screen>
+        <Header title={t("Review reports")} onBack={nav.back} />
+        <Screen><T>{t("Only admins can see this page.")}</T></Screen>
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Review reports" onBack={nav.back} />
+      <Header title={t("Review reports")} onBack={nav.back} />
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20 }}>
-        {(['pending', 'approved', 'rejected'] as const).map((t) => (
-          <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[s.chip, { flex: 1 }, tab === t && { backgroundColor: colors.ink }]}>
-            <T v="bodyBold" style={{ color: tab === t ? colors.cream : colors.ink }}>{t === 'pending' ? 'Waiting' : t === 'approved' ? 'Approved' : 'Rejected'}</T>
+        {(['pending', 'approved', 'rejected'] as const).map((tb) => (
+          <Pressable key={tb} accessibilityRole="tab" accessibilityState={{ selected: tab === tb }} onPress={() => setTab(tb)} style={[s.chip, { flex: 1 }, tab === tb && { backgroundColor: colors.ink }]}>
+            <T v="bodyBold" style={{ color: tab === tb ? colors.cream : colors.ink }}>{tb === 'pending' ? t('Waiting') : tb === 'approved' ? t('Approved') : t('Rejected')}</T>
           </Pressable>
         ))}
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} refreshControl={<RefreshControl refreshing={subs == null} onRefresh={load} />}>
-        {subs?.length === 0 && <Card><T>Nothing here.</T></Card>}
+        {subs?.length === 0 && <Card><T>{t("Nothing here.")}</T></Card>}
         {subs?.map((x) => <AdminItem key={x.id} sub={x} onDone={load} />)}
       </ScrollView>
     </View>
@@ -209,7 +210,7 @@ function AdminItem({ sub, onDone }: { sub: Submission; onDone: () => void }) {
       refreshCommunity();
       onDone();
     } catch (e: any) {
-      Alert.alert('Could not save', String(e?.message ?? e));
+      Alert.alert(t('Could not save'), String(e?.message ?? e));
     } finally {
       setBusy(null);
     }
@@ -217,11 +218,11 @@ function AdminItem({ sub, onDone }: { sub: Submission; onDone: () => void }) {
 
   return (
     <SubCard sub={sub}>
-      {img ? <Image source={{ uri: img }} style={s.photo} accessibilityLabel="Label photo sent with the report" /> : null}
-      <Field value={note} onChangeText={setNote} placeholder="Note to the person who sent it (optional)" />
+      {img ? <Image source={{ uri: img }} style={s.photo} accessibilityLabel={t("Label photo sent with the report")} /> : null}
+      <Field value={note} onChangeText={setNote} placeholder={t("Note to the person who sent it (optional)")} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {sub.status !== 'approved' && <Btn label="Approve" icon="check" kind="green" small busy={busy === 'approved'} onPress={() => decide('approved')} style={{ flex: 1 }} />}
-        {sub.status !== 'rejected' && <Btn label={sub.status === 'approved' ? 'Remove' : 'Reject'} icon="close" kind="danger" small busy={busy === 'rejected'} onPress={() => decide('rejected')} style={{ flex: 1 }} />}
+        {sub.status !== 'approved' && <Btn label={t("Approve")} icon="check" kind="green" small busy={busy === 'approved'} onPress={() => decide('approved')} style={{ flex: 1 }} />}
+        {sub.status !== 'rejected' && <Btn label={sub.status === 'approved' ? t('Remove') : t('Reject')} icon="close" kind="danger" small busy={busy === 'rejected'} onPress={() => decide('rejected')} style={{ flex: 1 }} />}
       </View>
     </SubCard>
   );

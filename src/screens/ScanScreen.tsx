@@ -9,12 +9,13 @@ import { DEMO, SAMPLES } from '../demo';
 import { ProductNotFound, scanBarcode, scanSample, scanText, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors, font } from '../theme';
+import { t } from '../i18n';
 
 export function ScanScreen({ nav }: { nav: Nav }) {
   const st = useStore();
   const [permission, requestPermission] = useCameraPermissions();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(DEMO ? 'Ready! Tap a product above.' : 'Ready! Show me the barcode.');
+  const [message, setMessage] = useState(DEMO ? t('Ready! Tap a product above.') : t('Ready! Show me the barcode.'));
   const [text, setText] = useState('');
   const locked = useRef(false);
 
@@ -23,7 +24,7 @@ export function ScanScreen({ nav }: { nav: Nav }) {
     if (!st.canScan) return nav.replace({ name: 'paywall' });
     locked.current = true;
     setBusy(true);
-    setMessage('Checking ingredients and brand…');
+    setMessage(t('Checking ingredients and brand…'));
     try {
       const record = await job();
       st.addScan(record);
@@ -31,8 +32,8 @@ export function ScanScreen({ nav }: { nav: Nav }) {
     } catch (e) {
       setMessage(
         e instanceof ProductNotFound
-          ? "I couldn't find that one yet. Type the brand or an ingredient below, or report the product."
-          : 'No connection right now. Check your internet and try again.'
+          ? t("I couldn't find that one yet. Type the brand or an ingredient below, or report the product.")
+          : t('No connection right now. Check your internet and try again.')
       );
       setTimeout(() => (locked.current = false), 1500);
     } finally {
@@ -43,14 +44,14 @@ export function ScanScreen({ nav }: { nav: Nav }) {
   return (
     <KeyboardAvoidingView style={s.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={s.top}>
-        <RoundBtn icon="close" label="Close scanner" onPress={nav.back} dark />
-        <T v="h2" style={{ color: colors.cream }}>Scan a product</T>
+        <RoundBtn icon="close" label={t("Close scanner")} onPress={nav.back} dark />
+        <T v="h2" style={{ color: colors.cream }}>{t("Scan a product")}</T>
         <View style={{ width: 44 }} />
       </View>
 
       {DEMO ? (
         <View style={s.samples}>
-          <T v="bodyBold" style={{ color: '#E8DFD2' }}>Preview: tap a sample product to scan it</T>
+          <T v="bodyBold" style={{ color: '#E8DFD2' }}>{t("Preview: tap a sample product to scan it")}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {SAMPLES.map((p) => (
               <Pressable key={p.id} accessibilityRole="button" onPress={() => run(async () => scanSample(p))} style={s.sample}>
@@ -71,8 +72,8 @@ export function ScanScreen({ nav }: { nav: Nav }) {
           />
         ) : (
           <View style={s.permission}>
-            <T v="bodyBold" style={{ color: colors.cream, textAlign: 'center' }}>Allow camera access to scan barcodes.</T>
-            <Btn label="Allow camera" kind="green" onPress={requestPermission} />
+            <T v="bodyBold" style={{ color: colors.cream, textAlign: 'center' }}>{t("Allow camera access to scan barcodes.")}</T>
+            <Btn label={t("Allow camera")} kind="green" onPress={requestPermission} />
           </View>
         )}
         {permission?.granted && <View pointerEvents="none" style={s.frame} />}
@@ -92,24 +93,24 @@ export function ScanScreen({ nav }: { nav: Nav }) {
       </View>
 
       <View style={{ flex: 1 }} />
-      <T v="bodyBold" style={{ color: '#E8DFD2' }}>No barcode? Type a brand or ingredient</T>
+      <T v="bodyBold" style={{ color: '#E8DFD2' }}>{t("No barcode? Type a brand or ingredient")}</T>
       <View style={s.inputRow}>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="e.g. gelatin, E471, Nestlé"
+          placeholder={t("e.g. gelatin, E471, Nestlé")}
           placeholderTextColor="#A39B90"
           style={s.input}
           returnKeyType="search"
-          accessibilityLabel="Brand or ingredient"
+          accessibilityLabel={t("Brand or ingredient")}
           onSubmitEditing={() => text.trim() && run(() => scanText(text))}
         />
         <Pressable accessibilityRole="button" onPress={() => text.trim() && run(() => scanText(text))} style={s.go}>
-          <T v="h3">Check</T>
+          <T v="h3">{t("Check")}</T>
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" onPress={() => nav.replace({ name: 'report' })} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-        <T v="bodyBold" style={{ color: colors.cream, textDecorationLine: 'underline' }}>Report a product we're missing</T>
+        <T v="bodyBold" style={{ color: colors.cream, textDecorationLine: 'underline' }}>{t("Report a product we're missing")}</T>
       </Pressable>
     </KeyboardAvoidingView>
   );

@@ -5,6 +5,7 @@ import { getProfile, mySubmissions, putBack as serverPutBack, saveScan, updatePr
 import { useAuth } from './auth';
 import { FREE_SCANS } from './config';
 import { ALL_DONE_XP, BADGES, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, XP, type Streak } from './game';
+import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
 import { getIsPro } from './purchases';
 import { boycottOf, halalOf, type ScanRecord } from './scan';
@@ -20,6 +21,7 @@ interface Saved {
   history: ScanRecord[];
   streak: Streak;
   cur: string | null; // null = follow the phone's region
+  lang: Lang | null; // null = follow the phone's language
   badges: string[];
   daily: { day: string; prog: Record<string, number>; done: string[]; bonus: boolean };
 }
@@ -36,6 +38,7 @@ const initial: Saved = {
   history: [],
   streak: { count: 0, last: null, freezes: 1 },
   cur: null,
+  lang: null,
   badges: [],
   daily: { day: '', prog: {}, done: [], bonus: false },
 };
@@ -68,6 +71,9 @@ interface Store extends Saved {
   wear: (id: string | null) => void;
   setExtra: (id: string | null) => void;
   setCurrency: (c: string | null) => void;
+  /** The language in use, and a setter (null = follow the phone). */
+  language: Lang;
+  setLanguage: (l: Lang | null) => void;
   refreshPro: () => Promise<void>;
   resetLocal: () => void;
 }
@@ -137,12 +143,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const msgs: string[] = [];
     if (after > before) {
       const got = [
-        ...CHARS.filter((c) => !c.plus && !c.season && c.lv > before && c.lv <= after).map((c) => `${c.name} the ${c.kind}`),
-        ...ITEMS.filter((i) => !i.plus && i.lv > before && i.lv <= after).map((i) => i.name.toLowerCase()),
+        ...CHARS.filter((c) => !c.plus && !c.season && c.lv > before && c.lv <= after).map((c) => `${c.name} (${t(c.kind)})`),
+        ...ITEMS.filter((i) => !i.plus && i.lv > before && i.lv <= after).map((i) => t(i.name)),
       ];
-      msgs.push(`Level ${after}!${got.length ? ' Unlocked: ' + got.join(', ') + '.' : ''}${after === EVOLVE ? ` ${charById(s.char).name} evolved!` : ''}`);
+      msgs.push([t('Level {n}!', { n: after }), got.length ? t('Unlocked: {x}.', { x: got.join(', ') }) : '', after === EVOLVE ? t('{name} evolved!', { name: charById(s.char).name }) : ''].filter(Boolean).join(' '));
     }
-    for (const it of EXCL[s.char] ?? []) if (b0 < it.bond && b0 + n >= it.bond) msgs.push(`${charById(s.char).name} unlocked an exclusive: ${it.name}!`);
+    for (const it of EXCL[s.char] ?? []) if (b0 < it.bond && b0 + n >= it.bond) msgs.push(t('{name} unlocked an exclusive: {x}!', { name: charById(s.char).name, x: t(it.name) }));
     if (msgs.length) say(msgs.join(' '));
     if (after >= 5) return awardIn(next, 'lv5');
     return next;
@@ -151,7 +157,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   function awardIn(s: Saved, id: string): Saved {
     if (s.badges.includes(id)) return s;
     const b = BADGES.find((x) => x.id === id);
-    if (b) say(`New badge: ${b.name}!`);
+    if (b) say(t('New badge: {x}!', { x: t(b.name) }));
     return { ...s, badges: [...s.badges, id] };
   }
 
@@ -167,7 +173,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (prog[id] >= c.goal) {
       d = { ...d, done: [...d.done, id] };
       next = gain({ ...next, daily: d }, CHALLENGE_XP);
-      say(`Challenge done: ${c.text}! +${CHALLENGE_XP} XP`);
+      say(t('Challenge done: {x}! +{n} XP', { x: t(c.text), n: CHALLENGE_XP }));
       if (d.done.length === 3 && !d.bonus) {
         next = gain({ ...next, daily: { ...d, bonus: true } }, ALL_DONE_XP);
         next = awardIn(next, 'daily');
@@ -179,6 +185,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const L = levelInfo(state.xp);
   const scansLeft = Math.max(0, FREE_SCANS - state.scansUsed);
   const currency = state.cur ?? detected;
+  const language: Lang = state.lang ?? deviceLang();
+  applyLang(language); // t() reads this; the root view re-mounts when it changes
 
   const value: Store = {
     ...state,
@@ -256,6 +264,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     wear: (id) => setState((s) => ({ ...s, worn: id })),
     setExtra: (id) => setState((s) => ({ ...s, extra: id })),
     setCurrency: (c) => setState((s) => ({ ...s, cur: c })),
+    language,
+    setLanguage: (l) => setState((s) => ({ ...s, lang: l })),
     refreshPro: async () => setIsPro(await getIsPro()),
     resetLocal: () => setState({ ...initial, onboarded: true }),
   };

@@ -8,6 +8,7 @@ import { formatMoney } from '../money';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
 export function FamilyScreen({ nav }: { nav: Nav }) {
   const st = useStore();
@@ -35,7 +36,7 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
       await fn();
       await load();
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert(t('Something went wrong'), String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -43,26 +44,26 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Family circle" onBack={nav.back} />
+      <Header title={t("Family circle")} onBack={nav.back} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} refreshControl={<RefreshControl refreshing={fam === undefined} onRefresh={load} />} keyboardShouldPersistTaps="handled">
         {fam === null && (
           <>
             <Card tint={colors.green}>
-              <T v="h3">Scan together</T>
-              <T>A family circle has up to 6 people. See who scanned the most this week and how much you kept from boycotted brands together.</T>
+              <T v="h3">{t("Scan together")}</T>
+              <T>{t("A family circle has up to 6 people. See who scanned the most this week and how much you kept from boycotted brands together.")}</T>
             </Card>
             <Card>
-              <T v="h3">Join with a code</T>
-              <Field value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder="Invite code" autoCapitalize="characters" maxLength={12} />
-              <Btn label="Join" busy={busy} disabled={code.trim().length < 4} onPress={() => act(() => joinFamily(code))} />
+              <T v="h3">{t("Join with a code")}</T>
+              <Field value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder={t("Invite code")} autoCapitalize="characters" maxLength={12} />
+              <Btn label={t("Join")} busy={busy} disabled={code.trim().length < 4} onPress={() => act(() => joinFamily(code))} />
             </Card>
             <Card>
-              <T v="h3">Start your own</T>
-              <T>Starting a circle is part of the family plan.</T>
+              <T v="h3">{t("Start your own")}</T>
+              <T>{t("Starting a circle is part of the family plan.")}</T>
               {st.isPro ? (
-                <Btn label="Create family circle" busy={busy} onPress={() => act(createFamily)} />
+                <Btn label={t("Create family circle")} busy={busy} onPress={() => act(createFamily)} />
               ) : (
-                <Btn label="See the family plan" kind="secondary" onPress={() => nav.go({ name: 'paywall' })} />
+                <Btn label={t("See the family plan")} kind="secondary" onPress={() => nav.go({ name: 'paywall' })} />
               )}
             </Card>
           </>
@@ -71,35 +72,35 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
         {fam && (
           <>
             <Card tint={colors.green}>
-              <T v="label">Invite code</T>
+              <T v="label">{t("Invite code")}</T>
               <T v="hero" selectable style={{ letterSpacing: 4 }}>{fam.invite_code}</T>
-              <T v="small">{fam.members} of 6 people</T>
+              <T v="small">{t('{n} of 6 people', { n: fam.members })}</T>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Btn label="Copy" icon="copy" kind="secondary" small onPress={() => Clipboard.setStringAsync(fam.invite_code)} style={{ flex: 1 }} />
-                <Btn label="Invite" icon="share" small onPress={() => Share.share({ message: `Join my bateekh family circle 🍉 Code: ${fam.invite_code}` })} style={{ flex: 1 }} />
+                <Btn label={t("Copy")} icon="copy" kind="secondary" small onPress={() => Clipboard.setStringAsync(fam.invite_code)} style={{ flex: 1 }} />
+                <Btn label={t("Invite")} icon="share" small onPress={() => Share.share({ message: t('Join my bateekh family circle 🍉 Code: {code}', { code: fam.invite_code }) })} style={{ flex: 1 }} />
               </View>
             </Card>
 
-            <T v="h2">This week</T>
+            <T v="h2">{t("This week")}</T>
             {board.map((m, i) => (
               <View key={m.user_id} style={[s.row, m.is_me && { backgroundColor: colors.soft }]}>
                 <T v="h2" style={{ width: 26 }}>{i + 1}</T>
                 <Pal size={48} char={m.pal_char} mood={i === 0 ? 'excited' : 'happy'} />
                 <View style={{ flex: 1 }}>
-                  <T v="bodyBold">{m.is_me ? 'You' : m.display_name}</T>
-                  <T v="small">{m.scans_week} scans · kept {formatMoney(m.kept_week, st.currency)}</T>
+                  <T v="bodyBold">{m.is_me ? t('You') : m.display_name}</T>
+                  <T v="small">{t('{n} scans · kept {x}', { n: m.scans_week, x: formatMoney(m.kept_week, st.currency) })}</T>
                 </View>
               </View>
             ))}
 
             <Btn
-              label="Leave circle"
+              label={t("Leave circle")}
               kind="secondary"
               small
               onPress={() =>
-                Alert.alert('Leave this family circle?', fam.is_owner ? 'You started this circle. Others can stay in it.' : undefined, [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Leave', style: 'destructive', onPress: () => act(() => leaveFamily(fam.id)) },
+                Alert.alert(t('Leave this family circle?'), fam.is_owner ? t('You started this circle. Others can stay in it.') : undefined, [
+                  { text: t('Cancel'), style: 'cancel' },
+                  { text: t('Leave'), style: 'destructive', onPress: () => act(() => leaveFamily(fam.id)) },
                 ])
               }
             />

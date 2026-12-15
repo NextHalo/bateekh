@@ -12,7 +12,8 @@ export type Route =
   | { name: 'myreports' }
   | { name: 'admin' }
   | { name: 'family' }
-  | { name: 'currency' };
+  | { name: 'currency' }
+  | { name: 'language' };
 
 export interface Nav {
   go: (r: Route) => void;

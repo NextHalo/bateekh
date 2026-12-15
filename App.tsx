@@ -1,4 +1,5 @@
 import { Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+import { BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, BalooBhaijaan2_800ExtraBold } from '@expo-google-fonts/baloo-bhaijaan-2';
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
@@ -22,11 +23,12 @@ import { PaywallScreen } from './src/screens/PaywallScreen';
 import { AdminScreen, MyReportsScreen, ReportScreen } from './src/screens/ReportScreens';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
-import { CurrencyScreen, SettingsScreen } from './src/screens/SettingsScreen';
+import { CurrencyScreen, LanguageScreen, SettingsScreen } from './src/screens/SettingsScreen';
 import { ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { StoreProvider, useStore } from './src/store';
 import { colors, font } from './src/theme';
+import { isRTL, t } from './src/i18n';
 
 const TABS: { route: 'home' | 'scan' | 'pal' | 'history' | 'settings'; label: string; icon: IconName }[] = [
   { route: 'home', label: 'Home', icon: 'home' },
@@ -66,9 +68,12 @@ function Main() {
     );
   }
 
+  // Arabic and Urdu lay the whole app out right-to-left. Changing language re-mounts the screens.
+  const dir = { direction: isRTL() ? 'rtl' : 'ltr' } as const;
+
   if (!st.onboarded) {
     return (
-      <SafeAreaView style={s.fill} edges={['top', 'bottom', 'left', 'right']}>
+      <SafeAreaView key={st.language} style={[s.fill, dir]} edges={['top', 'bottom', 'left', 'right']}>
         <StatusBar style="dark" />
         <OnboardingScreen />
       </SafeAreaView>
@@ -79,7 +84,7 @@ function Main() {
   const showTabs = stack.length <= 2 && ['home', 'pal', 'history', 'settings'].includes(route.name);
 
   return (
-    <SafeAreaView style={[s.fill, dark && { backgroundColor: colors.dark }]} edges={showTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView key={st.language} style={[s.fill, dir, dark && { backgroundColor: colors.dark }]} edges={showTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <View style={s.fill}>
         {route.name === 'home' && <HomeScreen nav={nav} />}
@@ -91,6 +96,7 @@ function Main() {
         {route.name === 'paywall' && <PaywallScreen nav={nav} />}
         {route.name === 'settings' && <SettingsScreen nav={nav} />}
         {route.name === 'currency' && <CurrencyScreen nav={nav} />}
+        {route.name === 'language' && <LanguageScreen nav={nav} />}
         {route.name === 'signin' && <SignInScreen nav={nav} then={route.then} />}
         {route.name === 'report' && <ReportScreen nav={nav} id={route.id} />}
         {route.name === 'myreports' && <MyReportsScreen nav={nav} />}
@@ -99,11 +105,11 @@ function Main() {
       </View>
       {showTabs && (
         <SafeAreaView edges={['bottom']} style={s.tabs}>
-          {TABS.map((t) => {
-            const on = route.name === t.route;
-            if (t.route === 'scan') {
+          {TABS.map((tab) => {
+            const on = route.name === tab.route;
+            if (tab.route === 'scan') {
               return (
-                <Pressable key={t.route} accessibilityRole="button" accessibilityLabel="Scan a product" style={s.tab} onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })}>
+                <Pressable key={tab.route} accessibilityRole="button" accessibilityLabel={t("Scan a product")} style={s.tab} onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })}>
                   <View style={s.scanBtn}>
                     <Icon name="scan" color={colors.ink} size={28} />
                   </View>
@@ -112,14 +118,14 @@ function Main() {
             }
             return (
               <Pressable
-                key={t.route}
+                key={tab.route}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 style={s.tab}
-                onPress={() => (t.route === 'home' ? nav.go({ name: 'home' }) : setStack([{ name: 'home' }, { name: t.route }]))}
+                onPress={() => (tab.route === 'home' ? nav.go({ name: 'home' }) : setStack([{ name: 'home' }, { name: tab.route }]))}
               >
-                <Icon name={t.icon} color={on ? colors.ink : colors.muted} />
-                <Text style={[s.tabText, { color: on ? colors.ink : colors.muted }]}>{t.label}</Text>
+                <Icon name={tab.icon} color={on ? colors.ink : colors.muted} />
+                <Text style={[s.tabText, { color: on ? colors.ink : colors.muted }]}>{t(tab.label)}</Text>
               </Pressable>
             );
           })}
@@ -132,7 +138,7 @@ function Main() {
 
 export default function App() {
   // The Claude preview embeds the fonts in its page, so it skips loading them here.
-  const [fontsLoaded] = useFonts(DEMO ? {} : { Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold });
+  const [fontsLoaded] = useFonts(DEMO ? {} : { Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold, BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, BalooBhaijaan2_800ExtraBold });
   useEffect(() => {
     configurePurchases();
     if (DEMO) return;

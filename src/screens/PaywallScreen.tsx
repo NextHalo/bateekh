@@ -10,12 +10,13 @@ import type { Nav } from '../nav';
 import { getPlans, purchase, restore, type Plan } from '../purchases';
 import { useStore } from '../store';
 import { colors, font, OUTLINE, radius } from '../theme';
+import { t } from '../i18n';
 
-const PERKS: [string, string][] = [
-  ['Unlimited scans', `Free accounts get ${FREE_SCANS}.`],
-  ['Every pal and outfit', 'Qamar the moon cat, Fanoos all year and the Eid outfit.'],
-  ['Family circle', 'The family plan covers up to 6 people.'],
-  ['Support Palestine', `${DONATION_PERCENT}% of our profits go to Palestine.`],
+const perks = (): [string, string][] => [
+  [t('Unlimited scans'), t('Free accounts get {n}.', { n: FREE_SCANS })],
+  [t('Every pal and outfit'), t('Qamar the moon cat, Fanoos all year and the Eid outfit.')],
+  [t('Family circle'), t('The family plan covers up to 6 people.')],
+  [t('Support Palestine'), t('{p}% of our profits go to Palestine.', { p: DONATION_PERCENT })],
 ];
 
 export function PaywallScreen({ nav }: { nav: Nav }) {
@@ -35,7 +36,7 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
         nav.back();
       }
     } catch (e: any) {
-      Alert.alert('Purchase did not finish', String(e?.message ?? e));
+      Alert.alert(t('Purchase did not finish'), String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -46,21 +47,21 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={s.top}>
-        <RoundBtn icon="close" label="Close" onPress={nav.back} />
+        <RoundBtn icon="close" label={t("Close")} onPress={nav.back} />
       </View>
       <Screen style={{ paddingTop: 0 }}>
         <View style={[s.hero, chunky()]}>
           <View style={s.circle}>
-            <Pal size={150} mood="excited" char="melon" worn="crown" label="bateekh wearing a crown" />
+            <Pal size={150} mood="excited" char="melon" worn="crown" label={t("bateekh wearing a crown")} />
           </View>
           <PlusMark size={34} />
           <T style={s.heroText}>
-            {st.isPro ? "You're on bateekh+. Thank you!" : outOfScans ? "You've used your free scans. Keep scanning with bateekh+." : 'Scan without limits and unlock every pal.'}
+            {st.isPro ? t("You're on bateekh+. Thank you!") : outOfScans ? t("You've used your free scans. Keep scanning with bateekh+.") : t('Scan without limits and unlock every pal.')}
           </T>
         </View>
 
         <View style={{ gap: 14 }}>
-          {PERKS.map(([title, text]) => (
+          {perks().map(([title, text]) => (
             <View key={title} style={s.perk}>
               <View style={[s.tick, chunky(2)]}>
                 <Icon name="check" size={16} color={colors.ink} stroke={3} />
@@ -82,18 +83,18 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
                   key={p.id}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${p.title}, ${p.price}`}
+                  accessibilityLabel={`${t(p.title)}, ${p.price}`}
                   onPress={() => setPick(p.id)}
                   style={[s.plan, on ? [s.planOn, chunky()] : chunky(2)]}
                 >
                   <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.radioDot} /> : null}</View>
                   <View style={{ flex: 1 }}>
-                    <T v="h3">{p.title}</T>
+                    <T v="h3">{t(p.title)}</T>
                     <T v="small" style={{ color: colors.ink }}>{p.price}</T>
                   </View>
                   {p.badge ? (
                     <View style={[s.badge, p.id === 'family' && { backgroundColor: colors.gold }]}>
-                      <T style={s.badgeText}>{p.badge}</T>
+                      <T style={s.badgeText}>{t(p.badge)}</T>
                     </View>
                   ) : null}
                 </Pressable>
@@ -107,15 +108,15 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
             <T style={s.dotText}>{DONATION_PERCENT}%</T>
           </View>
           <View style={{ flex: 1 }}>
-            <T style={{ fontFamily: font.display, fontSize: 18, lineHeight: 22 }}>{DONATION_PERCENT}% to Palestine</T>
-            <T v="small">Of our profits, every year{CHARITY_NAME ? `, through ${CHARITY_NAME}` : ''}.</T>
+            <T style={{ fontFamily: font.display, fontSize: 18, lineHeight: 22 }}>{t('{p}% to Palestine', { p: DONATION_PERCENT })}</T>
+            <T v="small">{CHARITY_NAME ? t('Of our profits, every year, through {c}.', { c: CHARITY_NAME }) : t('Of our profits, every year.')}</T>
           </View>
         </Card>
 
         {st.isPro ? (
-          <Btn label="Back to scanning" onPress={nav.back} />
+          <Btn label={t("Back to scanning")} onPress={nav.back} />
         ) : (
-          <Btn label="Unlock bateekh+" busy={busy} onPress={buy} />
+          <Btn label={t("Unlock bateekh+")} busy={busy} onPress={buy} />
         )}
         <Pressable
           accessibilityRole="button"
@@ -123,12 +124,12 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
           onPress={async () => {
             const ok = await restore();
             await st.refreshPro();
-            Alert.alert(ok ? 'Purchases restored' : 'No purchases found');
+            Alert.alert(ok ? t('Purchases restored') : t('No purchases found'));
           }}
         >
-          <T v="bodyBold" style={{ color: colors.greenDark, textDecorationLine: 'underline' }}>Restore purchases</T>
+          <T v="bodyBold" style={{ color: colors.greenDark, textDecorationLine: 'underline' }}>{t("Restore purchases")}</T>
         </Pressable>
-        <T v="small" style={{ textAlign: 'center' }}>Renews automatically. Cancel any time in your App Store or Google Play settings.</T>
+        <T v="small" style={{ textAlign: 'center' }}>{t("Renews automatically. Cancel any time in your App Store or Google Play settings.")}</T>
       </Screen>
     </View>
   );

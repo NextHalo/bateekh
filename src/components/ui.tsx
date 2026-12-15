@@ -6,6 +6,7 @@ import {
   type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import type { HalalStatus } from '../api/halal';
+import { fontFor, isRTL, t } from '../i18n';
 import { colors, font, OUTLINE, radius, SHADOW, SHADOW_SM } from '../theme';
 import { Icon, type IconName } from './Icon';
 
@@ -25,7 +26,11 @@ const TV: Record<Variant, TextStyle> = {
   label: { fontFamily: font.bodyBold, fontSize: 13, lineHeight: 16, letterSpacing: 0.26, color: colors.muted, textTransform: 'uppercase' }, // chip
 };
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
-  return <Text {...rest} style={[TV[v], style]} />;
+  const flat = StyleSheet.flatten([TV[v], style]) as TextStyle;
+  if (!isRTL()) return <Text {...rest} style={flat} />;
+  // Arabic script: the brand's Arabic font, a little more line height, right-to-left reading.
+  const lh = flat.lineHeight ? flat.lineHeight + 4 : undefined;
+  return <Text {...rest} style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: 'rtl', letterSpacing: 0 }]} />;
 }
 
 /** The lowercase wordmark. The brand name is always "bateekh", never capitalised. */
@@ -84,7 +89,7 @@ export function Btn({
         <>
           {left}
           {icon && <Icon name={icon} size={small ? 18 : 20} color={fg} />}
-          <Text style={[s.btnText, { color: fg, fontSize: kind === 'scan' ? 20 : small ? 15 : 17 }]}>{label}</Text>
+          <Text style={[s.btnText, { color: fg, fontSize: kind === 'scan' ? 20 : small ? 15 : 17, fontFamily: fontFor(font.displayMed) }]}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -104,16 +109,16 @@ export const statusStyle = (st: HalalStatus) => STATUS[st] ?? STATUS.UNKNOWN;
 export function Pill({ label, fg = colors.ink, bg = colors.soft, shadow = true }: { label: string; fg?: string; bg?: string; shadow?: boolean }) {
   return (
     <View style={[s.pill, { backgroundColor: bg }, shadow && chunky(SHADOW_SM)]}>
-      <Text style={[s.pillText, { color: fg }]}>{label}</Text>
+      <Text style={[s.pillText, { color: fg }, isRTL() && { fontFamily: fontFor(font.bodyBold), textTransform: 'none', letterSpacing: 0 }]}>{label}</Text>
     </View>
   );
 }
 export function StatusPill({ status }: { status: HalalStatus }) {
   const st = statusStyle(status);
-  return <Pill label={`${st.mark} ${st.label}`} fg={st.fg} bg={st.bg} />;
+  return <Pill label={`${st.mark} ${t(st.label)}`} fg={st.fg} bg={st.bg} />;
 }
 export function BoycottPill() {
-  return <Pill label="Boycott" fg={colors.cream} bg={colors.boycott} />;
+  return <Pill label={t('Boycott')} fg={colors.cream} bg={colors.boycott} />;
 }
 
 /** Tilted square tile used for the two verdicts on a result. */
@@ -144,7 +149,7 @@ export function RoundBtn({ icon, label, onPress, dark }: { icon: IconName; label
 export function Header({ title, onBack, right }: { title?: string; onBack?: () => void; right?: React.ReactNode }) {
   return (
     <View style={s.header}>
-      {onBack ? <RoundBtn icon="back" label="Back" onPress={onBack} /> : <View style={{ width: 44 }} />}
+      {onBack ? <RoundBtn icon="back" label={t('Back')} onPress={onBack} /> : <View style={{ width: 44 }} />}
       <T v="h2" style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>{title}</T>
       <View style={{ minWidth: 44, alignItems: 'flex-end' }}>{right}</View>
     </View>
@@ -163,7 +168,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label?: stri
   return (
     <View style={{ gap: 6 }}>
       {label && <T v="bodyBold">{label}</T>}
-      <TextInput placeholderTextColor="#9A8F7E" {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, style]} />
+      <TextInput placeholderTextColor="#9A8F7E" {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right' }, style]} />
     </View>
   );
 }

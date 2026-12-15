@@ -9,6 +9,7 @@ import type { Nav } from '../nav';
 import { boycottOf, halalOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
 export function ScanRow({ r, onPress }: { r: ScanRecord; onPress: () => void }) {
   const st = useStore();
@@ -21,7 +22,7 @@ export function ScanRow({ r, onPress }: { r: ScanRecord; onPress: () => void }) 
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           <StatusPill status={halalOf(r)} />
           {b && <BoycottPill />}
-          {r.kept != null && <T v="small">Kept {formatMoney(r.kept, st.currency)}</T>}
+          {r.kept != null && <T v="small">{t('Kept {x}', { x: formatMoney(r.kept, st.currency) })}</T>}
         </View>
       </View>
     </Pressable>
@@ -37,17 +38,17 @@ export function HistoryScreen({ nav }: { nav: Nav }) {
   const keptCount = st.history.filter((h) => h.kept != null).length;
   return (
     <Screen>
-      <T v="h1" accessibilityRole="header">Your scans</T>
+      <T v="h1" accessibilityRole="header">{t("Your scans")}</T>
       <Card tint={colors.red}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Slice size={34} />
-          <T v="h3">Kept from boycotted brands</T>
+          <T v="h3">{t("Kept from boycotted brands")}</T>
         </View>
         <T v="hero">{formatMoney(st.keptTotal, st.currency)}</T>
-        <T>{keptCount} {keptCount === 1 ? 'product' : 'products'} put back. Everyone on bateekh: <T v="bodyBold">{DEMO ? formatMoney(DEMO_GLOBAL_BASE + st.keptTotal, st.currency) : global == null ? '…' : formatMoney(global, st.currency)}</T></T>
+        <T>{keptCount === 1 ? t('1 product put back.') : t('{n} products put back.', { n: keptCount })} {t('Everyone on bateekh:')} <T v="bodyBold">{DEMO ? formatMoney(DEMO_GLOBAL_BASE + st.keptTotal, st.currency) : global == null ? '…' : formatMoney(global, st.currency)}</T></T>
       </Card>
       {st.history.length === 0 ? (
-        <Card><T>No scans yet. Tap Scan to check your first product.</T></Card>
+        <Card><T>{t("No scans yet. Tap Scan to check your first product.")}</T></Card>
       ) : (
         st.history.map((h) => <ScanRow key={h.id} r={h} onPress={() => nav.go({ name: 'result', id: h.id })} />)
       )}

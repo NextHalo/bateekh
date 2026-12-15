@@ -11,8 +11,9 @@ import type { Nav } from '../nav';
 import { boycottOf, halalOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
-const HALAL_WORD: Record<HalalStatus, string> = { HALAL: 'Halal', HARAM: 'Not halal', MUSHBOOH: 'Doubtful', UNKNOWN: 'Not sure', NOT_FOOD: 'Not food' };
+export const halalWord = (h: HalalStatus) => t(({ HALAL: 'Halal', HARAM: 'Not halal', MUSHBOOH: 'Doubtful', UNKNOWN: 'Not sure', NOT_FOOD: 'Not food' } as const)[h] ?? 'Not sure');
 
 /** Headline + one-line reason in the brand voice: short, friendly, certain, and always says why. */
 export function verdict(r: ScanRecord): { head: string; sub: string; mood: Mood } {
@@ -20,14 +21,15 @@ export function verdict(r: ScanRecord): { head: string; sub: string; mood: Mood 
   const b = boycottOf(r);
   const bad = r.ingredients.find((i) => i.status === 'HARAM')?.name;
   const doubt = r.ingredients.find((i) => i.status === 'MUSHBOOH')?.name;
-  const swap = b?.entry?.a.length ? " Here's a swap below." : '';
-  if (b && h === 'HALAL') return { head: 'Halal, but on the boycott list', sub: `${b.name} is on the boycott list.${swap}`, mood: 'worried' };
-  if (b && h === 'HARAM') return { head: 'Not halal, and on the boycott list', sub: 'Best to put this one back.', mood: 'worried' };
-  if (b) return { head: 'On the boycott list', sub: `${b.name} is on the boycott list.${swap}`, mood: 'worried' };
-  if (h === 'HARAM') return { head: 'Not halal', sub: bad ? `Contains ${bad.toLowerCase()}.` : r.community[0]?.reason ?? 'One or more ingredients are not halal.', mood: 'worried' };
-  if (h === 'MUSHBOOH') return { head: 'Doubtful', sub: `Not sure yet: ${doubt ? doubt + ' can be animal or plant' : 'some ingredients depend on their source'}. Check for a halal logo.`, mood: 'thinking' };
-  if (h === 'HALAL') return { head: 'Halal ✓ — enjoy.', sub: 'No doubtful ingredients, and not on the boycott list.', mood: 'excited' };
-  return { head: 'Not sure yet', sub: "We couldn't check every ingredient. Look for a halal logo.", mood: 'thinking' };
+  const swap = b?.entry?.a.length ? ' ' + t("Here's a swap below.") : '';
+  if (b && h === 'HALAL') return { head: t('Halal, but on the boycott list'), sub: t('{b} is on the boycott list.', { b: b.name }) + swap, mood: 'worried' };
+  if (b && h === 'HARAM') return { head: t('Not halal, and on the boycott list'), sub: t('Best to put this one back.'), mood: 'worried' };
+  if (b) return { head: t('On the boycott list'), sub: t('{b} is on the boycott list.', { b: b.name }) + swap, mood: 'worried' };
+  if (h === 'HARAM') return { head: t('Not halal'), sub: bad ? t('Contains {x}.', { x: bad.toLowerCase() }) : r.community[0]?.reason ?? t('One or more ingredients are not halal.'), mood: 'worried' };
+  if (h === 'MUSHBOOH')
+    return { head: t('Doubtful'), sub: doubt ? t('Not sure yet: {x} can be animal or plant. Check for a halal logo.', { x: doubt }) : t('Not sure yet: some ingredients depend on their source. Check for a halal logo.'), mood: 'thinking' };
+  if (h === 'HALAL') return { head: t('Halal ✓ — enjoy.'), sub: t('No doubtful ingredients, and not on the boycott list.'), mood: 'excited' };
+  return { head: t('Not sure yet'), sub: t("We couldn't check every ingredient. Look for a halal logo."), mood: 'thinking' };
 }
 
 export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
@@ -38,7 +40,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
     return (
       <View style={{ flex: 1 }}>
         <Header onBack={nav.back} />
-        <Screen><T>This scan is no longer saved.</T></Screen>
+        <Screen><T>{t("This scan is no longer saved.")}</T></Screen>
       </View>
     );
   }
@@ -56,7 +58,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
       <Header
         onBack={nav.back}
         right={
-          <RoundBtn icon="share" label="Share result" onPress={share} />
+          <RoundBtn icon="share" label={t("Share result")} onPress={share} />
         }
       />
       <Screen style={{ paddingTop: 4 }}>
@@ -77,8 +79,8 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
-          <Tile title="Halal" value={HALAL_WORD[h]} bg={hs.bg} fg={hs.fg} tilt={-2.5} />
-          <Tile title="Boycott" value={b ? 'Boycott' : 'Not listed'} bg={b ? colors.ink : colors.card} fg={b ? colors.cream : colors.ink} tilt={2.5}>
+          <Tile title={t("Halal")} value={halalWord(h)} bg={hs.bg} fg={hs.fg} tilt={-2.5} />
+          <Tile title={t("Boycott")} value={b ? t('Boycott') : t('Not listed')} bg={b ? colors.ink : colors.card} fg={b ? colors.cream : colors.ink} tilt={2.5}>
             {b ? <Slice size={36} /> : null}
           </Tile>
         </View>
@@ -87,15 +89,15 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
           <Card tint={colors.soft}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Icon name="users" size={20} />
-              <T v="h3">Reported by the community</T>
+              <T v="h3">{t("Reported by the community")}</T>
             </View>
             {r.community.map((c, i) => (
               <T key={i}>
-                <T v="bodyBold">{c.kinds.map((k) => (k === 'haram' ? 'Not halal' : 'Boycott')).join(' + ')}: </T>
+                <T v="bodyBold">{c.kinds.map((k) => (k === 'haram' ? t('Not halal') : t('Boycott'))).join(' + ')}: </T>
                 {c.reason}
               </T>
             ))}
-            <T v="small">Checked and approved by the bateekh team.</T>
+            <T v="small">{t("Checked and approved by the bateekh team.")}</T>
           </Card>
         )}
 
@@ -104,7 +106,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
 
         {r.ingredients.length > 0 && (
           <Card>
-            <T v="h3">{flagged.length && !showAll ? 'Ingredients to check' : 'Ingredients'}</T>
+            <T v="h3">{flagged.length && !showAll ? t('Ingredients to check') : t('Ingredients')}</T>
             {list.map((i, n) => (
               <View key={n} style={s.ing}>
                 <View style={{ flex: 1 }}>
@@ -119,18 +121,18 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
                 if (!showAll) st.progress('ingred');
                 setShowAll(!showAll);
               }} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{showAll ? 'Show less' : `Show all ${r.ingredients.length} ingredients`}</T>
+                <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{showAll ? t('Show less') : t('Show all {n} ingredients', { n: r.ingredients.length })}</T>
               </Pressable>
             ) : null}
-            <T v="small">Ingredient checks by HalalLens. Always look for a trusted halal logo too.</T>
+            <T v="small">{t("Ingredient checks by HalalLens. Always look for a trusted halal logo too.")}</T>
           </Card>
         )}
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Btn label="Share" icon="share" kind="secondary" small onPress={share} style={{ flex: 1 }} />
-          <Btn label="Report" icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} style={{ flex: 1 }} />
+          <Btn label={t("Share")} icon="share" kind="secondary" small onPress={share} style={{ flex: 1 }} />
+          <Btn label={t("Report")} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} style={{ flex: 1 }} />
         </View>
-        <Btn label="Scan another" icon="scan" onPress={() => nav.replace({ name: st.canScan ? 'scan' : 'paywall' })} />
+        <Btn label={t("Scan another")} icon="scan" onPress={() => nav.replace({ name: st.canScan ? 'scan' : 'paywall' })} />
       </Screen>
     </View>
   );
@@ -142,18 +144,18 @@ function BoycottCard({ r }: { r: ScanRecord }) {
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Slice size={30} />
-        <T v="h3" style={{ flex: 1 }}>Why {e.n} is boycotted</T>
+        <T v="h3" style={{ flex: 1 }}>{t('Why {b} is boycotted', { b: e.n })}</T>
       </View>
-      {e.o && e.o !== e.n ? <T v="small">Owned by {e.o}</T> : null}
+      {e.o && e.o !== e.n ? <T v="small">{t('Owned by {o}', { o: e.o })}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {e.r.map((x) => (
-          <Pill key={x} label={REASON_LABELS[x] ?? x.replace(/_/g, ' ')} bg={colors.haramBg} fg={colors.haramText} />
+          <Pill key={x} label={t(REASON_LABELS[x] ?? x.replace(/_/g, ' '))} bg={colors.haramBg} fg={colors.haramText} />
         ))}
       </View>
       {e.d ? <T numberOfLines={6}>{e.d}</T> : null}
       {e.a.length > 0 && (
         <View style={{ gap: 6 }}>
-          <T v="bodyBold">Try instead</T>
+          <T v="bodyBold">{t("Try instead")}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {e.a.slice(0, 8).map((a) => (
               <Pill key={a} label={a} bg={colors.green} fg={colors.ink} />
@@ -163,10 +165,10 @@ function BoycottCard({ r }: { r: ScanRecord }) {
       )}
       {e.u ? (
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.u!)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>Read the source</T>
+          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Read the source")}</T>
         </Pressable>
       ) : null}
-      <T v="small">From the Tech for Palestine boycott list.</T>
+      <T v="small">{t("From the Tech for Palestine boycott list.")}</T>
     </Card>
   );
 }
@@ -190,9 +192,9 @@ function PutBackCard({ r }: { r: ScanRecord }) {
       <Card tint={colors.halalBg}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="check" size={22} color={colors.halalText} />
-          <T v="h3">You put it back</T>
+          <T v="h3">{t("You put it back")}</T>
         </View>
-        <T>{formatMoney(r.kept, st.currency)} kept from {boycottOf(r)?.name}. Total so far: {formatMoney(st.keptTotal, st.currency)}.</T>
+        <T>{t('{x} kept from {b}. Total so far: {y}.', { x: formatMoney(r.kept, st.currency), b: boycottOf(r)?.name ?? '', y: formatMoney(st.keptTotal, st.currency) })}</T>
       </Card>
     );
   }
@@ -200,22 +202,22 @@ function PutBackCard({ r }: { r: ScanRecord }) {
   const step = (d: number) => setAmount((a) => Math.max(0.5, Math.min(200, Math.round(((a ?? 4) + d) * 2) / 2)));
   return (
     <Card tint={colors.soft} style={{ transform: [{ rotate: '-1deg' }] }}>
-      <T v="h3">Putting it back?</T>
-      <T>Count what you didn't spend on this brand.</T>
+      <T v="h3">{t("Putting it back?")}</T>
+      <T>{t("Count what you didn't spend on this brand.")}</T>
       <View style={s.stepper}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Less" onPress={() => step(-0.5)} style={s.stepBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Less")} onPress={() => step(-0.5)} style={s.stepBtn}>
           <Icon name="minus" size={20} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <T v="h1">{amount == null ? '…' : formatMoney(amount, st.currency)}</T>
-          <T v="small">{source === 'open-prices' ? 'Recent shelf price' : 'Typical price'} · adjust if needed</T>
+          <T v="small">{source === 'open-prices' ? t('Recent shelf price · adjust if needed') : t('Typical price · adjust if needed')}</T>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => step(0.5)} style={s.stepBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("More")} onPress={() => step(0.5)} style={s.stepBtn}>
           <Icon name="plus" size={20} />
         </Pressable>
       </View>
       <Btn
-        label="I put it back"
+        label={t("I put it back")}
         busy={busy}
         disabled={amount == null}
         onPress={async () => {

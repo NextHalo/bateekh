@@ -72,5 +72,13 @@ Supabase dashboard → Authentication → Sign In / Providers:
 - Share cards: Story 9:16 and Post 4:5 images, shared through the phone's share sheet (Instagram, TikTok, Facebook, WhatsApp…).
 - App icon, Android icon and launch screen from the bateekh brand kit.
 
+## Languages
+English, Arabic, Urdu, Malay, Indonesian and Turkish (`src/i18n/`). Strings are written in English in the code
+(`t('Scan a product')`) and looked up in each language's JSON file; anything missing falls back to English.
+Arabic and Urdu lay the app out right-to-left and use the brand's Arabic font, Baloo Bhaijaan 2.
+The app follows the phone's language until the user picks one (onboarding or More → Language).
+Translations were drafted by Claude: have a native speaker check each language before launch,
+especially the halal terms. Boycott reasons from the dataset stay in English.
+
 ## Not in the phone app yet (in the web demo)
-Languages other than English, custom halal standard and certifier choices.
+Custom halal standard and certifier choices.

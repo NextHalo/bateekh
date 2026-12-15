@@ -6,6 +6,7 @@ import { DONATION_PERCENT } from '../config';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { SignInOptions } from './SignInScreen';
+import { LANGS, t } from '../i18n';
 
 const STEPS = 3;
 
@@ -24,35 +25,45 @@ export function OnboardingScreen() {
 
       {step === 0 && (
         <View style={s.body}>
+          <View style={s.langs} accessibilityRole="radiogroup" accessibilityLabel={t('Language')}>
+            {LANGS.map((l) => {
+              const on = st.language === l.code;
+              return (
+                <Pressable key={l.code} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => st.setLanguage(l.code)} style={[s.lang, on && s.langOn]}>
+                  <T v="small" style={{ color: on ? colors.cream : colors.ink }}>{l.name}</T>
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={{ alignItems: 'center', gap: 14 }}>
             <Wordmark size={40} />
-            <Pal size={190} mood="excited" char="melon" worn="scarf" label="bateekh the watermelon" />
-            <Bubble text="Salaam! I'm bateekh, your scanning pal." />
+            <Pal size={190} mood="excited" char="melon" worn="scarf" label={t("bateekh the watermelon")} />
+            <Bubble text={t("Salaam! I'm bateekh, your scanning pal.")} />
           </View>
-          <T v="hero" style={{ textAlign: 'center' }}>Scan it.{'\n'}Know it.</T>
+          <T v="hero" style={{ textAlign: 'center' }}>{t('Scan it.')}{'\n'}{t('Know it.')}</T>
           <T style={{ textAlign: 'center', color: colors.muted }}>
-            Point your camera at any barcode. I'll tell you if it's halal and if the brand is on the boycott list.
+            {t("Point your camera at any barcode. I'll tell you if it's halal and if the brand is on the boycott list.")}
           </T>
         </View>
       )}
 
       {step === 1 && (
         <View style={s.body}>
-          <T v="h1" style={{ textAlign: 'center' }}>Three things, every scan</T>
+          <T v="h1" style={{ textAlign: 'center' }}>{t("Three things, every scan")}</T>
           <Card style={{ transform: [{ rotate: '-1.5deg' }] }} tint={colors.green}>
-            <T v="h3">Halal check</T>
-            <T>Every ingredient checked against the HalalLens database, including E-numbers.</T>
+            <T v="h3">{t("Halal check")}</T>
+            <T>{t("Every ingredient checked against the HalalLens database, including E-numbers.")}</T>
           </Card>
           <Card style={{ transform: [{ rotate: '1.5deg' }] }} tint={colors.red}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Slice size={26} />
-              <T v="h3">Boycott check</T>
+              <T v="h3">{t("Boycott check")}</T>
             </View>
-            <T>Brands and owners from the Tech for Palestine list, updated every day, with alternatives.</T>
+            <T>{t("Brands and owners from the Tech for Palestine list, updated every day, with alternatives.")}</T>
           </Card>
           <Card style={{ transform: [{ rotate: '-1deg' }] }} tint={colors.soft}>
-            <T v="h3">Your pal grows</T>
-            <T>Every scan earns XP. Unlock new pals and outfits as you go.</T>
+            <T v="h3">{t("Your pal grows")}</T>
+            <T>{t("Every scan earns XP. Unlock new pals and outfits as you go.")}</T>
           </Card>
           <T v="small" style={{ textAlign: 'center' }}>{DONATION_PERCENT}% of bateekh's profits go to Palestine.</T>
         </View>
@@ -64,7 +75,7 @@ export function OnboardingScreen() {
           <View style={{ alignItems: 'center' }}>
             <Pal size={130} mood="happy" char="melon" worn="scarf" />
           </View>
-          <T v="h1" style={{ textAlign: 'center' }}>Save your progress</T>
+          <T v="h1" style={{ textAlign: 'center' }}>{t("Save your progress")}</T>
           <T style={{ textAlign: 'center', color: colors.muted }}>
             Sign in to keep your pal and scans on a new phone, join a family circle and send product reports.
           </T>
@@ -75,10 +86,10 @@ export function OnboardingScreen() {
 
       <View style={{ gap: 10 }}>
         {step < 2 ? (
-          <Btn label={step === 0 ? "Let's go" : 'Next'} onPress={next} />
+          <Btn label={step === 0 ? t("Let's go") : t('Next')} onPress={next} />
         ) : (
           <Pressable accessibilityRole="button" onPress={st.finishOnboarding} style={s.skip}>
-            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>Maybe later</T>
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Maybe later")}</T>
           </Pressable>
         )}
       </View>
@@ -91,5 +102,8 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D8CFC2' },
   body: { flex: 1, justifyContent: 'center', gap: 16 },
+  langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  lang: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
+  langOn: { backgroundColor: colors.ink },
   skip: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
 });
