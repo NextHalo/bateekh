@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pal, Slice } from '../components/Pal';
+import { Bubble, Btn, Card, T } from '../components/ui';
+import { DONATION_PERCENT } from '../config';
+import { useStore } from '../store';
+import { colors } from '../theme';
+import { SignInOptions } from './SignInScreen';
+
+const STEPS = 3;
+
+export function OnboardingScreen() {
+  const st = useStore();
+  const [step, setStep] = useState(0);
+  const next = () => (step < STEPS - 1 ? setStep(step + 1) : st.finishOnboarding());
+
+  return (
+    <View style={s.wrap}>
+      <View style={s.dots} accessibilityLabel={`Step ${step + 1} of ${STEPS}`}>
+        {Array.from({ length: STEPS }).map((_, i) => (
+          <View key={i} style={[s.dot, i === step && { backgroundColor: colors.ink, width: 22 }]} />
+        ))}
+      </View>
+
+      {step === 0 && (
+        <View style={s.body}>
+          <View style={{ alignItems: 'center', gap: 14 }}>
+            <Pal size={190} mood="excited" char="melon" worn="scarf" label="Bateekh the watermelon" />
+            <Bubble text="Salaam! I'm Bateekh." />
+          </View>
+          <T v="hero" style={{ textAlign: 'center' }}>Scan it.{'\n'}Know it.</T>
+          <T style={{ textAlign: 'center', color: colors.muted }}>
+            Point your camera at any barcode. I'll tell you if it's halal and if the brand is on the boycott list.
+          </T>
+        </View>
+      )}
+
+      {step === 1 && (
+        <View style={s.body}>
+          <T v="h1" style={{ textAlign: 'center' }}>Three things, every scan</T>
+          <Card style={{ transform: [{ rotate: '-1.5deg' }] }} tint={colors.halalBg}>
+            <T v="h3">Halal check</T>
+            <T>Every ingredient checked against the HalalLens database, including E-numbers.</T>
+          </Card>
+          <Card style={{ transform: [{ rotate: '1.5deg' }] }} tint={colors.haramBg}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Slice size={26} />
+              <T v="h3">Boycott check</T>
+            </View>
+            <T>Brands and owners from the Tech for Palestine list, updated every day, with alternatives.</T>
+          </Card>
+          <Card style={{ transform: [{ rotate: '-1deg' }] }} tint={colors.doubtBg}>
+            <T v="h3">Your pal grows</T>
+            <T>Every scan earns XP. Unlock new pals and outfits as you go.</T>
+          </Card>
+          <T v="small" style={{ textAlign: 'center' }}>{DONATION_PERCENT}% of bateekh's profits go to Palestine.</T>
+        </View>
+      )}
+
+      {step === 2 && (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={[s.body, { flex: undefined, flexGrow: 1, paddingVertical: 8 }]} keyboardShouldPersistTaps="handled">
+          <View style={{ alignItems: 'center' }}>
+            <Pal size={130} mood="happy" char="melon" worn="scarf" />
+          </View>
+          <T v="h1" style={{ textAlign: 'center' }}>Save your progress</T>
+          <T style={{ textAlign: 'center', color: colors.muted }}>
+            Sign in to keep your pal and scans on a new phone, join a family circle and send product reports.
+          </T>
+          <SignInOptions onDone={st.finishOnboarding} />
+        </ScrollView>
+        </KeyboardAvoidingView>
+      )}
+
+      <View style={{ gap: 10 }}>
+        {step < 2 ? (
+          <Btn label={step === 0 ? "Let's go" : 'Next'} onPress={next} />
+        ) : (
+          <Pressable accessibilityRole="button" onPress={st.finishOnboarding} style={s.skip}>
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>Maybe later</T>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  wrap: { flex: 1, padding: 24, gap: 20, justifyContent: 'space-between' },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D8CFC2' },
+  body: { flex: 1, justifyContent: 'center', gap: 16 },
+  skip: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+});
