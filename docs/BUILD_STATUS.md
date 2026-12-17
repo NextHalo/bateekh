@@ -122,7 +122,7 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 - 2026-12-17 — Watch refresh runs only in the foreground (no background task), to avoid new permissions and battery use.
 - 2026-12-17 — Navigation stays custom (no expo-router): one stack per tab, screens kept mounted while hidden.
 - 2026-12-17 — "Different company?" on a boycott match is a local, per-list dismissal with undo, never an edit of the list; "Report to the list" uses the share sheet (no network).
-- 2026-12-17 — No new use of Google ML Kit: gallery barcode scanning (expo-camera `scanFromURLAsync` uses ML Kit on Android) left out. See open question 5.
+- 2026-12-17 — Owner accepted Google ML Kit for camera barcode scanning on Android (expo-camera). Earlier note — no new use of Google ML Kit: gallery barcode scanning (expo-camera `scanFromURLAsync` uses ML Kit on Android) left out. See open question 5.
 
 - 2026-12-17 — Tech for Palestine repo has no licence file → snapshot moved to `src/data/restricted/`, excluded from bundles by default. In-app text explains the gap; personal avoid list and JSON list import work without it.
 - 2026-12-17 — Dictionary source = OFF taxonomy (pinned `99cbbb7`), origin properties only, no description text copied. Restricted until licence confirmed.
@@ -136,12 +136,12 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 2. ~~Open Food Facts taxonomy permission~~ — obtained 2026-12-17.
 3. Native-speaker review of `src/i18n/v2.ts` (ar, ur, ms, id, tr).
 4. Pushing: owner decided (2026-12-17) to **wait** until Milestone 2 is in. Milestone 3 is now also local. Ask before pushing.
-5. **Android camera uses Google ML Kit.** expo-camera 58 on Android reads barcodes with `com.google.mlkit:barcode-scanning` (it did in 1.x too). The brief excludes ML Kit. Options: (a) accept it for the existing camera scan, (b) build with `expo.camera.barcode-scanner-enabled=false` and add an open-source decoder (e.g. ZXing via a native module), which needs a native build and testing on devices. Not changed until the owner decides. iOS uses Apple's own scanner.
+5. ~~**Android camera uses Google ML Kit.**~~ **Owner decision 2026-12-17: accept ML Kit for the existing camera scan.** (Original note:) expo-camera 58 on Android reads barcodes with `com.google.mlkit:barcode-scanning` (it did in 1.x too). The brief excludes ML Kit. Options: (a) accept it for the existing camera scan, (b) build with `expo.camera.barcode-scanner-enabled=false` and add an open-source decoder (e.g. ZXing via a native module), which needs a native build and testing on devices. Not changed until the owner decides. iOS uses Apple's own scanner.
 
 ## Next steps (in order)
 
 1. **Ask the owner before pushing** — Milestones 1–3 are committed locally; pushing to `main` starts a TestFlight build.
-2. Owner decision on open question 5 (ML Kit on Android).
+2. ML Kit decided (kept). Gallery barcode scanning via expo-camera `scanFromURLAsync` is now allowed and can be added.
 3. Milestone 4: recommendation engine (weights 25/25/20/15/10/5, hard conflicts override similarity, incompatible units never produce a saving), Compare, "Find alternatives" on results, plan comparison screens with illustrative prices.
 4. Milestone 5: Guided answers (deterministic) and the Ask quick action; llama.rn + Qwen only after licence/size/hash verification; OCR evaluation; receipts; travel mode.
 5. Milestone 6: regression cases 3, 5, 6, 7 end to end; "no startup requests to legacy hosts" test; delivery report.
