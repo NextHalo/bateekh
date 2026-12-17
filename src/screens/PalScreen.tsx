@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Pal } from '../components/Pal';
-import { Card, Screen, T } from '../components/ui';
+import { Card, Header, Screen, T } from '../components/ui';
 import { BADGES, charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
@@ -18,8 +18,9 @@ export function PalScreen({ nav }: { nav: Nav }) {
   const lockText = (c: Char) => (c.plus ? 'bateekh+' : c.season ? t('Ramadan') : t('Level {n}', { n: c.lv }));
 
   return (
-    <Screen>
-      <T v="h1" accessibilityRole="header">{t("Your pal")}</T>
+    <View style={{ flex: 1 }}>
+    <Header title={t("Your pal")} onBack={nav.back} />
+    <Screen style={{ paddingTop: 4 }}>
       <Card style={{ alignItems: 'center' }}>
         <Pal size={190} mood={homeMood(st)} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
         <T v="h1">{ch.name}</T>
@@ -139,6 +140,7 @@ export function PalScreen({ nav }: { nav: Nav }) {
         })}
       </View>
     </Screen>
+    </View>
   );
 }
 
