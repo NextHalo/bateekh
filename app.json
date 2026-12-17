@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.getbateekh.app",
       "infoPlist": {
         "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes and photograph labels for reports.",
-        "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a report."
+        "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a report.",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "usesAppleSignIn": true
     },
