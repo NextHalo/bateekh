@@ -41,7 +41,8 @@ export type Route =
   | { name: 'draft'; id?: string; scanId?: string }
   | { name: 'game' }
   | { name: 'recap' }
-  | { name: 'guide' };
+  | { name: 'guide' }
+  | { name: 'halalSettings' };
 
 export type PantrySegment = 'products' | 'lists' | 'history';
 export type Tab = 'home' | 'explore' | 'pantry' | 'profile';

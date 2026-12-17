@@ -35,6 +35,8 @@ export function xpFor(L: number) {
   return n;
 }
 
+// Unlock levels (Dec 2026): spread from level 2 to 11 so everything is reachable before the pal
+// evolves at level 12 on the slower levelling curve.
 export interface Char {
   id: string;
   name: string;
@@ -47,8 +49,8 @@ export interface Char {
 export const CHARS: Char[] = [
   { id: 'melon', name: 'bateekh', kind: 'watermelon', lv: 1, about: 'Your watermelon pal. Green, white, red and black, for Palestine.' },
   { id: 'camel', name: 'Dara', kind: 'camel', lv: 3, about: 'Loves dates and long desert walks.' },
-  { id: 'olive', name: 'Zaytoon', kind: 'olive', lv: 6, about: 'An olive from the old groves. Patient and strong.' },
-  { id: 'bird', name: 'Nunu', kind: 'sunbird', lv: 10, about: 'A Palestine sunbird, the national bird. Tiny but brave.' },
+  { id: 'olive', name: 'Zaytoon', kind: 'olive', lv: 5, about: 'An olive from the old groves. Patient and strong.' },
+  { id: 'bird', name: 'Nunu', kind: 'sunbird', lv: 8, about: 'A Palestine sunbird, the national bird. Tiny but brave.' },
   { id: 'lamp', name: 'Fanoos', kind: 'Ramadan lantern', lv: 99, season: 'ramadan', about: 'Glows during Ramadan. Free for everyone in Ramadan, or with bateekh+.' },
   { id: 'cat', name: 'Qamar', kind: 'moon cat', lv: 99, plus: true, about: 'A sleepy cat with a crescent moon. bateekh+ only.' },
 ];
@@ -71,11 +73,11 @@ export interface Item {
 }
 export const ITEMS: Item[] = [
   { id: 'scarf', name: 'Green scarf', lv: 1 },
-  { id: 'shades', name: 'Sunglasses', lv: 3 },
-  { id: 'keffiyeh', name: 'Keffiyeh', lv: 5 },
-  { id: 'kufi', name: 'Kufi cap', lv: 7 },
+  { id: 'shades', name: 'Sunglasses', lv: 2 },
+  { id: 'keffiyeh', name: 'Keffiyeh', lv: 4 },
+  { id: 'kufi', name: 'Kufi cap', lv: 6 },
   { id: 'lantern', name: 'Ramadan lantern', lv: 9 },
-  { id: 'crown', name: 'Crown', lv: 15 },
+  { id: 'crown', name: 'Crown', lv: 11 },
   { id: 'eid', name: 'Eid outfit', lv: 99, plus: true },
 ];
 

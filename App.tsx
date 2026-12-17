@@ -1,3 +1,4 @@
+import { HalalSettingsScreen } from './src/screens/HalalSettingsScreen';
 import { Glass, TabBarSpace, useGlass } from './src/components/Glass';
 import { can } from './src/entitlements';
 import { activity } from './src/activity';
@@ -74,6 +75,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'share': return <ShareScreen nav={nav} id={route.id} />;
     case 'recap': return <RecapShareScreen nav={nav} />;
     case 'guide': return <GuideScreen nav={nav} />;
+    case 'halalSettings': return <HalalSettingsScreen nav={nav} />;
     case 'pal': return <PalScreen nav={nav} />;
     case 'paywall': return <PaywallScreen nav={nav} reason={route.reason} />;
     case 'currency': return <CurrencyScreen nav={nav} />;

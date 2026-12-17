@@ -25,7 +25,7 @@ for (const f of [...files(path.join(root, 'src')), path.join(root, 'App.tsx')]) 
   }
 }
 // Strings passed through t() indirectly (tables of English keys).
-const TABLES = ['src/verdict.ts', 'src/assess.ts', 'src/ingredients/dictionary.ts', 'src/game.ts', 'src/boycott.ts', 'src/screens/ScanScreen.tsx', 'src/screens/PaywallScreen.tsx', 'src/travel.ts', 'src/markets.ts', 'src/halal/rules.ts', 'src/screens/TravelScreen.tsx', 'src/screens/DraftScreens.tsx', 'src/screens/PaywallScreen.tsx'];
+const TABLES = ['src/verdict.ts', 'src/assess.ts', 'src/ingredients/dictionary.ts', 'src/game.ts', 'src/boycott.ts', 'src/screens/ScanScreen.tsx', 'src/screens/PaywallScreen.tsx', 'src/travel.ts', 'src/markets.ts', 'src/halal/rules.ts', 'src/screens/TravelScreen.tsx', 'src/screens/DraftScreens.tsx', 'src/screens/PaywallScreen.tsx', 'src/screens/HalalSettingsScreen.tsx'];
 const tableKey = /(?:title|explain|text|name|label|head|sub|hint|en|ar|ur|ms|id|tr|fr|de):\s*'((?:\\.|[^'])*)'|^\s*'((?:\\.|[^'])+)',?$|: '((?:[A-Z][^']*?[.!?…]))',?$/gm;
 for (const f of TABLES) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');

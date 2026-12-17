@@ -13,8 +13,7 @@
         "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes.",
         "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a suggestion you write. The photo stays on your phone unless you share it.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "usesAppleSignIn": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -40,7 +39,6 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-apple-authentication",
       [
         "expo-image-picker",
         {

@@ -4,6 +4,8 @@
 // secret, and the server stores only a hash of the secret. Respects the network switch.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
 import { allowPrefix, getJson, NetError } from '../net';
 
@@ -30,10 +32,44 @@ export interface LocalGame {
 }
 const EMPTY: LocalGame = { player: null, best: 0, xpDay: '', xpToday: 0, wins: [], hidden: [] };
 
+// The player's secret lives in the iPhone Keychain / Android Keystore (expo-secure-store);
+// the rest of the game state is ordinary app storage. Older versions kept the secret with the
+// rest; it's moved across the first time it's read.
+const SECRET_KEY = 'bateekh.game.secret';
+async function readSecret(): Promise<string | null> {
+  try {
+    if (Platform.OS !== 'web' && (await SecureStore.isAvailableAsync())) return await SecureStore.getItemAsync(SECRET_KEY);
+  } catch {}
+  return AsyncStorage.getItem(SECRET_KEY).catch(() => null);
+}
+async function writeSecret(v: string | null) {
+  try {
+    if (Platform.OS !== 'web' && (await SecureStore.isAvailableAsync())) {
+      if (v) await SecureStore.setItemAsync(SECRET_KEY, v, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+      else await SecureStore.deleteItemAsync(SECRET_KEY);
+      return;
+    }
+  } catch {}
+  try {
+    if (v) await AsyncStorage.setItem(SECRET_KEY, v);
+    else await AsyncStorage.removeItem(SECRET_KEY);
+  } catch {}
+}
+
 export async function loadLocal(): Promise<LocalGame> {
   try {
     const s = await AsyncStorage.getItem(KEY);
-    return s ? { ...EMPTY, ...JSON.parse(s) } : { ...EMPTY };
+    const g: LocalGame = s ? { ...EMPTY, ...JSON.parse(s) } : { ...EMPTY };
+    if (g.player) {
+      if (g.player.secret) {
+        await writeSecret(g.player.secret); // move an older stored secret into secure storage
+        await saveLocal(g);
+      } else {
+        const secret = await readSecret();
+        g.player = secret ? { ...g.player, secret } : null; // no secret: this phone can't act for that player
+      }
+    }
+    return g;
   } catch {
     return { ...EMPTY };
   }
@@ -42,11 +78,14 @@ export async function clearLocal() {
   try {
     await AsyncStorage.removeItem(KEY);
   } catch {}
+  await writeSecret(null);
 }
 
 export async function saveLocal(g: LocalGame) {
   try {
-    await AsyncStorage.setItem(KEY, JSON.stringify(g));
+    await writeSecret(g.player ? g.player.secret : null);
+    const stored = g.player ? { ...g, player: { id: g.player.id, nick: g.player.nick, secret: '' } } : g;
+    await AsyncStorage.setItem(KEY, JSON.stringify(stored));
   } catch {}
 }
 

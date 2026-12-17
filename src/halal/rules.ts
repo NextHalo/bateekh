@@ -19,7 +19,29 @@ export type HalalRule =
   | 'insect' // carmine / cochineal / shellac: scholars differ
   | 'enzyme' // rennet, pepsin and similar: often animal
   | 'flavouring' // may be carried in alcohol or come from animals
-  | 'facility'; // the label says it's made where pork or alcohol is also handled
+  | 'facility' // the label says it's made where pork or alcohol is also handled
+  // Only with the person's own settings (see Strictness):
+  | 'insect-avoided' // insects, when they chose to treat them as not halal
+  | 'seafood' // shellfish and other non-fish seafood, for those who follow the fish-only view
+  | 'vinegar' // wine, beer or malt vinegar, when they chose to be strict
+  | 'imitation'; // alcohol-free beer or wine, when they chose to be strict
+
+/** The person's own choices where scholars differ. Defaults follow the majority view. */
+export interface Strictness {
+  /** 'strict' also questions wine/malt vinegar and alcohol-free beer or wine. */
+  level: 'standard' | 'strict';
+  /** 'fish-only' (Hanafi view): shellfish and other non-fish seafood are flagged. */
+  seafood: 'all' | 'fish-only';
+  /** Carmine (E120), shellac (E904) and other insect-derived ingredients. */
+  insects: 'doubtful' | 'accept' | 'avoid';
+}
+export const DEFAULT_STRICTNESS: Strictness = { level: 'standard', seafood: 'all', insects: 'doubtful' };
+let strictness: Strictness = DEFAULT_STRICTNESS;
+/** Set from the person's settings on every render of the store. */
+export function setStrictness(s: Strictness) {
+  strictness = s;
+}
+export const getStrictness = () => strictness;
 
 export type RuleStatus = 'HARAM' | 'MUSHBOOH';
 
@@ -61,6 +83,13 @@ const FISH = w('fish', 'fish gelatin', 'fish gelatine', 'marine', 'poisson', 'ik
 const NOT_MEAT = w('egg', 'eggs', 'yolk', 'egg yolk', 'egg white', 'tomato', 'tomatoes', 'milk', 'mushroom', 'mushrooms', 'nut', 'nuts', 'seed', 'seeds', 'bean', 'beans', 'oeuf', 'oeufs', 'telur', 'yumurta', 'بيض');
 const FLAVOUR_OF = w('flavouring', 'flavourings', 'flavoring', 'flavour', 'flavor', 'flavoured', 'flavored', 'aroma', 'arome', 'perisa', 'نكهة');
 const HALAL_STATED = w('halal', 'حلال', 'helal');
+/** Shellfish and other seafood that isn't fish (Hanafi view: only fish is halal). */
+const SEAFOOD = w('shrimp', 'shrimps', 'prawn', 'prawns', 'crab', 'crabs', 'lobster', 'lobsters', 'crayfish', 'mussel', 'mussels', 'oyster', 'oysters', 'clam', 'clams', 'scallop', 'scallops', 'squid', 'calamari', 'octopus', 'cuttlefish', 'shellfish', 'crustacean', 'crustaceans', 'mollusc', 'molluscs', 'krill', 'crevette', 'crevettes', 'crabe', 'homard', 'moules', 'huitres', 'calmar', 'poulpe', 'garnelen', 'krabbe', 'udang', 'ketam', 'kerang', 'sotong', 'cumi', 'karides', 'yengec', 'midye', 'kalamar', 'ahtapot', 'روبيان', 'جمبري', 'قريدس', 'سلطعون', 'كابوريا', 'محار', 'حبار', 'اخطبوط');
+const SUB_SEAFOOD = ['エビ', '海老', 'カニ', '蟹', 'イカ', 'タコ', '貝', '虾', '蝦', '蟹', '鱿鱼', '章鱼', '贝', '새우', '게', '오징어', '문어', '조개', 'กุ้ง', 'ปู', 'ปลาหมึก', 'หอย'];
+/** Vinegar made from an alcoholic drink: accepted by most scholars, questioned by some. */
+const STRICT_VINEGAR = w('wine vinegar', 'red wine vinegar', 'white wine vinegar', 'balsamic', 'balsamic vinegar', 'malt vinegar', 'beer vinegar', 'sherry vinegar', 'rice wine vinegar', 'vinaigre de vin', 'weinessig', 'خل النبيذ');
+/** Made to taste like an alcoholic drink. */
+const IMITATION = w('alcohol free beer', 'alcohol free wine', 'non alcoholic beer', 'non alcoholic wine', 'dealcoholised wine', 'dealcoholized wine', 'zero alcohol beer', 'malt beverage', 'بيرة خالية من الكحول');
 /** Not alcohol at all, or transformed (vinegar is accepted by most scholars). */
 const NOT_ALCOHOL = w('vinegar', 'wine vinegar', 'vinaigre', 'essig', 'cuka', 'sirke', 'خل', 'sugar alcohol', 'sugar alcohols', 'alcohol free', 'non alcoholic', 'polyol', 'polyols', 'cetyl alcohol', 'cetearyl alcohol', 'stearyl alcohol', 'benzyl alcohol');
 
@@ -140,7 +169,8 @@ function testOne(text: string): RuleHit | null {
     if (!m) continue;
     if (HALAL_STATED.test(s)) return null;
     if ((rule === 'origin' || rule === 'enzyme' || rule === 'flavouring') && (PLANT.test(s) || FISH.test(s))) return null;
-    if (rule === 'slaughter' && (FISH.test(s) || PLANT.test(s) || NOT_MEAT.test(s))) return null;
+    // Seafood needs no slaughter: "crab meat" isn't a slaughter question (fish-only is a separate setting).
+    if (rule === 'slaughter' && (FISH.test(s) || PLANT.test(s) || NOT_MEAT.test(s) || SEAFOOD.test(s))) return null;
     return { status: 'MUSHBOOH', rule, matched: m[0].trim() };
   }
   return scripts;
@@ -151,6 +181,36 @@ function testOne(text: string): RuleHit | null {
  * `context` is the text of the ingredient's parents, e.g. "emulsifier (vegetable)" for "E471".
  */
 export function ruleFor(node: Pick<IngredientNode, 'text' | 'eNumber'>, context = ''): RuleHit | null {
+  return applyChoices(baseRule(node, context), node);
+}
+
+/** True when the person's settings say this ingredient is fine (so HalalLens's doubt is set aside too). */
+export function acceptedByChoice(node: Pick<IngredientNode, 'text' | 'eNumber'>, context = ''): boolean {
+  return strictness.insects === 'accept' && baseRule(node, context)?.rule === 'insect';
+}
+
+function applyChoices(hit: RuleHit | null, node: Pick<IngredientNode, 'text' | 'eNumber'>): RuleHit | null {
+  const s = normWords(node.text);
+  if (hit?.rule === 'insect') {
+    if (strictness.insects === 'accept') return null;
+    if (strictness.insects === 'avoid') return { status: 'HARAM', rule: 'insect-avoided', matched: hit.matched };
+  }
+  if (hit) return hit;
+  if (strictness.seafood === 'fish-only') {
+    const m = SEAFOOD.exec(s);
+    const sub = has(node.text.normalize('NFKC'), SUB_SEAFOOD);
+    if ((m || sub) && !FLAVOUR_OF.test(s)) return { status: 'MUSHBOOH', rule: 'seafood', matched: m ? m[0].trim() : sub! };
+  }
+  if (strictness.level === 'strict') {
+    const v = STRICT_VINEGAR.exec(s);
+    if (v) return { status: 'MUSHBOOH', rule: 'vinegar', matched: v[0].trim() };
+    const i = IMITATION.exec(s);
+    if (i) return { status: 'MUSHBOOH', rule: 'imitation', matched: i[0].trim() };
+  }
+  return null;
+}
+
+function baseRule(node: Pick<IngredientNode, 'text' | 'eNumber'>, context = ''): RuleHit | null {
   const own = test(node.text);
   if (own?.status === 'HARAM') return own;
   // An E-number is judged by its number, whatever language the label is in.
@@ -188,6 +248,10 @@ export const RULE_TEXT: Record<HalalRule, { why: string; status: RuleStatus }> =
   enzyme: { status: 'MUSHBOOH', why: 'Often taken from animals. The label doesn’t say the source.' },
   flavouring: { status: 'MUSHBOOH', why: 'Flavourings can be carried in alcohol or come from animals. The label doesn’t say.' },
   facility: { status: 'MUSHBOOH', why: 'The label says it’s made where pork or alcohol is also handled. It isn’t listed as an ingredient.' },
+  'insect-avoided': { status: 'HARAM', why: 'Made from insects. In your halal settings you chose to treat these as not halal.' },
+  seafood: { status: 'MUSHBOOH', why: 'Shellfish or other seafood that isn’t fish. In your halal settings you chose the view that only fish is halal.' },
+  vinegar: { status: 'MUSHBOOH', why: 'Vinegar made from wine, beer or malt. Most scholars accept it; in your halal settings you chose to be strict.' },
+  imitation: { status: 'MUSHBOOH', why: 'Made to taste like beer or wine. In your halal settings you chose to be strict about these.' },
 };
 
 /** Questions to send the manufacturer, per rule. "{x}" is the ingredient as printed. */
@@ -201,4 +265,8 @@ export const RULE_ASK: Record<HalalRule, string[]> = {
   enzyme: ['Is the {x} from a microbial, plant or animal source?', 'If it is from an animal, which animal, and is it certified?'],
   flavouring: ['Are the flavourings carried in alcohol?', 'Do the flavourings contain any animal ingredients?'],
   facility: ['Is the production line cleaned between pork or alcohol products and this one?', 'Is this product certified halal?'],
+  'insect-avoided': ['Is there a version of this product without the {x}?'],
+  seafood: ['Is there a version of this product without shellfish?'],
+  vinegar: ['What is the vinegar made from?'],
+  imitation: [],
 };

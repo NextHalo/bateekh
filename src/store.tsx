@@ -1,3 +1,4 @@
+import { DEFAULT_STRICTNESS, setStrictness as setHalalStrictness, type Strictness } from './halal/rules';
 import { getLang } from './i18n';
 import { askPermission, sync as syncReminders } from './reminders';
 import { celebrate, onActivity } from './activity';
@@ -83,6 +84,8 @@ interface Saved {
   plusDemo: PlusDemo | null;
   /** Makes each person's daily challenges different (random, kept on this phone). */
   challengeSalt: string;
+  /** Halal settings where scholars differ (see halal/rules.ts). */
+  strictness: Strictness;
   /** Which level curve `xp` is measured on (2 = Dec 2026). */
   xpCurve: number;
   /** Free plan: distinct products scanned this calendar month (10 allowed). */
@@ -126,6 +129,7 @@ const initial: Saved = {
   gameWins: [],
   plusDemo: null,
   challengeSalt: '',
+  strictness: DEFAULT_STRICTNESS,
   xpCurve: 2,
   scanMonth: { month: '', keys: [] },
 };
@@ -187,6 +191,7 @@ interface Store extends Saved {
   setDietary: (d: string[]) => void;
   setPreferCertified: (on: boolean) => void;
   setHaptics: (on: boolean) => void;
+  setStrictness: (s: Partial<Strictness>) => void;
   /** Turns reminders on (asks permission first). Resolves false if the phone said no. */
   setReminders: (on: boolean) => Promise<boolean>;
   setFirstStep: (s: 'scan' | 'explore') => void;
@@ -440,6 +445,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Daily challenges move forward from what screens report (see activity.ts).
   useEffect(() => onActivity((id) => setState((s) => progressIn(s, id))), []);
   setSubscription(state.plusDemo ? state.plusDemo.plan : 'free'); // plan rules follow the (demo) subscription
+  setHalalStrictness({ ...DEFAULT_STRICTNESS, ...state.strictness }); // results follow the person's halal settings
   const L = levelInfo(state.xp);
   const currency = state.cur ?? detected;
   const language: Lang = state.lang ?? deviceLang();
@@ -594,6 +600,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setDietary: (d) => setState((s) => ({ ...s, dietary: d })),
     setPreferCertified: (on) => setState((s) => ({ ...s, preferCertified: on })),
     setHaptics: (on) => setState((s) => ({ ...s, haptics: on })),
+    setStrictness: (x) => setState((s) => ({ ...s, strictness: { ...s.strictness, ...x } })),
     setReminders: async (on) => {
       if (on && !(await askPermission())) return false;
       setState((s) => ({ ...s, reminders: on }));

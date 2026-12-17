@@ -6,7 +6,7 @@ import { certificationFrom } from '../assess';
 import type { IngredientCheck } from '../api/halal';
 import { leaves, type IngredientList, type IngredientNode } from '../ingredients/parse';
 import { isNonFood, legacyListAndChecks, type ScanRecord } from '../scan';
-import { RULE_TEXT, ruleFor, type HalalRule } from './rules';
+import { acceptedByChoice, RULE_TEXT, ruleFor, type HalalRule } from './rules';
 
 export type HalalVerdict = 'halal' | 'certified' | 'not-halal' | 'doubtful' | 'unknown' | 'not-food';
 
@@ -67,7 +67,10 @@ export function halalOf(r: ScanRecord): HalalResult {
     const hit = ruleFor(node, parent?.text ?? '');
     const c = byId.get(node.id);
     if (c && c.outcome !== 'ERROR' && c.outcome !== 'UNRESOLVED') answered++;
-    const lens = c?.outcome === 'HARAM' ? 'HARAM' : c?.outcome === 'MUSHBOOH' ? 'MUSHBOOH' : null;
+    // The person's own settings settle questions scholars differ on (e.g. insects): HalalLens's
+    // view of that one ingredient is set aside too (it's a question of opinion, not of what's in it).
+    const settled = acceptedByChoice(node, parent?.text ?? '');
+    const lens = c?.outcome === 'HARAM' && !settled ? 'HARAM' : c?.outcome === 'MUSHBOOH' && !settled ? 'MUSHBOOH' : null;
     const status = hit?.status === 'HARAM' || lens === 'HARAM' ? 'HARAM' : hit || lens ? 'MUSHBOOH' : null;
     if (!status) continue;
     const sources: HalalReason['sources'] = [];

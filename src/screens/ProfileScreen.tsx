@@ -87,6 +87,8 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Divider />
         <Row icon="settings" title={t('Currency')} detail={st.cur ? st.cur : t('{c} (your region)', { c: st.currency })} onPress={() => nav.go({ name: 'currency' })} />
         <Divider />
+        <Row icon="shield" title={t('Halal settings')} detail={halalSummary(st.strictness)} onPress={() => nav.go({ name: 'halalSettings' })} />
+        <Divider />
         <Row icon="list" title={t('Avoid lists')} detail={st.avoidIngredients.length ? t('{n} ingredients', { n: st.avoidIngredients.length }) : undefined} onPress={() => nav.go({ name: 'avoid' })} />
         <Divider />
         <Row icon="users" title={t('Household')} detail={st.householdCheck ? t('Checking for everyone') : undefined} onPress={() => nav.go({ name: 'household' })} />
@@ -466,4 +468,9 @@ function PlusBadge() {
       <T v="small" style={{ fontSize: 12, color: colors.ink }}>bateekh+</T>
     </View>
   );
+}
+
+/** One line for the Profile row, e.g. "Standard" or "Strict · Fish only". */
+function halalSummary(x: { level: string; seafood: string; insects: string }) {
+  return [x.level === 'strict' ? t('Strict') : t('Standard'), x.seafood === 'fish-only' ? t('Only fish') : null, x.insects === 'accept' ? t('Insects halal') : x.insects === 'avoid' ? t('No insects') : null].filter(Boolean).join(' · ');
 }

@@ -111,7 +111,6 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {b.state !== 'listed' && <BoycottCard m={b} />}
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
         {r.community.length > 0 && <CommunityCard r={r} />}
-        {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
         <T v="label">{t('More about this product')}</T>
         <Card style={{ padding: 0, gap: 0 }}>
           {r.kind !== 'brand' && <Row icon="chat" title={t('Ask bateekh about this')} onPress={() => nav.go({ name: 'ask', id: r.id })} />}
@@ -127,8 +126,20 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
           ) : (
             <Row icon="edit" title={t('Suggest a change')} onPress={() => nav.go({ name: 'draft', scanId: r.id })} />
           )}
+          {r.list && r.list.originalText ? (
+            <>
+              <View style={ui.divider} />
+              <Fold icon="type" title={t('Label text')}>
+                <T selectable>{r.list.originalText}</T>
+                <T v="small">{t('Language: {x}', { x: r.list.language ?? t('unknown') })}</T>
+              </Fold>
+            </>
+          ) : null}
+          <View style={ui.divider} />
+          <Fold icon="shield" title={t('Sources and dates')}>
+            <SourcesBody r={r} usedHalalLens={!!r.checks?.length} />
+          </Fold>
         </Card>
-        <SourcesCard r={r} usedHalalLens={!!r.checks?.length} />
       </Screen>
       {/* Sticky actions. The screen above has extra bottom padding so nothing is hidden behind them. */}
       <Glass style={s.stickyBox} fallback={s.sticky} glassStyle={s.stickyGlass}>
@@ -636,28 +647,25 @@ function CommunityCard({ r }: { r: ScanRecord }) {
   );
 }
 
-function OriginalText({ r }: { r: ScanRecord }) {
+/** A row in "More about this product" that opens in place. */
+function Fold({ icon, title, children }: { icon: 'type' | 'shield'; title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <Card>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <T v="h3">{open ? t('Hide label text') : t('Show label text')}</T>
+    <View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.fold}>
+        <Icon name={icon} size={22} />
+        <T v="bodyBold" style={{ flex: 1 }}>{title}</T>
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={18} color={colors.muted} /></View>
       </Pressable>
-      {open && (
-        <>
-          <T selectable>{r.list!.originalText}</T>
-          <T v="small">{t('Language: {x}', { x: r.list!.language ?? t('unknown') })}</T>
-        </>
-      )}
-    </Card>
+      {open && <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 6 }}>{children}</View>}
+    </View>
   );
 }
 
-function SourcesCard({ r, usedHalalLens }: { r: ScanRecord; usedHalalLens: boolean }) {
+function SourcesBody({ r, usedHalalLens }: { r: ScanRecord; usedHalalLens: boolean }) {
   const d = dictionaryInfo();
   return (
-    <Card tint={colors.soft}>
-      <T v="h3">{t('Sources and dates')}</T>
+    <>
       {r.source ? (
         <Pressable accessibilityRole="link" disabled={!r.source.url} onPress={() => openWeb(r.source!.url)} style={{ minHeight: 32, justifyContent: 'center' }}>
           <T v="small" style={r.source.url ? { textDecorationLine: 'underline' } : undefined}>
@@ -670,7 +678,7 @@ function SourcesCard({ r, usedHalalLens }: { r: ScanRecord; usedHalalLens: boole
       </T>
       {usedHalalLens && <T v="small">{t('Ingredient classifications: HalalLens (third party)')}</T>}
       <T v="small">{t('Scanned {d}', { d: when(r.at) })}</T>
-    </Card>
+    </>
   );
 }
 
@@ -740,6 +748,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 
 const s = StyleSheet.create({
   alt: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1.5, borderColor: colors.hairline, backgroundColor: colors.card, flexWrap: 'wrap' },
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },
   stickyBox: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },

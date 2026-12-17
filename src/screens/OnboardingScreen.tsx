@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Pal, Slice } from '../components/Pal';
-import { Bubble, Btn, Card, Field, RoundBtn, T, Wordmark } from '../components/ui';
+import { Bubble, Btn, Card, RoundBtn, T, Wordmark } from '../components/ui';
 import { Fade } from '../components/Fade';
 import { DONATION_PERCENT } from '../config';
 import { useStore } from '../store';
@@ -26,10 +26,7 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
   const [atEnd, setAtEnd] = useState(false);
   const { height } = useWindowDimensions();
   const small = height < 720;
-  const [avoid, setAvoid] = useState(st.avoidIngredients.join(', '));
   const finish = (first: 'scan' | 'explore') => {
-    const terms = avoid.split(/[\n,،]/).map((x) => x.trim()).filter(Boolean);
-    if (terms.length) st.setAvoidIngredients(terms);
     st.setFirstStep(first);
     st.finishOnboarding();
     onDone?.(first);
@@ -118,8 +115,12 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
               <View style={s.chips}>
                 {DIETARY.map((d) => <Chip key={d} label={t(d)} on={st.dietary.includes(d)} onPress={() => st.setDietary(st.dietary.includes(d) ? st.dietary.filter((x) => x !== d) : [...st.dietary, d])} />)}
               </View>
-              <Field label={t('Ingredients to flag for you (optional)')} value={avoid} onChangeText={setAvoid} placeholder={t('e.g. carmine, E120')} />
-              <T v="small">{t('bateekh flags these by name wherever they appear. It doesn’t decide what’s allowed for you.')}</T>
+              <T v="label">{t('How strict')}</T>
+              <View style={s.chips}>
+                <Chip label={t('Standard')} on={st.strictness.level === 'standard'} onPress={() => st.setStrictness({ level: 'standard' })} />
+                <Chip label={t('Strict')} on={st.strictness.level === 'strict'} onPress={() => st.setStrictness({ level: 'strict' })} />
+              </View>
+              <T v="small">{t('Seafood, insect-based colours and ingredients to avoid are in Profile, under Halal settings and Avoid lists.')}</T>
             </>
           )}
 
