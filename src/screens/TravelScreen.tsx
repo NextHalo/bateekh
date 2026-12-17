@@ -3,6 +3,8 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Btn, Card, Field, Header, Pill, Screen, T } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { can } from '../entitlements';
 import { RULE_TEXT } from '../halal/rules';
 import { VERDICT_WORD } from '../halal/verdict';
 import { getLang, t, tIn, type Lang } from '../i18n';
@@ -36,6 +38,101 @@ const tone = (v: WordResult['verdict']) =>
   v === 'not-halal' ? { bg: colors.haramBg, fg: colors.haramText } : v === 'doubtful' ? { bg: colors.doubtBg, fg: colors.doubtText } : { bg: colors.soft, fg: colors.ink };
 
 export function TravelScreen({ nav }: { nav: Nav }) {
+  useStore(); // re-render when the (demo) subscription changes
+  if (!can('travel-packs')) return <TravelTeaser nav={nav} />;
+  return <TravelFull nav={nav} />;
+}
+
+/** Free plan: a real preview of Travel mode (pick a country, see some of its label words and a
+ *  question to show in a restaurant), with the rest locked behind bateekh+. */
+function TravelTeaser({ nav }: { nav: Nav }) {
+  const [dest, setDest] = useState('en:japan');
+  const langs = labelLangs(dest);
+  const qLang = questionLang(dest);
+  const l = langs.find((x) => WATCH_WORDS[x]) ?? langs[0];
+  const words = (l && WATCH_WORDS[l]) || [];
+  const subscribe = () => nav.go({ name: 'paywall', reason: 'travel-packs' });
+  const PICKS = ['en:japan', 'en:south-korea', 'en:thailand', 'en:france', 'en:turkey', 'en:united-kingdom'];
+  const q0 = bilingual(MENU_QUESTIONS[0], qLang);
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Travel mode')} onBack={nav.back} />
+      <Screen style={{ paddingTop: 4 }}>
+        <Card tint="#FFF3C4" style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pill label={t('Preview')} shadow={false} />
+            <T v="bodyBold" style={{ flex: 1 }}>{t('Travel mode is part of bateekh+')}</T>
+          </View>
+          <T>{t('Going away? Switch market for the trip, learn the label words to look out for, and get questions to show in shops and restaurants. It all works without internet.')}</T>
+        </Card>
+
+        <T v="label">{t('Try a country')}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {PICKS.map((m) => <Chip key={m} label={t(MARKETS.find((x) => x.tag === m)?.name ?? m)} on={dest === m} onPress={() => setDest(m)} />)}
+          <Chip label={t('{n} more', { n: Math.max(0, MARKETS.length - PICKS.length) })} on={false} onPress={subscribe} />
+        </View>
+
+        <T v="label">{t('Words to look for in {x}', { x: marketName(dest) ?? '' })}</T>
+        <Card>
+          <T v="bodyBold">{t(LANG_NAME[l] ?? l)}</T>
+          {words.slice(0, 3).map(([en, local]) => {
+            const v = lookupWord(local)?.verdict ?? 'unknown';
+            return (
+              <View key={en + local} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T v="bodyBold" {...dirOf(isRtlLang(l) ? 'rtl' : 'ltr')} style={{ flex: 1, ...dirOf(isRtlLang(l) ? 'rtl' : 'ltr').style }}>{local}</T>
+                <T v="small" style={{ flex: 1 }}>{meaningIn(en, getLang())}</T>
+                <Pill label={v === 'not-halal' ? t(VERDICT_WORD['not-halal']) : t(VERDICT_WORD.doubtful)} bg={tone(v).bg} fg={tone(v).fg} shadow={false} />
+              </View>
+            );
+          })}
+          {words.length > 3 && (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0.35, gap: 6 }}>
+              {words.slice(3, 5).map(([en]) => (
+                <View key={en} style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1, height: 14, borderRadius: 7, backgroundColor: colors.line }} />
+                  <View style={{ flex: 1, height: 14, borderRadius: 7, backgroundColor: colors.hairline }} />
+                </View>
+              ))}
+            </View>
+          )}
+          {words.length > 3 && (
+            <Pressable accessibilityRole="button" onPress={subscribe} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+              <Icon name="lock" size={16} />
+              <T v="bodyBold">{t('{n} more words with bateekh+', { n: words.length - 3 })}</T>
+            </Pressable>
+          )}
+        </Card>
+
+        <T v="label">{t('At a restaurant')}</T>
+        <Card style={{ gap: 6 }}>
+          {q0.theirs && <T v="h3" {...dirOf(isRtlLang(qLang) ? 'rtl' : 'ltr')}>{q0.theirs}</T>}
+          <T v={q0.theirs ? 'small' : 'bodyBold'}>{q0.mine}</T>
+        </Card>
+        <Pressable accessibilityRole="button" onPress={subscribe}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>
+            <Icon name="lock" size={18} />
+            <T v="bodyBold" style={{ flex: 1 }}>{t('{n} more questions for restaurants, shops and makers', { n: MENU_QUESTIONS.length + SHOP_QUESTIONS.length - 1 })}</T>
+          </Card>
+        </Pressable>
+
+        <Card style={{ gap: 6 }}>
+          <T v="h3">{t('With bateekh+ you also get')}</T>
+          {[t('Search and prices switch to the country you’re visiting'), t('Look up any word on a label, offline'), t('Copy questions to show staff in their language'), t('{n} countries to choose from', { n: MARKETS.length })].map((x) => (
+            <View key={x} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Icon name="check" size={16} color={colors.halalText} stroke={3} />
+              <T style={{ flex: 1 }}>{x}</T>
+            </View>
+          ))}
+        </Card>
+        <Btn label={t('Get bateekh+ to start a trip')} icon="star" onPress={subscribe} />
+        <T v="small" style={{ color: colors.muted, textAlign: 'center' }}>{t('Demo: no payment is taken in this version.')}</T>
+        <View style={{ height: 8 }} />
+      </Screen>
+    </View>
+  );
+}
+
+function TravelFull({ nav }: { nav: Nav }) {
   const st = useStore();
   const trip = st.travel && (!st.travel.until || st.travel.until > Date.now()) ? st.travel : null;
   const [dest, setDest] = useState<string | null>(null);

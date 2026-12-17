@@ -9,7 +9,7 @@ import type { BoycottMatch } from '../boycott';
 import { REASON_LABELS } from '../boycott';
 import { Icon } from '../components/Icon';
 import { Pal, Slice } from '../components/Pal';
-import { Btn, Card, Header, Pill, RoundBtn, Row, s as ui, Screen, T } from '../components/ui';
+import { Btn, Card, Header, Pill, RoundBtn, Row, s as ui, Screen, T, Tile } from '../components/ui';
 import { FLAGS } from '../flags';
 import { CONCERN_TEXT, dictionaryInfo } from '../ingredients/dictionary';
 import { formatMoney } from '../money';
@@ -25,7 +25,7 @@ import { halalOf, reasonWhy, VERDICT_MARK, VERDICT_WORD, type HalalResult } from
 import { halalLensFor } from '../scan';
 import { colors } from '../theme';
 import { t } from '../i18n';
-import { boycottMark, boycottWord, coverageText, findingName, findingWhy, headline, ingredientMark, ingredientWord, REASON_TEXT } from '../verdict';
+import { banner, boycottMark, boycottWord, coverageText, findingName, findingWhy, headline, ingredientMark, ingredientWord, REASON_TEXT } from '../verdict';
 
 const STATE_LOOK = {
   flagged: { bg: colors.haramBg, fg: colors.haramText },
@@ -54,10 +54,9 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
   }
   const a = assessmentOf(r, st.avoidAll);
   const b = boycottMatchOf(r);
-  const v = headline(r, st.avoidAll);
   const hv = halalOf(r);
   const share = () => nav.go({ name: 'share', id: r.id });
-  const tone = a ? STATE_LOOK[a.state] : b.state === 'listed' ? STATE_LOOK.flagged : STATE_LOOK.incomplete;
+  const bn = banner(r, st.avoidAll);
 
   return (
     <View style={{ flex: 1 }}>
@@ -79,26 +78,38 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
           {st.db && r.kind !== 'demo' && <SaveButton r={r} nav={nav} />}
         </View>
 
-        {hv.verdict === 'not-food' || hv.unsure === 'brand-only' ? (
-          <Card tint={tone.bg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pal size={60} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} />
-            <View style={{ flex: 1 }}>
-              <T v="h1" style={{ color: colors.ink }} accessibilityRole="header">{v.head}</T>
-              <T>{v.sub}</T>
-            </View>
-          </Card>
-        ) : (
-          <HalalCard r={r} h={hv} listed={b.state === 'listed'} lens={lens} onRetry={retryLens} nav={nav} />
-        )}
+        {/* bateekh's original result look: the headline banner, then the two tilted tiles. */}
+        <Card tint={BANNER_BG[bn.tone]} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pal size={64} mood={bn.mood} char={st.char} worn={st.worn} extra={st.extra} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="h1" style={{ color: colors.ink }} accessibilityRole="header">{bn.head}</T>
+            <T>{bn.sub}</T>
+          </View>
+        </Card>
+
+        <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
+          <Tile
+            title={t('Halal')}
+            value={a && hv.verdict !== 'not-food' ? t(VERDICT_WORD[hv.verdict]) : hv.verdict === 'not-food' ? t('Not food') : t('Not checked')}
+            bg={a && hv.verdict !== 'not-food' ? VERDICT_LOOK[hv.verdict].bg : colors.unknownBg}
+            fg={a && hv.verdict !== 'not-food' ? VERDICT_LOOK[hv.verdict].fg : colors.unknownText}
+            tilt={-2.5}
+          />
+          <Tile title={t('Boycott')} value={TILE_BOYCOTT[b.state]()} bg={b.state === 'listed' ? colors.ink : colors.card} fg={b.state === 'listed' ? colors.cream : colors.ink} tilt={2.5}>
+            {b.state === 'listed' ? <Slice size={36} /> : null}
+          </Tile>
+        </View>
 
         <PrimaryAction r={r} a={a} nav={nav} />
 
+        {b.state === 'listed' && <WhyBoycotted m={b} nav={nav} />}
+        {boycottOf(r) && <PutBackCard r={r} />}
+        {hv.verdict !== 'not-food' && hv.unsure !== 'brand-only' && <HalalCard r={r} h={hv} listed={false} lens={lens} onRetry={retryLens} nav={nav} details />}
         {a && <IngredientCard r={r} a={a} nav={nav} />}
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
-        <BoycottCard m={b} />
+        {b.state !== 'listed' && <BoycottCard m={b} />}
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
         {r.community.length > 0 && <CommunityCard r={r} />}
-        {boycottOf(r) && <PutBackCard r={r} />}
         {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
         <T v="label">{t('More about this product')}</T>
         <Card style={{ padding: 0, gap: 0 }}>
@@ -124,6 +135,64 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         <View style={{ flex: 1.4 }}><Btn label={t('Scan another')} icon="scan" small onPress={() => nav.replace({ name: 'scan' })} /></View>
       </View>
     </View>
+  );
+}
+
+const BANNER_BG = { bad: colors.haramBg, good: colors.halalBg, doubt: colors.doubtBg, unknown: colors.unknownBg } as const;
+const TILE_BOYCOTT: Record<BoycottMatch['state'], () => string> = {
+  listed: () => t('Boycotted'),
+  'no-match': () => t('Not listed'),
+  ambiguous: () => t('Check brand'),
+  unavailable: () => t('No list'),
+};
+const WHY_HEAD: Record<string, string> = {
+  'not-halal': 'Why it’s not halal',
+  doubtful: 'Why it’s doubtful',
+  certified: 'About the halal label',
+  halal: 'Why it looks halal',
+  unknown: 'Why bateekh isn’t sure',
+  'not-food': 'Not food',
+};
+
+/** Why a brand is boycotted, in the original card design: owner, reasons, the list's note,
+ *  what to try instead, and the source. Suggestions come from the list, not from bateekh. */
+function WhyBoycotted({ m, nav }: { m: BoycottMatch; nav: Nav }) {
+  const e = m.entry!;
+  const personal = m.list?.kind === 'personal';
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Slice size={30} />
+        <T v="h3" style={{ flex: 1 }}>{personal ? t('On your avoid list') : t('Why {b} is boycotted', { b: e.n })}</T>
+      </View>
+      {e.o && e.o !== e.n ? <T v="small">{t('Owned by {o}', { o: e.o })}</T> : m.via === 'owner' && m.matchedName ? <T v="small">{t('Owned by {o}', { o: m.matchedName })}</T> : null}
+      {e.r.length > 0 && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {e.r.map((x) => <Pill key={x} label={t(REASON_LABELS[x] ?? x.replace(/_/g, ' '))} bg={colors.haramBg} fg={colors.haramText} />)}
+        </View>
+      )}
+      {e.d ? <T numberOfLines={6}>{e.d}</T> : null}
+      {e.a.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <T v="bodyBold">{t('Try instead')}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {e.a.slice(0, 8).map((x) => (
+              <Pressable key={x} accessibilityRole="button" accessibilityHint={t('Search for this brand')} onPress={() => nav.go({ name: 'explore', q: x })} hitSlop={6}>
+                <Pill label={x} bg={colors.halalBg} fg={colors.halalText} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+      {e.u ? (
+        <Pressable accessibilityRole="link" onPress={() => openWeb(e.u)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Read the source')}</T>
+        </Pressable>
+      ) : null}
+      <T v="small" style={{ color: colors.muted }}>
+        {personal ? t(m.list!.name) : t('From the Tech for Palestine boycott list.') + (m.list?.date ? ' · ' + t('copy from {d}', { d: when(m.list.date) }) : '')}
+      </T>
+    </Card>
   );
 }
 
@@ -160,7 +229,7 @@ const VERDICT_LOOK = {
 } as const;
 
 /** The halal answer, as in bateekh 1.x: big, first, with the reasons and their sources right under it. */
-function HalalCard({ r, h, listed, lens, onRetry, nav }: { r: ScanRecord; h: HalalResult; listed: boolean; lens: LensState; onRetry: () => void; nav: Nav }) {
+function HalalCard({ r, h, listed, lens, onRetry, nav, details }: { r: ScanRecord; h: HalalResult; listed: boolean; lens: LensState; onRetry: () => void; nav: Nav; details?: boolean }) {
   const st = useStore();
   const [all, setAll] = useState(false);
   const look = VERDICT_LOOK[h.verdict];
@@ -183,14 +252,21 @@ function HalalCard({ r, h, listed, lens, onRetry, nav }: { r: ScanRecord; h: Hal
               : t('The ingredient list looks cut off, so bateekh can’t be sure. Check the pack.');
   const shown = all ? h.reasons : h.reasons.slice(0, 3);
   return (
-    <Card tint={look.bg} style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pal size={64} mood={look.mood} char={st.char} worn={st.worn} extra={st.extra} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <T v="h1" style={{ color: look.fg }} accessibilityRole="header">{VERDICT_MARK[h.verdict] + ' ' + t(VERDICT_WORD[h.verdict])}</T>
-          {listed && <Pill label={'✕ ' + t('Also on a boycott list')} bg={colors.haramBg} fg={colors.haramText} />}
+    <Card tint={details ? undefined : look.bg} style={{ gap: 12 }}>
+      {details ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={[s.dot, { backgroundColor: look.bg }]}><T v="bodyBold" style={{ color: look.fg }}>{VERDICT_MARK[h.verdict]}</T></View>
+          <T v="h3" style={{ flex: 1 }}>{t(WHY_HEAD[h.verdict])}</T>
         </View>
-      </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pal size={64} mood={look.mood} char={st.char} worn={st.worn} extra={st.extra} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T v="h1" style={{ color: look.fg }} accessibilityRole="header">{VERDICT_MARK[h.verdict] + ' ' + t(VERDICT_WORD[h.verdict])}</T>
+            {listed && <Pill label={'✕ ' + t('Also on a boycott list')} bg={colors.haramBg} fg={colors.haramText} />}
+          </View>
+        </View>
+      )}
       <T>{sub}</T>
       {h.verdict === 'unknown' && h.unsure === 'no-ingredients' && r.kind !== 'demo' && (
         <Btn small icon="edit" label={t('Add the ingredients')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />
@@ -639,6 +715,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 }
 
 const s = StyleSheet.create({
+  dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },
   sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
   photo: { width: 84, height: 84, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },

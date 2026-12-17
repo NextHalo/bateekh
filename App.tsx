@@ -162,10 +162,9 @@ function Main() {
   };
   const nav: Nav = {
     go: (r) => {
-      // bateekh+ (demo for now): Travel mode and Receipts. Free plans see why, on the bateekh+ page.
-      if ((r.name === 'travel' && !can('travel-packs')) || ((r.name === 'receipts' || r.name === 'receipt') && !can('receipts'))) {
-        r = { name: 'paywall', reason: r.name === 'travel' ? 'travel-packs' : 'receipts' };
-      }
+      // bateekh+ (demo for now): Receipts open the bateekh+ page with the reason.
+      // (Travel mode shows its own preview on the free plan.)
+      if ((r.name === 'receipts' || r.name === 'receipt') && !can('receipts')) r = { name: 'paywall', reason: 'receipts' };
       if (r.name === 'ingredient') activity('learn1');
       if (r.name === 'owner' || r.name === 'brand') activity('owner1');
       if (r.name === 'pal') activity('pal1');

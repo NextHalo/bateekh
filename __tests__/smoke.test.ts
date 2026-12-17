@@ -4,11 +4,11 @@ test('test runner works', () => {
 });
 
 import { CHALLENGES, picksFor, streakBonus } from '../src/game';
-test('levels take much longer: level 3 needs 400 XP, level 12 about 16,000', () => {
-  expect(levelInfo(399).level).toBe(2);
-  expect(levelInfo(400).level).toBe(3);
-  expect(levelInfo(15000).level).toBe(11);
-  expect(levelInfo(16000).level).toBe(12);
+test('levels take time: level 3 needs 280 XP, level 12 about 11,100', () => {
+  expect(levelInfo(279).level).toBe(2);
+  expect(levelInfo(280).level).toBe(3);
+  expect(levelInfo(11000).level).toBe(11);
+  expect(levelInfo(11143).level).toBe(12);
 });
 test('daily challenges change every day, vary by person, and use at most one scan', () => {
   const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));

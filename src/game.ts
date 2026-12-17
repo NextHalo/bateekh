@@ -3,7 +3,7 @@
 export const XP = { scan: 10, putBack: 5, report: 15, listDone: 10, pantry: 5, swap: 5 };
 export const EVOLVE = 12;
 // Levels take real time: about a week of daily play to reach level 3, months to reach 10.
-const NEED = (L: number) => Math.round(150 + 100 * Math.pow(L - 1, 1.5));
+const NEED = (L: number) => Math.round(105 + 70 * Math.pow(L - 1, 1.5));
 
 /** Streak bonus: +10% XP for each day of your streak, up to +50% at 5 days. */
 export const streakBonus = (streak: number) => Math.min(Math.max(streak, 0), 5) * 0.1;

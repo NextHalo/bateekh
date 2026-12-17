@@ -76,6 +76,11 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
             <View key={p.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={s.perkIcon}><Icon name={p.icon} size={18} /></View>
               <T style={{ flex: 1 }}>{t(p.text)}</T>
+              {p.icon === 'map' && !active && (
+                <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'travel' })} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Preview')}</T>
+                </Pressable>
+              )}
             </View>
           ))}
           <T v="small" style={{ color: colors.muted }}>{t('Every result shows the full halal and boycott evidence, on every plan.')}</T>

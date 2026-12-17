@@ -119,3 +119,28 @@ export function headline(r: ScanRecord, avoid: string[] = []): Headline {
       return { head: ingredientWord('incomplete'), sub: coverageText(a) + '. ' + t(REASON_TEXT[a.reasons[0]] ?? REASON_TEXT['unchecked-items']), mood: 'thinking' };
   }
 }
+
+/** The result banner in bateekh's original look: one short headline and one line under it.
+ *  A boycott listing leads ("Boycotted brand"), as in 1.x; otherwise the halal verdict does. */
+export function banner(r: ScanRecord, avoid: string[] = []): Headline & { tone: 'bad' | 'good' | 'doubt' | 'unknown' } {
+  const base = headline(r, avoid);
+  const b = boycottMatchOf(r);
+  const a = assessmentOf(r, avoid);
+  const h = halalOf(r).verdict;
+  const listed = b.state === 'listed';
+  const name = b.entry?.n ?? r.brand ?? '';
+  if (listed && b.list?.kind !== 'personal') {
+    if (a && h === 'not-halal') return { head: t('Not halal, and boycotted'), sub: t('Best to put this one back.'), mood: 'worried', tone: 'bad' };
+    return { head: t('Boycotted brand'), sub: t('{b} is on the boycott list.', { b: name }), mood: 'worried', tone: 'bad' };
+  }
+  if (!a) return { ...base, tone: listed ? 'bad' : 'unknown' };
+  const head =
+    h === 'not-halal' ? t('Not halal')
+    : h === 'doubtful' ? t('Doubtful')
+    : h === 'certified' ? t('Halal label listed')
+    : h === 'halal' ? t('Halal ✓ — enjoy.')
+    : h === 'not-food' ? base.head
+    : t('Not sure yet');
+  const tone = listed || h === 'not-halal' ? 'bad' : h === 'halal' || h === 'certified' ? 'good' : h === 'doubtful' ? 'doubt' : 'unknown';
+  return { head, sub: base.sub, mood: base.mood, tone };
+}

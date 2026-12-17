@@ -9,21 +9,22 @@ import { Btn, Header, Screen, T } from '../components/ui';
 import { SHARE_URL } from '../config';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
-import { assessmentOf, boycottMatchOf, boycottOf, type ScanRecord } from '../scan';
+import { assessmentOf, boycottMatchOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { DEMO } from '../demo';
-import { boycottWord, coverageText, headline, verdictColours } from '../verdict';
+import { banner, boycottWord, coverageText, verdictColours } from '../verdict';
 import { halalOf, VERDICT_MARK, VERDICT_WORD } from '../halal/verdict';
 import { t } from '../i18n';
 import { niceError } from '../errors';
 
 const CARD_W = 300;
+const BANNER_BG = { bad: colors.haramBg, good: colors.halalBg, doubt: colors.doubtBg, unknown: colors.unknownBg } as const;
 const FORMATS = { post: { label: 'Post 4:5', ratio: 5 / 4, out: [1080, 1350] }, story: { label: 'Story 9:16', ratio: 16 / 9, out: [1080, 1920] } } as const;
 
 /** Plain-text share. Keeps the uncertainty, the coverage, the sources and the date. No private notes. */
 export function shareText(r: ScanRecord) {
-  const v = headline(r);
+  const v = banner(r);
   const a = assessmentOf(r);
   const m = boycottMatchOf(r);
   return [
@@ -66,13 +67,13 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
     }
   }
 
-  const v = headline(r);
+  const v = banner(r);
   const a = assessmentOf(r);
   const m = boycottMatchOf(r);
-  const b = boycottOf(r);
   const hv = halalOf(r).verdict;
   const hs = verdictColours(hv, colors);
   const story = fmt === 'story';
+  const listed = m.state === 'listed';
 
   return (
     <View style={{ flex: 1 }}>
@@ -96,21 +97,29 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
             <Pal size={story ? 120 : 84} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
             <T v="label" style={{ color: colors.muted, textAlign: 'center' }} numberOfLines={1}>{r.brand || t('I checked')}</T>
             <T style={[s.name, { fontSize: story ? 22 : 19 }]} numberOfLines={2}>{r.name}</T>
-            <T style={[s.verdict, { fontSize: story ? 26 : 22 }]} numberOfLines={2}>{v.head}</T>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={[s.tile, { backgroundColor: hs.bg }]}>
-              <T style={[s.tileLabel, { color: hs.fg }]}>{t('HALAL CHECK')}</T>
-              <T style={[s.tileValue, { color: hs.fg }]} numberOfLines={2}>{hv === 'not-food' ? '–' : `${VERDICT_MARK[hv]} ${t(VERDICT_WORD[hv])}`}</T>
-              {a ? <T style={[s.tileLabel, { color: hs.fg }]} numberOfLines={1}>{coverageText(a)}</T> : null}
-            </View>
-            <View style={[s.tile, { backgroundColor: b ? colors.ink : colors.card }]}>
-              <T style={[s.tileLabel, { color: b ? colors.cream : colors.ink }]}>{t('BOYCOTT LISTS')}</T>
-              <T style={[s.tileValue, { color: b ? colors.cream : colors.ink }]} numberOfLines={2}>{boycottWord(m)}</T>
+            <View style={[s.banner, { backgroundColor: BANNER_BG[v.tone] }]}>
+              <T style={[s.verdict, { fontSize: story ? 24 : 20 }]} numberOfLines={2}>{v.head}</T>
+              {story ? <T style={s.sub} numberOfLines={2}>{v.sub}</T> : null}
             </View>
           </View>
-          <T style={s.alt} numberOfLines={2}>
-            {[r.kind === 'demo' ? t('Demo sample') : null, r.source ? t('Source: {x}, {d}', { x: t(r.source.name), d: new Date(r.source.retrievedAt).toLocaleDateString() }) : null, r.kept != null ? t('I put it back (est. {x})', { x: formatMoney(r.kept, st.currency) }) : null].filter(Boolean).join(' · ')}
+          {/* The two tilted tiles from the result screen */}
+          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 2 }}>
+            <View style={[s.tile, { backgroundColor: a && hv !== 'not-food' ? hs.bg : colors.unknownBg, transform: [{ rotate: '-3deg' }] }]}>
+              <T style={[s.tileLabel, { color: a ? hs.fg : colors.unknownText }]}>{t('HALAL')}</T>
+              <T style={[s.tileValue, { color: a ? hs.fg : colors.unknownText }]} numberOfLines={2}>{hv === 'not-food' ? t('Not food') : a ? t(VERDICT_WORD[hv]) : t('Not checked')}</T>
+            </View>
+            <View style={[s.tile, { backgroundColor: listed ? colors.ink : colors.card, transform: [{ rotate: '3deg' }] }]}>
+              <T style={[s.tileLabel, { color: listed ? colors.cream : colors.ink }]}>{t('BOYCOTT')}</T>
+              {listed ? <Slice size={22} /> : null}
+              <T style={[s.tileValue, { color: listed ? colors.cream : colors.ink }]} numberOfLines={2}>{listed ? t('Boycotted') : m.state === 'no-match' ? t('Not listed') : boycottWord(m)}</T>
+            </View>
+          </View>
+          <T style={s.alt} numberOfLines={3}>
+            {[
+              listed && m.entry?.a.length ? t('Try instead: {x}', { x: m.entry.a.slice(0, 3).join(', ') }) : null,
+              r.kept != null ? t('I put it back (est. {x})', { x: formatMoney(r.kept, st.currency) }) : null,
+              r.kind === 'demo' ? t('Demo sample') : null,
+            ].filter(Boolean).join(' · ')}
           </T>
           <View style={s.foot}>
             <T style={s.footText} numberOfLines={1}>{t('Check yours at {url}', { url: SHARE_URL })}</T>
@@ -148,8 +157,10 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
   logo: { fontFamily: font.display, fontSize: 22, color: colors.ink },
   name: { fontFamily: font.displayMed, color: colors.ink, textAlign: 'center' },
-  verdict: { fontFamily: font.display, color: colors.ink, textAlign: 'center', lineHeight: 30 },
-  tile: { flex: 1, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, padding: 10, gap: 4 },
+  verdict: { fontFamily: font.display, color: colors.ink, textAlign: 'center', lineHeight: 28 },
+  banner: { alignSelf: 'stretch', borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, paddingVertical: 8, paddingHorizontal: 10, gap: 2 },
+  sub: { fontFamily: font.bodyMed, fontSize: 13, color: colors.ink, textAlign: 'center' },
+  tile: { flex: 1, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, padding: 10, gap: 4, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
   tileLabel: { fontFamily: font.bodyBold, fontSize: 10, letterSpacing: 0.8 },
   tileValue: { fontFamily: font.display, fontSize: 17 },
   alt: { fontFamily: font.bodyMed, fontSize: 13, color: colors.ink, textAlign: 'center' },
