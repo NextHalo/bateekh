@@ -1,3 +1,4 @@
+import { Glass, TabBarSpace, useGlass } from './src/components/Glass';
 import { can } from './src/entitlements';
 import { activity } from './src/activity';
 import { Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
@@ -8,7 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
 import { ActivityIndicator, Animated, BackHandler, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/auth';
 import { refreshBoycott } from './src/boycott';
 import { refreshCommunity } from './src/community';
@@ -271,6 +272,8 @@ function Main() {
     return () => sub.remove();
   }, [stack.length, tab]);
 
+  const glass = useGlass();
+  const insets = useSafeAreaInsets();
   if (!st.ready) {
     return (
       <View style={[s.fill, s.center]}>
@@ -312,7 +315,7 @@ function Main() {
                 accessibilityElementsHidden={!top}
                 pointerEvents={top ? 'auto' : 'none'}
               >
-                {screenFor(r, nav)}
+                <TabBarSpace.Provider value={glass && i === 0 ? TAB_BAR_SPACE + insets.bottom : 0}>{screenFor(r, nav)}</TabBarSpace.Provider>
                 {pushed && !UNMOUNT_WHEN_COVERED.has(r.name) && <View {...edge.panHandlers} style={[s.edge, isRTL() ? { right: 0 } : { left: 0 }]} />}
               </Animated.View>
             );
@@ -320,12 +323,12 @@ function Main() {
         )}
       </View>
       {showTabs && (
-        <SafeAreaView edges={['bottom']} style={s.tabs}>
+        <TabBarFrame glass={glass} bottom={insets.bottom}>
           {TABS.map((item) => {
             if (item.tab === 'scan') {
               return (
                 <Pressable key="scan" accessibilityRole="button" accessibilityLabel={t('Scan a product')} style={s.tab} onPress={() => nav.go({ name: 'scan' })}>
-                  <View style={s.scanBtn}>
+                  <View style={[s.scanBtn, glass && s.scanBtnGlass]}>
                     <Icon name="scan" color={colors.ink} size={28} />
                   </View>
                 </Pressable>
@@ -344,7 +347,7 @@ function Main() {
               </Pressable>
             );
           })}
-        </SafeAreaView>
+        </TabBarFrame>
       )}
       <Toast text={st.notice} onDone={st.clearNotice} />
       <Celebrate />
@@ -379,7 +382,23 @@ export default function App() {
   );
 }
 
+/** Height the floating glass tab bar takes over content (pill + gap), not counting the home indicator. */
+const TAB_BAR_SPACE = 88;
+
+/** The tab bar: a floating Liquid Glass pill on iOS 26+, otherwise bateekh's outlined bar. */
+function TabBarFrame({ glass, bottom, children }: { glass: boolean; bottom: number; children: React.ReactNode }) {
+  if (!glass) return <SafeAreaView edges={['bottom']} style={s.tabs}>{children}</SafeAreaView>;
+  return (
+    <View pointerEvents="box-none" style={[s.floatWrap, { bottom: Math.max(bottom, 10) }]}>
+      <Glass interactive style={s.floatTabs}>{children}</Glass>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  scanBtnGlass: { width: 54, height: 54, borderRadius: 27, marginTop: 0, borderWidth: 2, boxShadow: 'none' },
+  floatWrap: { position: 'absolute', left: 14, right: 14, alignItems: 'stretch' },
+  floatTabs: { flexDirection: 'row', borderRadius: 34, minHeight: 66, paddingTop: 6, overflow: 'visible' },
   fill: { flex: 1, backgroundColor: colors.ground },
   page: { flex: 1, backgroundColor: colors.ground, alignItems: 'center' },
   column: { flex: 1, width: '100%', maxWidth: 600 },

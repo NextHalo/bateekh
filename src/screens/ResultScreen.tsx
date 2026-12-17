@@ -1,3 +1,4 @@
+import { Glass } from '../components/Glass';
 // One product's evidence. Ingredient screening and boycott listing are separate cards,
 // each with its own source and date. Concerns are listed first, then unchecked items,
 // then routine ones. Nothing here is a religious ruling.
@@ -130,10 +131,10 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         <SourcesCard r={r} usedHalalLens={!!r.checks?.length} />
       </Screen>
       {/* Sticky actions. The screen above has extra bottom padding so nothing is hidden behind them. */}
-      <View style={s.sticky}>
+      <Glass style={s.stickyBox} fallback={s.sticky} glassStyle={s.stickyGlass}>
         <View style={{ flex: 1 }}><Btn label={t('Share')} icon="share" kind="secondary" small onPress={share} /></View>
         <View style={{ flex: 1.4 }}><Btn label={t('Scan another')} icon="scan" small onPress={() => nav.replace({ name: 'scan' })} /></View>
-      </View>
+      </Glass>
     </View>
   );
 }
@@ -740,7 +741,9 @@ const s = StyleSheet.create({
   alt: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1.5, borderColor: colors.hairline, backgroundColor: colors.card, flexWrap: 'wrap' },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },
-  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
+  stickyBox: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
+  sticky: { backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
+  stickyGlass: { left: 12, right: 12, bottom: 6, borderRadius: 32, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 },
   photo: { width: 84, height: 84, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
   placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   ing: { paddingVertical: 8, borderBottomWidth: 1.5, borderBottomColor: colors.hairline, minHeight: 48, justifyContent: 'center' },

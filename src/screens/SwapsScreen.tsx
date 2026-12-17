@@ -1,3 +1,4 @@
+import { Glass } from '../components/Glass';
 // "Find alternatives" and "Compare". Everything shown comes from real product records; each
 // suggestion says in one line why it's there and what couldn't be judged.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -216,7 +217,7 @@ export function SwapsScreen({ nav, id }: { nav: Nav; id: string }) {
         </Card>
       </Screen>
       {picked.length > 0 && (
-        <View style={s.bar}>
+        <Glass style={s.barBox} fallback={s.bar} glassStyle={s.barGlass}>
           <T v="bodyBold" style={{ flex: 1 }}>{t('{n} picked to compare', { n: picked.length + 1 })}</T>
           <Btn
             small
@@ -229,7 +230,7 @@ export function SwapsScreen({ nav, id }: { nav: Nav; id: string }) {
               nav.go({ name: 'compare', ids: [original.id, ...picked] });
             }}
           />
-        </View>
+        </Glass>
       )}
       {toast && <SwapToast text={toast.text} onUndo={toast.undo ? () => toast.undo!().then(() => setToast(null)) : undefined} onDone={() => setToast(null)} />}
     </View>
@@ -335,7 +336,9 @@ export function CompareScreen({ nav, ids }: { nav: Nav; ids: string[] }) {
 }
 
 const s = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
+  barBox: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
+  bar: { backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
+  barGlass: { left: 12, right: 12, bottom: 6, borderRadius: 32, paddingHorizontal: 16 },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: colors.ink, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   cell: { padding: 10, borderBottomWidth: 1.5, borderBottomColor: colors.hairline, borderRightWidth: 1.5, borderRightColor: colors.hairline, justifyContent: 'center' },
   head: { backgroundColor: colors.soft, minHeight: 64 },

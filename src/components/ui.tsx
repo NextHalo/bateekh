@@ -1,3 +1,4 @@
+import { Glass, useGlass, useTabBarSpace } from './Glass';
 // bateekh UI building blocks, following the brand kit: cream ground, 2.5px solid ink outlines,
 // hard 4px offset shadows (no blur), pill buttons and chips, Fredoka titles, Nunito text.
 import React, { useEffect, useRef, useState } from 'react';
@@ -170,6 +171,17 @@ export function RoundBtn({ icon, label, onPress: onPress0, dark }: { icon: IconN
     tapHaptic();
     onPress0();
   };
+  const glass = useGlass();
+  if (glass) {
+    // Liquid Glass circle (iOS 26+): the glass itself reacts to the touch.
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
+        <Glass interactive tint={dark ? 'rgba(23,26,22,0.35)' : undefined} style={s.roundGlass}>
+          <Icon name={icon} size={20} color={dark ? colors.cream : colors.ink} />
+        </Glass>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
@@ -196,12 +208,13 @@ export function Header({ title, onBack, right }: { title?: string; onBack?: () =
 export function Screen({ children, style, onRefresh }: { children: React.ReactNode; style?: ViewStyle; onRefresh?: () => Promise<unknown> | void }) {
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const under = useTabBarSpace(); // room for the floating glass tab bar, if any
   // Tapping the tab you're on scrolls back to the top.
   useEffect(() => onTabReselect(() => ref.current?.scrollTo({ y: 0, animated: true })), []);
   return (
     <ScrollView
       ref={ref}
-      contentContainerStyle={[s.screen, style]}
+      contentContainerStyle={[s.screen, style, under ? { paddingBottom: 48 + under } : null]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
@@ -310,12 +323,19 @@ export function Toast({ text, onDone }: { text: string | null; onDone: () => voi
     const t = setTimeout(onDone, 3500);
     return () => clearTimeout(t);
   }, [text]);
+  const glass = useGlass();
   if (!text) return null;
   return (
     // A message only: taps go straight through to whatever is underneath, and it fades by itself.
-    <View pointerEvents="none" style={[s.toast, { boxShadow: `${SHADOW}px ${SHADOW}px 0px 0px ${colors.green}` }]} accessibilityLiveRegion="polite">
-      <T v="bodyBold" numberOfLines={2} style={{ color: colors.cream, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{text}</T>
-    </View>
+    <Glass
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={s.toastBox}
+      fallback={[s.toast, { boxShadow: `${SHADOW}px ${SHADOW}px 0px 0px ${colors.green}` }]}
+      glassStyle={{ borderRadius: 26 }}
+    >
+      <T v="bodyBold" numberOfLines={2} style={{ color: glass ? colors.ink : colors.cream, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{text}</T>
+    </Glass>
   );
 }
 
@@ -337,6 +357,8 @@ export const s = StyleSheet.create({
   track: { width: 50, height: 30, borderRadius: 15, borderWidth: 2.5, borderColor: colors.line, backgroundColor: '#E6DCCB', justifyContent: 'center' },
   knob: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: colors.card, borderWidth: 2.5, borderColor: colors.line },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, borderWidth: OUTLINE, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 10, flexShrink: 1 },
-  toast: { position: 'absolute', left: 24, right: 24, top: 58, paddingVertical: 10, backgroundColor: colors.ink, borderRadius: radius.card, padding: 14, borderWidth: OUTLINE, borderColor: colors.line },
+  toast: { backgroundColor: colors.ink, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line },
+  toastBox: { position: 'absolute', left: 24, right: 24, top: 58, paddingVertical: 10, padding: 14 },
+  roundGlass: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1.5, backgroundColor: colors.hairline, marginLeft: 16 },
 });
