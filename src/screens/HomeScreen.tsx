@@ -82,6 +82,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}><Btn label={t('Search')} icon="search" kind="secondary" small onPress={() => nav.go({ name: 'explore' })} /></View>
         <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>
+        <View style={{ flex: 1 }}><Btn label={t('Ask')} icon="chat" kind="secondary" small onPress={() => nav.go({ name: 'ask' })} /></View>
       </View>
 
       {fresh && (

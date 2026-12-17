@@ -8,7 +8,7 @@ import {
   type ListItem, type PantryItem,
 } from '../db/repo';
 import { Icon } from '../components/Icon';
-import { Btn, Card, Field, Header, Pill, Row, Screen, T, Toast } from '../components/ui';
+import { Btn, Card, Field, Header, Pill, RoundBtn, Row, Screen, T, Toast } from '../components/ui';
 import { niceError } from '../errors';
 import { t } from '../i18n';
 import { exportListFile, listShareText, parseListFile, planImport, type DuplicateChoice, type Parsed } from '../listfile';
@@ -43,7 +43,10 @@ export function PantryScreen({ nav, segment }: { nav: Nav; segment?: PantrySegme
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
-        <T v="h1" accessibilityRole="header">{t('My Pantry')}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T v="h1" accessibilityRole="header">{t('My Pantry')}</T>
+          <RoundBtn icon="chat" label={t('Ask bateekh')} onPress={() => nav.go({ name: 'ask' })} />
+        </View>
         <View style={s.segments} accessibilityRole="tablist">
           {SEGMENTS.map((x) => (
             <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: seg === x.id }} onPress={() => setSeg(x.id)} style={[s.segment, seg === x.id && s.segmentOn]}>

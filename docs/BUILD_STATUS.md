@@ -103,8 +103,15 @@ Verified in the web build (headless Chromium, 360×740; tab bar at 320×640 in a
 
 Tests: recommend (7: conflicts, verification, duplicates, avoid, rescaling, price/availability ranking, units never mixed, certified preference), units and savings (regression 5), gates (3). Web preview: KitKat → Oat Biscuits / Red Velvet suggested with reasons, Oreo left out (boycott), compare with unit prices.
 
-### Milestone 5 — Ask bateekh, OCR, travel · ⏸
-Deterministic "Guided answers" first. llama.rn + Qwen3-0.6B-GGUF only after licence/size/hash verification (huggingface.co is not reachable from this workspace, so hashes can't be verified here yet). PaddleOCR evaluation.
+### Milestone 5 — Ask bateekh · 🟡 Guided answers done; on-device AI verified, waiting for owner go-ahead
+
+| Item | Status | Notes |
+|---|---|---|
+| Guided answers engine | ✅ | `src/assistant/guided.ts`, no AI model. Intent matching with aliases in en/ar/ur/ms/id/tr (Arabic article-insensitive), ingredient-term extraction (incl. Turkish/Urdu word order, spelling variants, dictionary names), product resolution (named in the question → context product; several matches → "Which product do you mean?" chips). Answers for: why doubtful / not halal / halal, is X halal (ingredient), who owns this brand (Open Food Facts owner + list owner, Wikidata action), what can I buy instead (recommend engine), which pantry products mention X, what changed (watch inbox), which is cheaper (only fair unit-price comparisons, otherwise says what's missing), what to ask the manufacturer (per halal rule). Every answer: template text from app data, evidence cards opening the exact record, "Missing:" line when evidence is absent. |
+| Chat screen | ✅ | `AskScreen`: "Guided answers" label + "not an AI model, nothing leaves your phone", pal avatar, product/compare context chip (removable), example questions (always available), answers appear progressively with Stop, Ask again, Clear conversation, confirmed actions (Compare, Add to list) and plain actions (Find a halal alternative, Look it up on Wikidata, Add the ingredients). History kept on the phone (last 40, text and evidence only). Entry points: Home (Ask), results (Ask bateekh about this), Compare (header), My Pantry (header). |
+| Tests | ✅ | 28 tests: intents in 6 languages, every translated example question understood, term extraction, ambiguity, missing evidence, pantry search (spelling variants), cheaper (unfair comparisons refused), alternatives (confirmations, never not-halal). |
+| On-device AI (llama.rn + Qwen3-0.6B) | ⏸ verified, not integrated | **Verified (2026-12-17):** official repo `Qwen/Qwen3-0.6B-GGUF`, licence Apache-2.0, revision `23749fefcc72300e3a2ad315e1317431b06b590a`, file `Qwen3-0.6B-Q8_0.gguf` (the only quantisation published), size **639,446,688 bytes**, SHA-256 **`9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`** (same value from the file page and from the Hugging Face API `lfs.oid`). Runtime `llama.rn` 0.13.0, MIT, requires the New Architecture (RN 0.88 is new-arch only) and `expo-build-properties` for Expo builds; Metal needs an Apple7 GPU (A14) or newer, otherwise CPU. **Not verified here:** anonymous download (Hugging Face is blocked from this workspace), a native build, speed and memory on real phones. **Open work before enabling:** native SHA-256 of a 640 MB file (no streaming hasher in the current dependencies), download manager with progress/cancel/retry/storage check, lazy load + memory release on background, grounded prompt from the evidence packet with output checks. **Waiting for the owner** because it adds a native module to the TestFlight build. |
+| Label OCR, receipts, travel mode, community drafts | ⏸ | Not started. PaddleOCR evaluation next; text paste/edit already works. |
 
 ### Milestone 6 — prove it works · 🟡
 Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the later milestones.
@@ -113,7 +120,7 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 
 ```
 Test Suites: 12 passed, 12 total
-Tests:       110 passed, 110 total
+Tests:       138 passed, 138 total
 tsc --noEmit: 0 errors
 i18n: 0 missing in ar/ur/ms/id/tr (769 keys), 0 placeholder mismatches
 ```

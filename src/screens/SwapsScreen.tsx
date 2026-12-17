@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { searchCategory } from '../api/alternatives';
 import { boycottWord } from '../verdict';
-import { Btn, Card, Header, Pill, Screen, T } from '../components/ui';
+import { Btn, Card, Header, Pill, RoundBtn, Screen, T } from '../components/ui';
 import { addListItem, addToPantry, createList, getPantryItem, latestPrices, lists as allLists, listPantry, pantryItemFor, productKeyOf, removeListItem, updatePantry } from '../db/repo';
 import { niceError } from '../errors';
 import { can, limits } from '../entitlements';
@@ -298,7 +298,7 @@ export function CompareScreen({ nav, ids }: { nav: Nav; ids: string[] }) {
   const colW = Math.max(120, Math.min(200, (Math.min(width, 560) - 32 - 5 - 100) / Math.min(items.length, 2)));
   return (
     <View style={{ flex: 1 }}>
-      <Header title={t('Compare')} onBack={nav.back} />
+      <Header title={t('Compare')} onBack={nav.back} right={<RoundBtn icon="chat" label={t('Ask bateekh')} onPress={() => nav.go({ name: 'ask', ids: items.map((r) => r.id) })} />} />
       <Screen>
         <T v="small">{t('Rows that differ are highlighted. Prices per unit are only compared when products are measured the same way.')}</T>
         {!can('compare-4') && <T v="small">{t('Preview of the Free plan: up to {n} products.', { n: limits().compareProducts })}</T>}

@@ -97,6 +97,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
         <BoycottCard m={b} />
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
+        {r.kind !== 'brand' && <Btn small kind="secondary" icon="chat" label={t('Ask bateekh about this')} onPress={() => nav.go({ name: 'ask', id: r.id })} />}
         {(r.owner || r.brand) && (
           <Btn small kind="secondary" icon="search" label={t('Who owns this?')} onPress={() => nav.go({ name: 'owner', query: (r.owner || r.brand || '').split(',')[0].trim() })} />
         )}

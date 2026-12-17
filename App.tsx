@@ -33,6 +33,7 @@ import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
 import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { OwnerScreen } from './src/screens/OwnerScreen';
 import { InboxScreen } from './src/screens/InboxScreen';
+import { AskScreen } from './src/screens/AskScreen';
 import { SwapsScreen, CompareScreen } from './src/screens/SwapsScreen';
 import { AvoidScreen } from './src/screens/AvoidScreen';
 import { supabase } from './src/lib/supabase';
@@ -80,6 +81,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'swaps': return <SwapsScreen nav={nav} id={route.id} />;
     case 'compare': return <CompareScreen nav={nav} ids={route.ids} />;
     case 'planPreview': return <PlanPreviewScreen nav={nav} feature={route.feature} />;
+    case 'ask': return <AskScreen nav={nav} id={route.id} ids={route.ids} />;
     // Legacy cloud screens: only reachable when EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1.
     case 'signin': return FLAGS.legacyCloud ? <SignInScreen nav={nav} then={route.then} /> : null;
     case 'report': return FLAGS.legacyCloud ? <ReportScreen nav={nav} id={route.id} /> : null;

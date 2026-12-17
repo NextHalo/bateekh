@@ -127,3 +127,15 @@ export const RULE_TEXT: Record<HalalRule, { why: string; status: RuleStatus }> =
   enzyme: { status: 'MUSHBOOH', why: 'Often taken from animals. The label doesn’t say the source.' },
   flavouring: { status: 'MUSHBOOH', why: 'Flavourings can be carried in alcohol or come from animals. The label doesn’t say.' },
 };
+
+/** Questions to send the manufacturer, per rule. "{x}" is the ingredient as printed. */
+export const RULE_ASK: Record<HalalRule, string[]> = {
+  pork: [],
+  blood: [],
+  alcohol: ['Does the finished product contain alcohol, and how much?', 'Is alcohol used as a carrier or solvent for the {x}?'],
+  slaughter: ['Is the {x} from animals slaughtered the halal way?', 'Is the {x} certified halal, and by which certifier?'],
+  origin: ['Is the {x} from a plant or an animal source?', 'If it is from an animal, which animal, and is it certified?'],
+  insect: ['Is the {x} made from insects (carmine or shellac)?', 'Is there a version of this product without it?'],
+  enzyme: ['Is the {x} from a microbial, plant or animal source?', 'If it is from an animal, which animal, and is it certified?'],
+  flavouring: ['Are the flavourings carried in alcohol?', 'Do the flavourings contain any animal ingredients?'],
+};
