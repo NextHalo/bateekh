@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Pal } from '../components/Pal';
-import { Btn, Card, chunky, PlusMark, RoundBtn, Screen, T } from '../components/ui';
+import { Btn, Card, chunky, Pill, PlusMark, RoundBtn, Screen, T } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { successHaptic } from '../haptics';
+import { formatMoney } from '../money';
+import { useStore } from '../store';
 import { canSwitchPlans, ILLUSTRATIVE_PRICES, planMode, setPreviewMode, type PlanMode } from '../entitlements';
 import type { Nav } from '../nav';
 import { colors, font, OUTLINE, radius } from '../theme';
@@ -16,8 +20,26 @@ const MODES: { id: PlanMode; label: string }[] = [
   { id: 'family-preview', label: 'Family preview' },
 ];
 
+// bateekh+ (demo). Real prices and payments will come through the App Store later; this build
+// can't charge anyone. A demo subscription only unlocks the Plus extras on this phone.
+const PERKS: { icon: 'pal' | 'star' | 'heart' | 'users'; text: string }[] = [
+  { icon: 'pal', text: 'Qamar the moon cat, and Fanoos all year round' },
+  { icon: 'star', text: 'The Eid outfit and a bateekh+ crown on your pal' },
+  { icon: 'heart', text: 'Support bateekh. 10% of profits go to Palestine' },
+  { icon: 'users', text: 'Family: everything in Plus for up to 6 people on one phone' },
+];
+const AUD: Record<'plus' | 'family', Record<'monthly' | 'yearly', number>> = { plus: { monthly: 5.99, yearly: 39.99 }, family: { monthly: 9.99, yearly: 69.99 } };
+
 export function PaywallScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
   const [mode, setMode] = useState(planMode());
+  const [plan, setPlan] = useState<'plus' | 'family'>('plus');
+  const [period, setPeriod] = useState<'monthly' | 'yearly'>('yearly');
+  const [checkout, setCheckout] = useState(false);
+  const save = Math.round((1 - AUD[plan].yearly / (AUD[plan].monthly * 12)) * 100);
+  const price = (p: 'monthly' | 'yearly') => formatMoney(AUD[plan][p], st.currency);
+  const active = st.plusDemo;
+
   return (
     <View style={{ flex: 1 }}>
       <View style={s.top}>
@@ -26,35 +48,107 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
       <Screen style={{ paddingTop: 0 }}>
         <View style={[s.hero, chunky()]}>
           <View style={s.circle}>
-            <Pal size={130} mood="happy" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
+            <Pal size={130} mood="excited" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
           </View>
           <PlusMark size={30} />
-          <T style={s.heroText}>{t('Everything in this version of bateekh is free.')}</T>
+          <T style={s.heroText}>{active ? t('You’re on bateekh+. Thank you!') : t('Unlock the extras and support bateekh.')}</T>
         </View>
-        <Card>
-          <T v="h3">{t('Billing unavailable')}</T>
-          <T>{t('There is nothing to buy, no trial and no subscription in this build. Scanning and evidence will always be free.')}</T>
+
+        <Card style={{ gap: 10 }}>
+          {PERKS.map((p) => (
+            <View key={p.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={s.perkIcon}><Icon name={p.icon} size={18} /></View>
+              <T style={{ flex: 1 }}>{t(p.text)}</T>
+            </View>
+          ))}
+          <T v="small" style={{ color: colors.muted }}>{t('Scanning, halal and boycott checks and all the evidence stay free for everyone.')}</T>
         </Card>
+
+        {active ? (
+          <Card tint={colors.halalBg}>
+            <T v="h3">{t('bateekh+ is active (demo)')}</T>
+            <T v="small">{t('{plan}, {period}. Started {d}.', { plan: t(active.plan === 'plus' ? 'Plus' : 'Family'), period: t(active.period === 'yearly' ? 'Yearly' : 'Monthly'), d: new Date(active.since).toLocaleDateString() })}</T>
+            <Btn label={t('Choose your pal')} icon="pal" onPress={() => nav.go({ name: 'pal' })} />
+            <Btn label={t('End demo subscription')} kind="secondary" small onPress={() => st.endPlusDemo()} />
+          </Card>
+        ) : (
+          <>
+            <View style={s.seg} accessibilityRole="radiogroup">
+              {(['plus', 'family'] as const).map((p) => (
+                <Pressable key={p} accessibilityRole="radio" accessibilityState={{ checked: plan === p }} onPress={() => setPlan(p)} style={[s.segBtn, plan === p && s.segOn]}>
+                  <T v="bodyBold" style={{ color: plan === p ? colors.cream : colors.ink }}>{t(p === 'plus' ? 'Plus' : 'Family')}</T>
+                </Pressable>
+              ))}
+            </View>
+            {(['yearly', 'monthly'] as const).map((p) => (
+              <Pressable key={p} accessibilityRole="radio" accessibilityState={{ checked: period === p }} onPress={() => setPeriod(p)} style={[s.planCard, period === p && s.planOn, chunky(period === p ? 4 : 0)]}>
+                <View style={[s.radio, period === p && s.radioOn]}>{period === p && <View style={s.radioDot} />}</View>
+                <View style={{ flex: 1 }}>
+                  <T v="bodyBold">{t(p === 'yearly' ? 'Yearly' : 'Monthly')}</T>
+                  <T v="small">{p === 'yearly' ? t('{x} a year · {m} a month', { x: price('yearly'), m: formatMoney(AUD[plan].yearly / 12, st.currency) }) : t('{x} a month', { x: price('monthly') })}</T>
+                </View>
+                {p === 'yearly' && <Pill label={plan === 'plus' ? t('Most popular · save {n}%', { n: save }) : t('Save {n}%', { n: save })} bg="#FFD166" shadow={false} />}
+              </Pressable>
+            ))}
+            <Btn label={t('Subscribe to bateekh+')} kind="scan" onPress={() => setCheckout(true)} />
+            <T v="small" style={{ textAlign: 'center', color: colors.muted }}>{t('Demo: these are example prices. This version of bateekh can’t take payments, so nothing is charged.')}</T>
+          </>
+        )}
+
         {canSwitchPlans() && (
           <Card tint={colors.soft}>
             <T v="label">{t('Developer preview')}</T>
-            <T v="small">{t('Design prices for planning only: Plus {pm}/month or {py}/year; Family {fm}/month or {fy}/year. No checkout.', { pm: ILLUSTRATIVE_PRICES.plus.monthly, py: ILLUSTRATIVE_PRICES.plus.yearly, fm: ILLUSTRATIVE_PRICES.family.monthly, fy: ILLUSTRATIVE_PRICES.family.yearly })}</T>
             <PlanTable />
             {MODES.map((m) => (
-              <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: mode === m.id }} onPress={() => { setPreviewMode(m.id); setMode(m.id); }} style={[s.opt, mode === m.id && { backgroundColor: colors.ink }]}>
+              <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: mode === m.id }} onPress={() => { setPreviewMode(m.id); setMode(m.id); st.refreshPro(); }} style={[s.opt, mode === m.id && { backgroundColor: colors.ink }]}>
                 <T v="bodyBold" style={{ color: mode === m.id ? colors.cream : colors.ink }}>{t(m.label)}</T>
               </Pressable>
             ))}
           </Card>
         )}
-        <Btn label={t('Back')} onPress={nav.back} />
       </Screen>
+
+      {checkout && (
+        <View style={s.sheetWrap}>
+          <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('Close')} onPress={() => setCheckout(false)} />
+          <View style={s.sheet}>
+            <Pill label={t('Demo checkout')} bg="#FFD166" shadow={false} />
+            <T v="h2">{t('bateekh+ {plan}', { plan: t(plan === 'plus' ? 'Plus' : 'Family') })}</T>
+            <T>{period === 'yearly' ? t('{x} a year', { x: price('yearly') }) : t('{x} a month', { x: price('monthly') })}</T>
+            <Card tint={colors.doubtBg}>
+              <T v="small">{t('This is a demo. No payment is taken and nothing is charged to your Apple ID. It unlocks the Plus extras on this phone so you can try them.')}</T>
+            </Card>
+            <Btn
+              label={t('Start demo subscription')}
+              kind="scan"
+              onPress={() => {
+                st.startPlusDemo(plan, period);
+                successHaptic();
+                setCheckout(false);
+                st.say(t('Welcome to bateekh+!'));
+              }}
+            />
+            <Btn label={t('Cancel')} kind="secondary" onPress={() => setCheckout(false)} />
+          </View>
+        </View>
+      )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-end' },
+  perkIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFF3C4', borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', borderWidth: OUTLINE, borderColor: colors.line, borderRadius: 999, overflow: 'hidden', backgroundColor: colors.card },
+  segBtn: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: colors.ink },
+  planCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card },
+  planOn: { backgroundColor: '#FFF3C4' },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { backgroundColor: colors.green },
+  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
+  sheetWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(28,28,28,0.45)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, paddingBottom: 32, gap: 12 },
   hero: { backgroundColor: colors.green, borderRadius: radius.lg, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, alignItems: 'center', gap: 12 },
   circle: { width: 170, height: 170, borderRadius: 85, backgroundColor: colors.cream, borderWidth: OUTLINE, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   heroText: { fontFamily: font.displayMed, fontSize: 20, lineHeight: 26, textAlign: 'center', color: colors.ink },

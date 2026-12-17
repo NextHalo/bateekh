@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import { ALL_DONE_XP, BADGES, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, XP, type Streak } from './game';
 import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
-import { can } from './entitlements';
+import { can, planMode } from './entitlements';
 import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
@@ -62,6 +62,13 @@ interface Saved {
   travel: Travel | null;
   /** Months this phone's player finished #1 in Catch the Halal (each unlocks a 1-of-1 pal). */
   gameWins: string[];
+  /** bateekh+ demo subscription (no payment is ever taken; this build has no billing). */
+  plusDemo: PlusDemo | null;
+}
+export interface PlusDemo {
+  plan: 'plus' | 'family';
+  period: 'monthly' | 'yearly';
+  since: number;
 }
 
 const KEY = 'bateekh:v2';
@@ -93,6 +100,7 @@ const initial: Saved = {
   householdTerms: [],
   travel: null,
   gameWins: [],
+  plusDemo: null,
 };
 
 interface Store extends Saved {
@@ -142,6 +150,8 @@ interface Store extends Saved {
   startTravel: (dest: string, days: number | null) => void;
   endTravel: () => void;
   addGameWins: (months: string[]) => string[];
+  startPlusDemo: (plan: PlusDemo['plan'], period: PlusDemo['period']) => void;
+  endPlusDemo: () => void;
   toggleFollow: (brand: string) => void;
   setDietary: (d: string[]) => void;
   setPreferCertified: (on: boolean) => void;
@@ -186,7 +196,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [notices, setNotices] = useState<string[]>([]);
-  const say = (m: string) => setNotices((q) => (q[q.length - 1] === m ? q : [...q, m]));
+  // Messages that arrive together (XP, a badge and a challenge after one scan) become one line.
+  const burst = useRef<{ msgs: string[]; timer: ReturnType<typeof setTimeout> | null }>({ msgs: [], timer: null });
+  const say = (m: string) => {
+    const b = burst.current;
+    if (!b.msgs.includes(m)) b.msgs.push(m);
+    if (b.timer) return;
+    b.timer = setTimeout(() => {
+      const line = b.msgs.slice(0, 3).join(' · ');
+      b.msgs = [];
+      b.timer = null;
+      setNotices((q) => (q[q.length - 1] === line ? q : [...q, line]));
+    }, 250);
+  };
   const detected = useRef(detectCurrency()).current;
   const signedIn = FLAGS.legacyCloud && !!session;
 
@@ -233,7 +255,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           // Keep using the AsyncStorage copy; the migration retries next launch.
         }
       }
-      setIsPro(can('all-pals'));
+      setIsPro(planMode() !== 'local-full' && can('all-pals'));
       setReady(true);
     })();
   }, []);
@@ -371,7 +393,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Store = {
     ...state,
     ready,
-    isPro,
+    isPro: isPro || !!state.plusDemo,
     level: L.level,
     levelInto: L.into,
     levelNeed: L.need,
@@ -469,7 +491,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCurrency: (c) => setState((s) => ({ ...s, cur: c })),
     language,
     setLanguage: (l) => setState((s) => ({ ...s, lang: l })),
-    refreshPro: async () => setIsPro(can('all-pals')),
+    refreshPro: async () => setIsPro(planMode() !== 'local-full' && can('all-pals')),
     resetLocal: () => {
       if (dbRef.current) deleteAllData(dbRef.current).catch(() => {});
       // Everything else bateekh keeps on the phone: product cache, lists, searches, dismissed matches.
@@ -490,6 +512,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),
     endTravel: () => setState((s) => ({ ...s, ...endTravel(s) })),
     // Returns the months that are new, so the game can celebrate them once.
+    startPlusDemo: (plan, period) => setState((s) => ({ ...s, plusDemo: { plan, period, since: Date.now() } })),
+    endPlusDemo: () => setState((s) => ({ ...s, plusDemo: null, char: s.char === 'cat' || (s.char === 'lamp' && !isRamadan()) ? 'melon' : s.char, worn: s.worn === 'eid' ? null : s.worn })),
     addGameWins: (months) => {
       const fresh = months.filter((m) => /^\d{4}-\d{2}$/.test(m) && !state.gameWins.includes(m));
       if (fresh.length) setState((s) => ({ ...s, gameWins: [...new Set([...s.gameWins, ...fresh])].sort() }));

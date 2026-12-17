@@ -1,8 +1,11 @@
 // bateekh UI building blocks, following the brand kit: cream ground, 2.5px solid ink outlines,
 // hard 4px offset shadows (no blur), pill buttons and chips, Fredoka titles, Nunito text.
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { onTabReselect } from '../nav';
+import { tapHaptic } from '../haptics';
+import { Pal } from './Pal';
 import {
-  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import type { HalalStatus } from '../api/halal';
@@ -27,7 +30,9 @@ const TV: Record<Variant, TextStyle> = {
 };
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
   const flat = StyleSheet.flatten([TV[v], style]) as TextStyle;
-  if (!isRTL()) return <Text {...rest} style={flat} />;
+  // Follows the phone's text size, capped so buttons and tabs keep working at the largest sizes.
+  const cap = { maxFontSizeMultiplier: rest.maxFontSizeMultiplier ?? 1.6 };
+  if (!isRTL()) return <Text {...rest} {...cap} style={flat} />;
   // Arabic script: the brand's Arabic font, a little more line height, right-to-left reading.
   const lh = flat.lineHeight ? flat.lineHeight + 4 : undefined;
   // Product names and brands are often in English: they keep left-to-right reading (so a cut-off
@@ -37,6 +42,7 @@ export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
   return (
     <Text
       {...rest}
+      {...cap}
       {...(Platform.OS === 'web' ? ({ dir } as object) : null)}
       style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: dir, letterSpacing: 0 }, ltr && !flat.textAlign ? { textAlign: 'right' } : null]}
     />
@@ -92,6 +98,7 @@ export function Btn({
     const now = Date.now();
     if (now - last.current < 800) return;
     last.current = now;
+    tapHaptic();
     onPress();
   };
   return (
@@ -158,7 +165,11 @@ export function Tile({ title, value, bg, fg = colors.ink, tilt = -2, children }:
   );
 }
 
-export function RoundBtn({ icon, label, onPress, dark }: { icon: IconName; label: string; onPress: () => void; dark?: boolean }) {
+export function RoundBtn({ icon, label, onPress: onPress0, dark }: { icon: IconName; label: string; onPress: () => void; dark?: boolean }) {
+  const onPress = () => {
+    tapHaptic();
+    onPress0();
+  };
   return (
     <Pressable
       accessibilityRole="button"
@@ -182,9 +193,35 @@ export function Header({ title, onBack, right }: { title?: string; onBack?: () =
   );
 }
 
-export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function Screen({ children, style, onRefresh }: { children: React.ReactNode; style?: ViewStyle; onRefresh?: () => Promise<unknown> | void }) {
+  const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // Tapping the tab you're on scrolls back to the top.
+  useEffect(() => onTabReselect(() => ref.current?.scrollTo({ y: 0, animated: true })), []);
   return (
-    <ScrollView contentContainerStyle={[s.screen, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      ref={ref}
+      contentContainerStyle={[s.screen, style]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.ink}
+            onRefresh={async () => {
+              setRefreshing(true);
+              try {
+                await onRefresh();
+              } finally {
+                setRefreshing(false);
+              }
+            }}
+          />
+        ) : undefined
+      }
+    >
       {children}
     </ScrollView>
   );
@@ -194,20 +231,66 @@ export function Field({ label, style, ...rest }: TextInputProps & { label?: stri
   return (
     <View style={{ gap: 6 }}>
       {label && <T v="bodyBold">{label}</T>}
-      <TextInput placeholderTextColor="#9A8F7E" {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
+      <TextInput placeholderTextColor="#9A8F7E" maxFontSizeMultiplier={1.6} {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
     </View>
   );
 }
 
-export function Row({ icon, title, detail, onPress, danger, right }: { icon?: IconName; title: string; detail?: string; onPress?: () => void; danger?: boolean; right?: React.ReactNode }) {
+export function Row({ icon, title, detail, onPress, danger, right, toggle }: { icon?: IconName; title: string; detail?: string; onPress?: () => void; danger?: boolean; right?: React.ReactNode; toggle?: { value: boolean; onChange: (v: boolean) => void } }) {
+  // A row with a toggle is one big switch: tapping anywhere on it flips it.
+  const press = toggle ? () => { tapHaptic(); toggle.onChange(!toggle.value); } : onPress;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.soft }]}>
+    <Pressable
+      accessibilityRole={toggle ? 'switch' : 'button'}
+      accessibilityState={toggle ? { checked: toggle.value } : undefined}
+      accessibilityLabel={title}
+      onPress={press}
+      style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.soft }]}
+    >
       {icon && <Icon name={icon} size={22} color={danger ? colors.haramText : colors.ink} />}
       <T v="bodyBold" style={{ flex: 1, color: danger ? colors.haramText : colors.ink }}>{title}</T>
-      {right}
       {detail ? <T v="small" numberOfLines={1} style={{ maxWidth: 150 }}>{detail}</T> : null}
-      {onPress && !danger && <Icon name="chevron" size={18} color={colors.muted} />}
+      {right}
+      {toggle ? <SwitchKnob on={toggle.value} /> : onPress && !danger && <Icon name="chevron" size={18} color={colors.muted} />}
     </Pressable>
+  );
+}
+
+/** The bateekh toggle: chunky outline, green when on. Same edge as the › arrows in rows. */
+function SwitchKnob({ on, disabled }: { on: boolean; disabled?: boolean }) {
+  return (
+    <View style={[s.track, on && { backgroundColor: colors.green }, disabled && { opacity: 0.4 }]}>
+      <View style={[s.knob, on ? { [isRTL() ? 'left' : 'right']: 3 } : { [isRTL() ? 'right' : 'left']: 3 }]} />
+    </View>
+  );
+}
+export function Switch({ value, onValueChange, accessibilityLabel, disabled }: { value: boolean; onValueChange: (v: boolean) => void; accessibilityLabel?: string; disabled?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      hitSlop={10}
+      onPress={() => {
+        tapHaptic();
+        onValueChange(!value);
+      }}
+    >
+      <SwitchKnob on={value} disabled={disabled} />
+    </Pressable>
+  );
+}
+
+/** An empty screen: the sleepy pal, one line about what goes here, and what to do next. */
+export function Empty({ title, text, action }: { title: string; text?: string; action?: { label: string; icon?: IconName; onPress: () => void } }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
+      <Pal size={96} mood="sleepy" char="melon" label={t('bateekh, sleeping')} />
+      <T v="h3" style={{ textAlign: 'center' }}>{title}</T>
+      {text ? <T v="small" style={{ textAlign: 'center', maxWidth: 300 }}>{text}</T> : null}
+      {action ? <Btn label={action.label} icon={action.icon} kind="secondary" small onPress={action.onPress} /> : null}
+    </View>
   );
 }
 
@@ -231,7 +314,7 @@ export function Toast({ text, onDone }: { text: string | null; onDone: () => voi
   return (
     // A message only: taps go straight through to whatever is underneath, and it fades by itself.
     <View pointerEvents="none" style={[s.toast, { boxShadow: `${SHADOW}px ${SHADOW}px 0px 0px ${colors.green}` }]} accessibilityLiveRegion="polite">
-      <T v="bodyBold" style={{ color: colors.cream }}>{text}</T>
+      <T v="bodyBold" numberOfLines={2} style={{ color: colors.cream, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{text}</T>
     </View>
   );
 }
@@ -249,7 +332,11 @@ export const s = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   field: { height: 52, borderRadius: radius.sm, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, fontFamily: font.body, fontSize: 16, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
+  plusCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: '#FFE08A' },
+  plusCta: { backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
+  track: { width: 50, height: 30, borderRadius: 15, borderWidth: 2.5, borderColor: colors.line, backgroundColor: '#E6DCCB', justifyContent: 'center' },
+  knob: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: colors.card, borderWidth: 2.5, borderColor: colors.line },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, borderWidth: OUTLINE, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 10, flexShrink: 1 },
-  toast: { position: 'absolute', left: 16, right: 20, bottom: 100, backgroundColor: colors.ink, borderRadius: radius.card, padding: 14, borderWidth: OUTLINE, borderColor: colors.line },
+  toast: { position: 'absolute', left: 24, right: 24, top: 58, paddingVertical: 10, backgroundColor: colors.ink, borderRadius: radius.card, padding: 14, borderWidth: OUTLINE, borderColor: colors.line },
   divider: { height: 1.5, backgroundColor: colors.hairline, marginLeft: 16 },
 });

@@ -23,6 +23,15 @@ const DURATIONS: { label: string; days: number | null }[] = [
 /** Text in another script keeps its own direction (Turkish inside an Arabic screen, and back). */
 const dirOf = (d: 'rtl' | 'ltr') => ({ dir: d, style: { writingDirection: d, textAlign: d === 'rtl' ? 'right' : 'left' } }) as any;
 
+const REGIONS = ['Middle East', 'Asia', 'Europe', 'Africa', 'Americas and Oceania'] as const;
+const REGION_OF: Record<string, (typeof REGIONS)[number]> = {
+  'en:bahrain': 'Middle East', 'en:saudi-arabia': 'Middle East', 'en:united-arab-emirates': 'Middle East', 'en:kuwait': 'Middle East', 'en:qatar': 'Middle East', 'en:oman': 'Middle East', 'en:jordan': 'Middle East', 'en:turkey': 'Middle East', 'en:azerbaijan': 'Middle East',
+  'en:egypt': 'Africa', 'en:morocco': 'Africa',
+  'en:pakistan': 'Asia', 'en:malaysia': 'Asia', 'en:indonesia': 'Asia', 'en:japan': 'Asia', 'en:south-korea': 'Asia', 'en:china': 'Asia', 'en:hong-kong': 'Asia', 'en:taiwan': 'Asia', 'en:thailand': 'Asia', 'en:singapore': 'Asia', 'en:brunei': 'Asia', 'en:maldives': 'Asia', 'en:sri-lanka': 'Asia', 'en:india': 'Asia', 'en:philippines': 'Asia',
+  'en:united-kingdom': 'Europe', 'en:france': 'Europe', 'en:germany': 'Europe', 'en:italy': 'Europe', 'en:spain': 'Europe', 'en:bosnia-and-herzegovina': 'Europe',
+  'en:australia': 'Americas and Oceania', 'en:new-zealand': 'Americas and Oceania', 'en:united-states': 'Americas and Oceania', 'en:canada': 'Americas and Oceania',
+};
+
 const tone = (v: WordResult['verdict']) =>
   v === 'not-halal' ? { bg: colors.haramBg, fg: colors.haramText } : v === 'doubtful' ? { bg: colors.doubtBg, fg: colors.doubtText } : { bg: colors.soft, fg: colors.ink };
 
@@ -32,6 +41,7 @@ export function TravelScreen({ nav }: { nav: Nav }) {
   const [dest, setDest] = useState<string | null>(null);
   const [days, setDays] = useState<number | null>(7);
   const [word, setWord] = useState('');
+  const [q, setQ] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const res = useMemo(() => lookupWord(word), [word]);
 
@@ -62,11 +72,21 @@ export function TravelScreen({ nav }: { nav: Nav }) {
           <>
             <T>{t('Going away? Switch market for the trip, learn the label words to look out for, and get questions to show in shops and restaurants. It all works without internet.')}</T>
             <T v="label">{t('Where are you going?')}</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {MARKETS.filter((m) => m.tag !== st.market).map((m) => (
-                <Chip key={m.tag} label={t(m.name)} on={dest === m.tag} onPress={() => setDest(m.tag)} />
-              ))}
-            </View>
+            <Field value={q} onChangeText={setQ} placeholder={t('Search countries')} autoCorrect={false} accessibilityLabel={t('Search countries')} />
+            {REGIONS.map((r) => {
+              const list = MARKETS.filter((m) => m.tag !== st.market && REGION_OF[m.tag] === r && (!q.trim() || t(m.name).toLowerCase().includes(q.trim().toLowerCase()) || m.name.toLowerCase().includes(q.trim().toLowerCase())));
+              if (!list.length) return null;
+              return (
+                <View key={r} style={{ gap: 8 }}>
+                  <T v="small" style={{ color: colors.muted }}>{t(r)}</T>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {list.map((m) => (
+                      <Chip key={m.tag} label={t(m.name)} on={dest === m.tag} onPress={() => setDest(m.tag)} />
+                    ))}
+                  </View>
+                </View>
+              );
+            })}
             <T v="label">{t('For how long?')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {DURATIONS.map((d) => (

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Pal, Slice } from '../components/Pal';
-import { Bubble, Btn, Card, Field, T, Wordmark } from '../components/ui';
+import { Bubble, Btn, Card, Field, RoundBtn, T, Wordmark } from '../components/ui';
+import { Fade } from '../components/Fade';
 import { DONATION_PERCENT } from '../config';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -18,6 +19,11 @@ const QUICK_MARKETS = ['en:australia', 'en:bahrain', 'en:saudi-arabia', 'en:unit
 export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explore') => void }) {
   const st = useStore();
   const [step, setStep] = useState(0);
+  const [box, setBox] = useState(0);
+  const [content, setContent] = useState(0);
+  const [atEnd, setAtEnd] = useState(false);
+  const { height } = useWindowDimensions();
+  const small = height < 720;
   const [avoid, setAvoid] = useState(st.avoidIngredients.join(', '));
   const finish = (first: 'scan' | 'explore') => {
     const terms = avoid.split(/[\n,،]/).map((x) => x.trim()).filter(Boolean);
@@ -29,14 +35,27 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
 
   return (
     <View style={s.wrap}>
-      <View style={s.dots} accessibilityLabel={t('Step {a} of {b}', { a: step + 1, b: STEPS })}>
-        {Array.from({ length: STEPS }).map((_, i) => (
-          <View key={i} style={[s.dot, i === step && { backgroundColor: colors.ink, width: 22 }]} />
-        ))}
+      <View style={s.top}>
+        {step > 0 ? <RoundBtn icon="back" label={t('Back')} onPress={() => setStep(step - 1)} /> : <View style={{ width: 44 }} />}
+        <View style={s.dots} accessibilityLabel={t('Step {a} of {b}', { a: step + 1, b: STEPS })}>
+          {Array.from({ length: STEPS }).map((_, i) => (
+            <View key={i} style={[s.dot, i === step && { backgroundColor: colors.ink, width: 22 }]} />
+          ))}
+        </View>
+        <View style={{ width: 44 }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          key={step}
+          contentContainerStyle={s.body}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+          onContentSizeChange={(_w, h) => setContent(h)}
+          onScroll={(e) => setAtEnd(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 8)}
+          scrollEventThrottle={64}
+        >
           {step === 0 && (
             <>
               <View style={s.langs} accessibilityRole="radiogroup" accessibilityLabel={t('Language')}>
@@ -50,8 +69,8 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
                 })}
               </View>
               <View style={{ alignItems: 'center', gap: 14 }}>
-                <Wordmark size={40} />
-                <Pal size={150} mood="excited" char="melon" worn="scarf" label={t('bateekh the watermelon')} />
+                <Wordmark size={small ? 32 : 40} />
+                <Pal size={small ? 110 : 150} mood="excited" char="melon" worn="scarf" label={t('bateekh the watermelon')} />
                 <Bubble text={t("Salaam! I'm bateekh, your scanning pal.")} />
               </View>
               <T v="hero" style={{ textAlign: 'center' }}>{t('Scan it.')}{'\n'}{t('Know it.')}</T>
@@ -111,6 +130,8 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
             </>
           )}
         </ScrollView>
+        {/* More below: a fade above the buttons instead of text disappearing behind them. */}
+        {content > box + 4 && !atEnd && <Fade side="bottom" size={40} />}
       </KeyboardAvoidingView>
 
       <View style={{ gap: 8 }}>
@@ -129,19 +150,15 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
             <Btn label={t('Explore first')} kind="secondary" icon="search" onPress={() => finish('explore')} />
           </>
         )}
-        {step > 0 && (
-          <Pressable accessibilityRole="button" onPress={() => setStep(step - 1)} style={s.skip}>
-            <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Back')}</T>
-          </Pressable>
-        )}
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, padding: 20, gap: 16, justifyContent: 'space-between' },
-  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 8 },
+  wrap: { flex: 1, padding: 20, paddingTop: 8, gap: 12, justifyContent: 'space-between' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D8CFC2' },
   body: { flexGrow: 1, justifyContent: 'center', gap: 16, paddingVertical: 8 },
   langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

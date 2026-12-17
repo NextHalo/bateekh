@@ -1,7 +1,7 @@
 // Changes to watched products, newest first. Each item says what changed and when it was seen.
 import React, { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { Btn, Card, Header, Pill, T } from '../components/ui';
+import { Btn, Card, Header, Pill, T, Empty } from '../components/ui';
 import { t } from '../i18n';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
@@ -65,6 +65,14 @@ export function InboxScreen({ nav }: { nav: Nav }) {
       <Header title={t('Watched products')} onBack={nav.back} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} />}>
         {!st.db && <T>{t('Watching needs the on-phone database, which couldn’t open. Restart the app to try again.')}</T>}
+        {list.length === 0 && items.length === 0 ? (
+          <Empty
+            title={t('Nothing watched yet')}
+            text={t('Open a product you’ve scanned and tap “Watch for changes”. bateekh checks it about twice a day while the app is open, and tells you if the recipe or the halal verdict changes.')}
+            action={{ label: t('Scan a product'), icon: 'scan', onPress: () => nav.go({ name: 'scan' }) }}
+          />
+        ) : (
+          <>
         <T>{t('bateekh checks watched products about twice a day when the app is open and online lookups are on.')}</T>
         <Btn small kind="secondary" icon="refresh" label={t('Check now')} busy={busy} onPress={refresh} />
         {note && <T v="small">{note}</T>}
@@ -84,7 +92,6 @@ export function InboxScreen({ nav }: { nav: Nav }) {
         {items.some((e) => !e.reviewed) && <Btn small kind="secondary" label={t('Mark all as read')} onPress={readAll} />}
 
         <T v="label">{t('Watching')}</T>
-        {list.length === 0 && <T v="small">{t('Tap "Watch for changes" on a result to add a product here.')}</T>}
         {list.map((w) => (
           <Card key={w.product_key}>
             <T v="bodyBold">{w.name ?? w.barcode}</T>
@@ -95,6 +102,8 @@ export function InboxScreen({ nav }: { nav: Nav }) {
             <Btn small kind="secondary" label={t('Stop watching')} onPress={async () => { if (st.db) { await unwatch(st.db, w.product_key); load(); } }} />
           </Card>
         ))}
+          </>
+        )}
       </ScrollView>
     </>
   );

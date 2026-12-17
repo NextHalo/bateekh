@@ -64,6 +64,12 @@ export function HomeScreen({ nav }: { nav: Nav }) {
               <T v="bodyBold">{st.streakNow}</T>
             </View>
           )}
+          <Pressable accessibilityRole="button" accessibilityLabel={st.plusDemo ? t('bateekh+ is active') : t('Get bateekh+')} onPress={() => nav.go({ name: 'paywall' })} style={s.plusChip}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Icon name="star" size={16} />
+              <T v="bodyBold" style={{ fontSize: 14 }}>{st.plusDemo ? 'bateekh+' : t('Get bateekh+')}</T>
+            </View>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={st.unread ? t('Watched products, {n} new changes', { n: st.unread }) : t('Watched products')} onPress={() => nav.go({ name: 'inbox' })} style={s.round}>
             <Icon name="inbox" size={20} />
             {st.unread > 0 && <View style={s.badge}><T v="small" style={{ color: colors.cream, fontSize: 11, lineHeight: 13 }}>{st.unread > 9 ? '9+' : st.unread}</T></View>}
@@ -235,6 +241,7 @@ function Section({ title, action, onAction, children }: { title: string; action?
 }
 
 const s = StyleSheet.create({
+  plusChip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 2.5, borderColor: colors.line, backgroundColor: '#FFE08A', justifyContent: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },

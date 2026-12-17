@@ -52,3 +52,16 @@ export interface Nav {
   /** Replace the current screen (e.g. after sign-in, go where the user was heading). */
   replace: (r: Route) => void;
 }
+
+/** Tapping the tab you're already on: screens in that tab scroll back to the top. */
+type Listener = (tab: Tab) => void;
+const listeners = new Set<Listener>();
+export function onTabReselect(fn: Listener) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+export function emitTabReselect(tab: Tab) {
+  for (const fn of listeners) fn(tab);
+}

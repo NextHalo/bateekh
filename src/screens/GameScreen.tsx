@@ -2,7 +2,7 @@
 // The monthly leaderboard lives on bateekh's server (no sign-in, a guest player ID on this phone).
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { FOOD_XML, WARN_XML } from '../catch/art';
 import * as B from '../catch/board';
@@ -224,7 +224,11 @@ export function GameScreen({ nav }: { nav: Nav }) {
   return (
     <View style={{ flex: 1 }}>
       <Header title={t('Catch the Halal')} onBack={nav.back} />
-      <ScrollView scrollEnabled={phase !== 'play'} contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        scrollEnabled={phase !== 'play'}
+        keyboardDismissMode="on-drag"
+        refreshControl={phase === 'play' ? undefined : <RefreshControl refreshing={boardState === 'loading'} tintColor={colors.ink} onRefresh={() => { setBoardState('loading'); refresh(local); }} />}
+        contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={s.hud}>
           <T v="bodyBold">{t('Score')} <T v="h2">{game?.score ?? 0}</T></T>
           <T v="bodyBold" style={{ color: colors.halalText }}>{game && game.combo >= 5 ? t('x2 streak {n}', { n: game.combo }) : game && game.combo > 1 ? t('streak {n}', { n: game.combo }) : ''}</T>
@@ -291,7 +295,8 @@ export function GameScreen({ nav }: { nav: Nav }) {
               <T v="small" style={{ textAlign: 'center', maxWidth: 300 }}>{t('Drag to move. A streak of 5 doubles your points. Every 15–20 seconds The Fake Peacekeeper drops in, angrier each time. If he lands on you, the game ends.')}</T>
               {st.network ? (
                 <View style={{ width: '100%', maxWidth: 300, gap: 4 }}>
-                  <Field value={nick} onChangeText={setNick} placeholder={t('Player name for the leaderboard (optional)')} maxLength={16} autoCorrect={false} accessibilityLabel={t('Player name')} />
+                  <Field value={nick} onChangeText={setNick} placeholder={t('Player name (optional)')} maxLength={16} autoCorrect={false} accessibilityLabel={t('Player name')} />
+                  <T v="small" style={{ textAlign: 'center' }}>{t('Add a name to join the leaderboard.')}</T>
                   {nickMsg && <T v="small" style={{ color: colors.haramText, textAlign: 'center' }}>{nickMsg}</T>}
                 </View>
               ) : (

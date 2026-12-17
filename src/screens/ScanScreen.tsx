@@ -275,7 +275,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
         <View style={s.modes} accessibilityRole="tablist">
           {(['barcode', 'brand', 'ingredient'] as Mode[]).map((m) => (
             <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={[s.mode, mode === m && { backgroundColor: colors.cream }]}>
-              <T v="bodyBold" style={{ color: mode === m ? colors.ink : colors.cream }}>{m === 'barcode' ? t('Barcode number') : m === 'brand' ? t('Brand') : t('Ingredient')}</T>
+              <T v="bodyBold" numberOfLines={1} style={{ color: mode === m ? colors.ink : colors.cream }}>{m === 'barcode' ? t('Barcode') : m === 'brand' ? t('Brand') : t('Ingredient')}</T>
             </Pressable>
           ))}
         </View>

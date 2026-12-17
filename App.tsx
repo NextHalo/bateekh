@@ -3,16 +3,17 @@ import { BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_70
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/auth';
 import { refreshBoycott } from './src/boycott';
 import { refreshCommunity } from './src/community';
 import { Icon, type IconName } from './src/components/Icon';
 import { Toast } from './src/components/ui';
-import { TAB_ROOT, type Nav, type Route, type Tab } from './src/nav';
+import { emitTabReselect, TAB_ROOT, type Nav, type Route, type Tab } from './src/nav';
+import { setHapticsEnabled, tapHaptic } from './src/haptics';
 import { DEMO } from './src/demo';
 import { configurePurchases } from './src/purchases';
 import { FamilyScreen } from './src/screens/FamilyScreen';
@@ -107,6 +108,9 @@ const UNMOUNT_WHEN_COVERED = new Set(['scan']);
 
 function Main() {
   const st = useStore();
+  useEffect(() => {
+    setHapticsEnabled(st.haptics);
+  }, [st.haptics]);
   // One stack per tab. Every screen in a visited tab's stack stays mounted (hidden when not on
   // top), so scroll position and typed text survive switching tabs and going back.
   const [tab, setTab] = useState<Tab>('home');
@@ -116,6 +120,7 @@ function Main() {
   const route = stack[stack.length - 1];
 
   const switchTab = (t2: Tab, root?: Route) => {
+    if (t2 === tabRef.current && !root) emitTabReselect(t2); // tapping the tab you're on scrolls to the top
     setVisited((v) => (v.has(t2) ? v : new Set([...v, t2])));
     setTab(t2);
     // Tapping a tab you're on returns to its root; a root with parameters (e.g. Pantry › History) replaces it.
@@ -123,21 +128,86 @@ function Main() {
   };
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  // Slide-in / slide-out and swipe-back. `slide` is the top screen's offset in pixels (0 = in place).
+  const { width } = useWindowDimensions();
+  const widthRef = useRef(width);
+  widthRef.current = width;
+  const slide = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);
+  const [revealPrev, setRevealPrev] = useState(false);
+  const sign = () => (isRTL() ? -1 : 1);
+  const popNow = () =>
+    setStacks((s) => {
+      const cur = s[tabRef.current];
+      if (cur.length > 1) return { ...s, [tabRef.current]: cur.slice(0, -1) };
+      if (tabRef.current !== 'home') setTab('home');
+      return s;
+    });
+  const finishPop = () => {
+    popNow();
+    // Reset after the popped screen is gone, so the new top screen isn't drawn shifted.
+    requestAnimationFrame(() => {
+      slide.setValue(0);
+      setRevealPrev(false);
+      busy.current = false;
+    });
+  };
+  const animatePop = (from = 0) => {
+    busy.current = true;
+    setRevealPrev(true);
+    slide.setValue(from);
+    Animated.timing(slide, { toValue: sign() * widthRef.current, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(finishPop);
+  };
   const nav: Nav = {
     go: (r) => {
       const root = TAB_ROOT[r.name];
       if (root) return switchTab(root, r.name === 'history' ? { name: 'pantry', segment: 'history' } : r.name === 'settings' ? ROOT.profile : r);
+      // The slide-in starts once the new screen has mounted (see the effect below), so the
+      // animation is attached to it, not to the screen underneath.
+      pendingIn.current = true;
       setStacks((s) => ({ ...s, [tabRef.current]: [...s[tabRef.current], r].slice(-14) }));
     },
-    back: () =>
-      setStacks((s) => {
-        const cur = s[tabRef.current];
-        if (cur.length > 1) return { ...s, [tabRef.current]: cur.slice(0, -1) };
-        if (tabRef.current !== 'home') setTab('home');
-        return s;
-      }),
+    back: () => {
+      const cur = stacksRef.current[tabRef.current];
+      if (cur.length > 1 && !busy.current) animatePop();
+      else if (!busy.current) popNow();
+    },
     replace: (r) => setStacks((s) => ({ ...s, [tabRef.current]: [...s[tabRef.current].slice(0, -1), r] })),
   };
+  const stacksRef = useRef(stacks);
+  stacksRef.current = stacks;
+  const pendingIn = useRef(false);
+  const topKey = `${tab}:${stack.length}:${route.name}`;
+  useLayoutEffect(() => {
+    if (!pendingIn.current) return;
+    pendingIn.current = false;
+    slide.setValue(sign() * widthRef.current);
+    Animated.timing(slide, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+      if (!finished) slide.setValue(0); // never leave a screen half off the edge
+    });
+  }, [topKey]);
+
+  // Swipe from the leading edge to go back, like iOS. Follows the finger; past a third of the
+  // screen (or a quick flick) it goes back, otherwise it springs back into place.
+  const edge = useRef(
+    PanResponder.create({
+      // The strip only exists for this gesture, so it takes the touch straight away.
+      onStartShouldSetPanResponder: () => !busy.current,
+      onMoveShouldSetPanResponder: (_e, g) => !busy.current && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5 && g.dx * sign() > 0,
+      onPanResponderGrant: () => setRevealPrev(true),
+      onPanResponderMove: (_e, g) => slide.setValue(sign() * Math.max(0, g.dx * sign())),
+      onPanResponderRelease: (_e, g) => {
+        const d = g.dx * sign();
+        if (d > widthRef.current * 0.33 || g.vx * sign() > 0.6) {
+          tapHaptic();
+          animatePop(sign() * d);
+        } else {
+          Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(() => setRevealPrev(false));
+        }
+      },
+      onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(() => setRevealPrev(false)),
+    }),
+  ).current;
 
   // Password reset emails open bateekh://reset?code=… — swap the one-time code for a session, then ask for a new password.
   useEffect(() => {
@@ -196,11 +266,20 @@ function Main() {
         {(Object.keys(stacks) as Tab[]).filter((k) => visited.has(k)).map((k) =>
           stacks[k].map((r, i) => {
             const top = k === tab && i === stacks[k].length - 1;
+            const under = k === tab && i === stacks[k].length - 2 && revealPrev; // shown while swiping back
             if (!top && UNMOUNT_WHEN_COVERED.has(r.name)) return null;
+            const pushed = top && i > 0;
             return (
-              <View key={`${k}:${i}:${r.name}`} style={[s.fill, !top && s.hidden]} importantForAccessibility={top ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!top} pointerEvents={top ? 'auto' : 'none'}>
+              <Animated.View
+                key={`${k}:${i}:${r.name}`}
+                style={[StyleSheet.absoluteFill, s.fill, !top && !under && s.hidden, pushed && { transform: [{ translateX: slide }] }, pushed && s.edgeShadow]}
+                importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
+                accessibilityElementsHidden={!top}
+                pointerEvents={top ? 'auto' : 'none'}
+              >
                 {screenFor(r, nav)}
-              </View>
+                {pushed && !UNMOUNT_WHEN_COVERED.has(r.name) && <View {...edge.panHandlers} style={[s.edge, isRTL() ? { right: 0 } : { left: 0 }]} />}
+              </Animated.View>
             );
           }),
         )}
@@ -266,6 +345,9 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingBottom: 8, minHeight: 56 },
   tabText: { fontSize: 12, fontFamily: font.bodyBold },
   hidden: { display: 'none' },
+  // A thin strip at the leading edge that catches the swipe-back gesture.
+  edge: { position: 'absolute', top: 72, bottom: 0, width: 20 }, // below the header, so the back button stays tappable
+  edgeShadow: { boxShadow: '-6px 0px 16px 0px rgba(0,0,0,0.12)' },
   dot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.red, borderWidth: 1.5, borderColor: colors.line },
   underline: { position: 'absolute', bottom: 2, width: 18, height: 3, borderRadius: 2, backgroundColor: colors.ink },
   scanBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.green, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: -24, boxShadow: `3px 3px 0px 0px ${colors.ink}` },

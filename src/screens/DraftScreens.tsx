@@ -2,8 +2,8 @@
 // The person can review them and share them through the share sheet if they choose.
 import * as ImagePicker from 'expo-image-picker';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, Share, Switch, View } from 'react-native';
-import { Btn, Card, Field, Header, Pill, Row, Screen, T } from '../components/ui';
+import { Image, Pressable, Share, View } from 'react-native';
+import { Btn, Card, Field, Header, Pill, Row, Screen, T, Switch, Empty } from '../components/ui';
 import { getDb } from '../db';
 import { deleteDraft, draftsExport, getDraft, listDrafts, markExported, saveDraft, type CommunityDraft, type DraftKind } from '../db/local';
 import { niceError } from '../errors';
@@ -58,7 +58,7 @@ export function DraftsScreen({ nav }: { nav: Nav }) {
       <Screen style={{ paddingTop: 4 }}>
         <T>{t('Suggestions stay on this phone as drafts. Nobody sees them unless you share them yourself, and sharing doesn’t mean anyone has checked them.')}</T>
         <Btn label={t('New suggestion')} icon="plus" onPress={() => nav.go({ name: 'draft' })} />
-        {rows?.length === 0 && <T v="small">{t('No suggestions yet. Open a product and tap “Suggest a change”.')}</T>}
+        {rows?.length === 0 && <Empty title={t('No suggestions yet. Open a product and tap “Suggest a change”.')} />}
         {rows && rows.length > 0 && (
           <Card style={{ padding: 0, gap: 0 }}>
             {rows.map((r) => (

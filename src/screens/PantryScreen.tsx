@@ -1,14 +1,14 @@
 // My Pantry: what you have (Products), what you need (Lists) and what you've checked (History).
 import * as DocumentPicker from 'expo-document-picker';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import {
   addListItem, addToPantry, archiveList, createList, getList, getPantryItem, latestPrices, latestScanFor, listItems, listPantry, lists as allLists, moveListItem,
   removeFromPantry, removeListItem, renameList, repeatList, restoreListItem, setChecked, undoRemoveFromPantry, updateListItem, updatePantry,
   type ListItem, type PantryItem,
 } from '../db/repo';
 import { Icon } from '../components/Icon';
-import { Btn, Card, Field, Header, Pill, RoundBtn, Row, Screen, T, Toast } from '../components/ui';
+import { Btn, Card, Field, Header, Pill, RoundBtn, Row, Screen, T, Toast, Switch } from '../components/ui';
 import { niceError } from '../errors';
 import { t } from '../i18n';
 import { exportListFile, listShareText, parseListFile, planImport, type DuplicateChoice, type Parsed } from '../listfile';
@@ -45,7 +45,7 @@ export function PantryScreen({ nav, segment }: { nav: Nav; segment?: PantrySegme
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T v="h1" accessibilityRole="header">{t('My Pantry')}</T>
-          <RoundBtn icon="chat" label={t('Ask bateekh')} onPress={() => nav.go({ name: 'ask' })} />
+          <Btn label={t('Ask')} icon="chat" kind="secondary" small onPress={() => nav.go({ name: 'ask' })} />
         </View>
         <View style={s.segments} accessibilityRole="tablist">
           {SEGMENTS.map((x) => (
@@ -87,7 +87,7 @@ function usePantry() {
 
 function ProductsSegment({ nav }: { nav: Nav }) {
   const st = useStore();
-  const { items, records } = usePantry();
+  const { items, records, load } = usePantry();
   const [filter, setFilter] = useState<PFilter>('all');
   const [cat, setCat] = useState<string | null>(null);
   const [select, setSelect] = useState<Set<string> | null>(null);
@@ -124,7 +124,7 @@ function ProductsSegment({ nav }: { nav: Nav }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen style={{ paddingTop: 12 }}>
+      <Screen style={{ paddingTop: 12 }} onRefresh={load}>
         {items.length === 0 ? (
           <Card>
             <T v="h3">{t('Nothing saved yet')}</T>

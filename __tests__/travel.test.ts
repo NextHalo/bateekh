@@ -70,3 +70,8 @@ test('rule texts, language names and market names are translated', () => {
   const keys = [...Object.values(RULE_TEXT).map((r) => r.why), ...Object.values(RULE_ASK).flat(), ...Object.values(LANG_NAME), ...MARKETS.map((m) => m.name)];
   for (const lang of ['ar', 'ur', 'ms', 'id', 'tr'] as const) for (const k of keys) expect({ lang, k, ok: hasIn(lang, k) }).toEqual({ lang, k, ok: true });
 });
+
+test('every travel country has a region', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/screens/TravelScreen.tsx'), 'utf8');
+  for (const m of MARKETS) expect({ tag: m.tag, ok: src.includes(`'${m.tag}':`) }).toEqual({ tag: m.tag, ok: true });
+});

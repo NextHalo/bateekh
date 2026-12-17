@@ -1,12 +1,12 @@
 // Profile: everything about you and this phone. Preferences, household, your data, sources and
 // your pal. Nothing here needs an account.
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Share, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { deleteMyAccount } from '../api/backend';
 import { useAuth } from '../auth';
 import { listsInfo } from '../boycott';
 import { Pal } from '../components/Pal';
-import { Btn, Card, Field, Header, Pill, Row, s as ui, Screen, T } from '../components/ui';
+import { Btn, Card, chunky, Field, Header, Pill, PlusMark, Row, s as ui, Screen, T, Switch } from '../components/ui';
 import { CHARITY_NAME, DONATION_PERCENT } from '../config';
 import { deleteHouseholdProfile, exportData, householdProfiles, saveHouseholdProfile, type HouseholdProfile } from '../db/repo';
 import { niceError } from '../errors';
@@ -55,6 +55,15 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
     <Screen>
       <T v="h1" accessibilityRole="header">{t('Profile')}</T>
 
+      <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall' })} style={({ pressed }) => [ui.plusCard, chunky(), pressed && { transform: [{ translateY: 2 }] }]}>
+        <Pal size={58} mood="excited" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <PlusMark size={20} />
+          <T v="small">{st.plusDemo ? t('bateekh+ is active (demo). Tap to manage.') : t('Unlock Qamar, the Eid outfit and more, and support bateekh.')}</T>
+        </View>
+        {!st.plusDemo && <View style={ui.plusCta}><T v="bodyBold" style={{ color: colors.cream }}>{t('Get it')}</T></View>}
+      </Pressable>
+
       <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pal size={64} mood="happy" char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
@@ -94,10 +103,12 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
             <Chip key={d} label={t(d)} on={st.dietary.includes(d)} onPress={() => st.setDietary(st.dietary.includes(d) ? st.dietary.filter((x) => x !== d) : [...st.dietary, d])} />
           ))}
         </View>
+      </Card>
+      <Card style={{ padding: 0, gap: 0 }}>
         <Row
           icon="shield"
           title={t('Prefer products with a halal label when suggesting swaps')}
-          right={<Switch value={st.preferCertified} onValueChange={st.setPreferCertified} accessibilityLabel={t('Prefer products with a halal label when suggesting swaps')} />}
+          toggle={{ value: st.preferCertified, onChange: st.setPreferCertified }}
         />
       </Card>
       <Card tint={colors.doubtBg}>
@@ -107,13 +118,13 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
 
       <T v="label">{t('Accessibility')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
-        <Row icon="bolt" title={t('Vibrate when a scan is read')} right={<Switch value={st.haptics} onValueChange={st.setHaptics} accessibilityLabel={t('Vibrate when a scan is read')} />} />
+        <Row icon="bolt" title={t('Vibrate when a scan is read')} toggle={{ value: st.haptics, onChange: st.setHaptics }} />
       </Card>
       <T v="small">{t('Text size, bold text and reduced motion follow your phone’s settings.')}</T>
 
       <T v="label">{t('Privacy and data')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
-        <Row icon="offline" title={t('Use the internet for lookups')} right={<Switch value={st.network} onValueChange={st.setNetwork} accessibilityLabel={t('Use the internet for lookups')} />} />
+        <Row icon="offline" title={t('Use the internet for lookups')} toggle={{ value: st.network, onChange: st.setNetwork }} />
         <Divider />
         <Row icon="box" title={t('Your data')} detail={t('Export or delete')} onPress={() => nav.go({ name: 'data' })} />
         <Divider />
@@ -123,7 +134,11 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
 
       <T v="label">{t('Impact')}</T>
       <Card>
-        <T v="bodyBold">{t('Estimated value put back: {x}', { x: formatMoney(st.keptTotal, st.currency) })}</T>
+        {st.keptTotal > 0 ? (
+          <T v="bodyBold">{t('Estimated value put back: {x}', { x: formatMoney(st.keptTotal, st.currency) })}</T>
+        ) : (
+          <T v="bodyBold">{t('When you put a boycotted product back, tap “I put it back” to see the total here.')}</T>
+        )}
         <T v="small">{t('From the prices you confirmed when putting products back. An estimate, not money saved.')}</T>
         <T v="small">{t('Price differences from swaps aren’t tracked yet.')}</T>
       </Card>
@@ -158,7 +173,6 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
           </Card>
         </>
       )}
-      <Row icon="star" title={t('Plans')} onPress={() => nav.go({ name: 'paywall' })} />
       <T v="small" style={{ textAlign: 'center' }}>bateekh 2.0 (local)</T>
     </Screen>
   );
@@ -373,7 +387,7 @@ export function HouseholdScreen({ nav }: { nav: Nav }) {
           <Row
             icon="users"
             title={t('Check results for everyone')}
-            right={<Switch value={st.householdCheck} onValueChange={(on) => st.setHousehold(on)} accessibilityLabel={t('Check results for everyone')} />}
+            toggle={{ value: st.householdCheck, onChange: (on) => st.setHousehold(on) }}
           />
           <T v="small">{t('When on, results flag ingredients on anyone’s avoid list, not just yours.')}</T>
         </Card>

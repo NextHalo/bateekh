@@ -113,11 +113,11 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
           accessibilityLabel={t('Search')}
           autoCorrect={false}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {FILTERS.map((f) => (
             <Chip key={f.id} label={t(f.label)} on={filter === f.id} onPress={() => setFilter(f.id)} />
           ))}
-        </ScrollView>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {!st.network ? (
             <Pill label={'⦸ ' + t('Offline: searching this phone only')} />

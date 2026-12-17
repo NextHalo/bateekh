@@ -9,7 +9,7 @@ import type { BoycottMatch } from '../boycott';
 import { REASON_LABELS } from '../boycott';
 import { Icon } from '../components/Icon';
 import { Pal, Slice } from '../components/Pal';
-import { Btn, Card, Header, Pill, RoundBtn, Screen, T } from '../components/ui';
+import { Btn, Card, Header, Pill, RoundBtn, Row, s as ui, Screen, T } from '../components/ui';
 import { FLAGS } from '../flags';
 import { CONCERN_TEXT, dictionaryInfo } from '../ingredients/dictionary';
 import { formatMoney } from '../money';
@@ -97,20 +97,26 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
         <BoycottCard m={b} />
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
-        {r.kind !== 'brand' && <Btn small kind="secondary" icon="chat" label={t('Ask bateekh about this')} onPress={() => nav.go({ name: 'ask', id: r.id })} />}
-        {(r.owner || r.brand) && (
-          <Btn small kind="secondary" icon="search" label={t('Who owns this?')} onPress={() => nav.go({ name: 'owner', query: (r.owner || r.brand || '').split(',')[0].trim() })} />
-        )}
         {r.community.length > 0 && <CommunityCard r={r} />}
         {boycottOf(r) && <PutBackCard r={r} />}
         {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
+        <T v="label">{t('More about this product')}</T>
+        <Card style={{ padding: 0, gap: 0 }}>
+          {r.kind !== 'brand' && <Row icon="chat" title={t('Ask bateekh about this')} onPress={() => nav.go({ name: 'ask', id: r.id })} />}
+          {(r.owner || r.brand) && (
+            <>
+              <View style={ui.divider} />
+              <Row icon="search" title={t('Who owns this?')} onPress={() => nav.go({ name: 'owner', query: (r.owner || r.brand || '').split(',')[0].trim() })} />
+            </>
+          )}
+          <View style={ui.divider} />
+          {FLAGS.legacyCloud ? (
+            <Row icon="flag" title={t('Report')} onPress={() => nav.go({ name: 'report', id: r.id })} />
+          ) : (
+            <Row icon="edit" title={t('Suggest a change')} onPress={() => nav.go({ name: 'draft', scanId: r.id })} />
+          )}
+        </Card>
         <SourcesCard r={r} usedHalalLens={!!r.checks?.length} />
-
-        {FLAGS.legacyCloud ? (
-          <Btn label={t('Report')} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} />
-        ) : (
-          <Btn label={t('Suggest a change')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'draft', scanId: r.id })} />
-        )}
       </Screen>
       {/* Sticky actions. The screen above has extra bottom padding so nothing is hidden behind them. */}
       <View style={s.sticky}>

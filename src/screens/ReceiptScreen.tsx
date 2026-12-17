@@ -2,8 +2,8 @@
 // Everything stays on this phone. Card, payment and loyalty lines are dropped when reading.
 import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { Btn, Card, Field, Header, Pill, Row, Screen, T } from '../components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Btn, Card, Field, Header, Pill, Row, Screen, T, Switch, Empty } from '../components/ui';
 import { getDb } from '../db';
 import { confirmReceipt, deleteReceipt, findDuplicateReceipt, getReceipt, listReceipts, saveReceiptDraft, type SavedReceipt } from '../db/local';
 import { searchProducts } from '../db/repo';
@@ -35,7 +35,7 @@ export function ReceiptsScreen({ nav }: { nav: Nav }) {
       <Screen style={{ paddingTop: 4 }}>
         <T>{t('Paste a receipt to keep real prices for products you buy. Receipts stay on this phone and are never uploaded.')}</T>
         <Btn label={t('Add a receipt')} icon="plus" onPress={() => nav.go({ name: 'receipt' })} />
-        {rows?.length === 0 && <T v="small">{t('No receipts yet.')}</T>}
+        {rows?.length === 0 && <Empty title={t('No receipts yet.')} text={t('Card numbers, payment details and loyalty numbers are left out. Nothing leaves your phone.')} />}
         {rows && rows.length > 0 && (
           <Card style={{ padding: 0, gap: 0 }}>
             {rows.map((r) => (
