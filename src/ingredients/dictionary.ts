@@ -1,7 +1,7 @@
 // Local, versioned ingredient dictionary. Works offline. It never says "halal" or "haram":
 // it only records what a named source says about where an ingredient comes from, so the app
 // can say "source needs checking" and suggest what to ask the manufacturer.
-import offData from '../data/restricted/ingredients.off.json';
+import offData from '../data/licensed/ingredients.off.json';
 import { normKey } from '../text/normalize';
 import type { IngredientNode } from './parse';
 

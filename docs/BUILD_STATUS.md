@@ -19,7 +19,7 @@ Build-time switches (all off by default):
 |---|---|
 | `EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1` | Supabase sign-in, sync, family circle, community reports, global totals |
 | `EXPO_PUBLIC_BATEEKH_LEGACY_HALALLENS=1` | HalalLens ingredient classifications (shown as "HalalLens says…") |
-| `BATEEKH_INCLUDE_RESTRICTED_DATA=1` | Bundles `src/data/restricted/*` (boycott snapshot, OFF taxonomy extract). Rights unconfirmed — see docs/SOURCES.md |
+| `BATEEKH_INCLUDE_RESTRICTED_DATA=1` | Bundles `src/data/restricted/*` (currently empty). The boycott list and OFF extract are in `src/data/licensed/` and always bundled |
 | `EXPO_PUBLIC_DEMO=1` | Demo samples for the web preview |
 
 Rules from the brief that still apply: no pushing to GitHub, no deploys, no accounts, keys, purchases, remote DB changes or uploads. **Pushing to `main` starts an EAS build + TestFlight upload** (`.eas/workflows/testflight.yml`), so commits stay local until the owner says to push.
@@ -40,7 +40,7 @@ Legend: ✅ working · 🟡 partial · ⛔ blocked · ⏸ deferred
 |---|---|---|---|
 | 1 | Ingredient parsing | ✅ | `src/ingredients/parse.ts`: balanced brackets `() [] {}`, nesting, decimals (`1.5%`, `1,5 %`), Arabic `، ؛ ٪` and digits, E-numbers, label order, original text, language, market, retrieval time, completeness. Unbalanced/truncated text is flagged, never dropped. Products now parse the printed text (`api/products.ts`). |
 | 2 | No 30-item truncation | ✅ | `api/halal.ts`: chunked, bounded concurrency, cancellation, timeouts. One answer per requested id; batch answers matched by exact normalised text; skipped ones looked up singly; no first-result guessing; conflicts → UNRESOLVED; failures → ERROR. Legacy flag only. |
-| 3 | Local ingredient dictionary | 🟡 | `src/ingredients/dictionary.ts` + `tools/build_dictionary.py`. 1,572 entries extracted from the Open Food Facts taxonomy (pinned commit), only "animal-derived / origin varies / alcohol" notes, each linking to its exact source line, reviewer status "unreviewed". **Never classifies halal/haram.** Restricted until the taxonomy licence is confirmed. Gaps: synonyms kept in taxonomy comments (e.g. "gelatine", "E428") are not extracted; no multilingual coverage beyond what OFF provides; no import UI yet. |
+| 3 | Local ingredient dictionary | 🟡 | `src/ingredients/dictionary.ts` + `tools/build_dictionary.py`. 1,572 entries extracted from the Open Food Facts taxonomy (pinned commit), only "animal-derived / origin varies / alcohol" notes, each linking to its exact source line, reviewer status "unreviewed". **Never classifies halal/haram.** Bundled (permission obtained 2026-12-17). Gaps: synonyms kept in taxonomy comments (e.g. "gelatine", "E428") are not extracted; no multilingual coverage beyond what OFF provides; no import UI yet. |
 | 4 | Separate evidence | ✅ | `src/assess.ts`, `src/verdict.ts`. Ingredient screening, certification (label claims only, never "verified"), boycott listing and community notes are separate. "No flagged ingredients found" only when every ingredient has a definitive answer, the text is complete, and not everything is "not food". Results, History, Share and rewards updated. Old v1 scans are re-read as incomplete (they may have been truncated). |
 | 5 | Unicode matching | ✅ | `src/text/normalize.ts`: NFKD, accents and Arabic harakat removed, Arabic/Persian/Urdu letter variants unified, Arabic-Indic digits, empty keys rejected. Boycott: exact match only; prefix matches are suggestions the user picks; ambiguous / no-match / unavailable are distinct; owner matches are labelled as owner matches. Community: barcode first; a name match never overrides a different barcode. |
 | 6 | Never lose a scan | ✅ | Scanner: cancel, repeat-read suppression, Retry, Save for later (Home "Waiting to check"), Add by hand, manual barcode, typed brand/ingredient. Not-found vs offline/timeout/throttled/service/disabled are distinct. OFF answers cached with timestamp; stale copies used and labelled when refresh fails; 429 back-off. Network-off setting (`src/net.ts`). No fabricated prices (typical-price fallback removed). |
@@ -82,6 +82,9 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 
 ## Decisions log
 
+- 2026-12-17 — Owner confirmed permission for the Tech for Palestine dataset and Open Food Facts data. Both moved to `src/data/licensed/` and bundled by default; boycott snapshot rebuilt from upstream commit `56f371f` (dated 2024-02-19) with its date shown in the app.
+- 2026-12-17 — Owner: hold pushes until Milestone 2 is complete.
+
 - 2026-12-17 — Tech for Palestine repo has no licence file → snapshot moved to `src/data/restricted/`, excluded from bundles by default. In-app text explains the gap; personal avoid list and JSON list import work without it.
 - 2026-12-17 — Dictionary source = OFF taxonomy (pinned `99cbbb7`), origin properties only, no description text copied. Restricted until licence confirmed.
 - 2026-12-17 — HalalLens stays as an optional legacy classifier, attributed by name. Local mode never shows "no flagged ingredients" because no verified local rules exist yet — by design.
@@ -90,10 +93,10 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 
 ## Open questions for the owner
 
-1. Permission from Tech for Palestine to redistribute their dataset in the app (or a link-only approach).
-2. Confirmation of the Open Food Facts taxonomy licence for the dictionary extract.
+1. ~~Tech for Palestine permission~~ — obtained 2026-12-17. Upstream data is dated 2024-02-19.
+2. ~~Open Food Facts taxonomy permission~~ — obtained 2026-12-17.
 3. Native-speaker review of `src/i18n/v2.ts` (ar, ur, ms, id, tr).
-4. When to push: pushing to `main` ships a TestFlight build that no longer has sign-in, the bundled boycott list or HalalLens by default.
+4. Pushing: owner decided (2026-12-17) to **wait** until Milestone 2 is in. Do not push before that.
 
 ## Next steps (in order)
 

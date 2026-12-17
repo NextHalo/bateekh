@@ -3,13 +3,13 @@
 // "Not in this list" is never shown when the list isn't loaded.
 //
 // Lists:
-//  - Bundled Tech for Palestine snapshot: excluded from release builds until redistribution
-//    rights are confirmed (see src/data/restricted/README.md). In those builds it is an empty stub.
+//  - Bundled Tech for Palestine snapshot, used with permission (see docs/SOURCES.md), with its
+//    source commit and date shown in the app.
 //  - Imported lists: validated JSON the user chooses to import (see importList).
 //  - The user's personal avoid list (always available, local only).
 //  - LEGACY: the bateekh server copy, only with EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import raw from './data/restricted/boycott.tfp.json';
+import raw from './data/licensed/boycott.tfp.json';
 import { fetchBoycottList } from './api/backend';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
@@ -76,17 +76,17 @@ function setList(meta: ListMeta, entries: BoycottEntry[]) {
   else lists.push(loaded);
 }
 
-const bundled = raw as unknown;
-if (Array.isArray(bundled) && bundled.length) {
+const bundled = raw as unknown as { entries?: BoycottEntry[]; date?: string; url?: string };
+if (bundled?.entries?.length) {
   setList(
     {
       id: 'tfp-bundled',
       name: 'Tech for Palestine boycott list (bundled copy)',
-      date: null,
-      url: 'https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset',
+      date: bundled.date ? Date.parse(bundled.date) : null,
+      url: bundled.url ?? 'https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset',
       kind: 'bundled',
     },
-    bundled as BoycottEntry[],
+    bundled.entries,
   );
 }
 

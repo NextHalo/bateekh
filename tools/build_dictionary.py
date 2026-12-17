@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds src/data/restricted/ingredients.off.json from the Open Food Facts taxonomies.
+"""Builds src/data/licensed/ingredients.off.json from the Open Food Facts taxonomies.
 
 Only entries that Open Food Facts itself marks as animal-derived (vegetarian: no),
 of varying origin (vegetarian: maybe), or that sit under "alcohol" in its hierarchy
@@ -143,11 +143,11 @@ def main():
         'name': 'Open Food Facts taxonomy extract (origin notes only)',
         'commit': COMMIT,
         'evidenceDate': None,  # filled by the caller with the commit date when known
-        'licence': 'UNCONFIRMED: repository is AGPL-3.0; Open Food Facts states its database is ODbL. Confirm before release.',
+        'licence': 'Open Food Facts data, used with permission obtained by bateekh (recorded 2026-12-17). Attribution: Open Food Facts contributors, ODbL.',
         'reviewer': 'unreviewed',
         'entries': out,
     }
-    target = 'src/data/restricted/ingredients.off.json'
+    target = 'src/data/licensed/ingredients.off.json'
     with open(target, 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
     counts = {}

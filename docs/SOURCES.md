@@ -1,9 +1,10 @@
 # Data sources, libraries and licences
 
 Every outside source bateekh reads or ships, what it is used for, and what is still unresolved.
-Independent datasets are kept separate, each with its own provenance. Anything with unclear
-redistribution rights lives in `src/data/restricted/` and is left out of app bundles unless the
-build sets `BATEEKH_INCLUDE_RESTRICTED_DATA=1` (see `metro.config.js`).
+Independent datasets are kept separate, each with its own provenance. Bundled data the owner has
+permission to use lives in `src/data/licensed/`. Anything with unclear redistribution rights goes in
+`src/data/restricted/`, which is left out of app bundles unless the build sets
+`BATEEKH_INCLUDE_RESTRICTED_DATA=1` (see `metro.config.js`).
 
 ## Read at runtime (keyless public APIs, on explicit lookup only)
 
@@ -18,10 +19,17 @@ build sets `BATEEKH_INCLUDE_RESTRICTED_DATA=1` (see `metro.config.js`).
 
 | File | Source | Version | Licence status | In release builds? |
 |---|---|---|---|---|
-| `src/data/restricted/boycott.tfp.json` | Tech for Palestine boycott dataset — https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset | snapshot made before 2.0; upstream `main` was `56f371fa88c3` on 2026-12-17 | **No licence file in the repository** (checked 2026-12-17). No redistribution grant. | **No** (excluded by default) |
-| `src/data/restricted/ingredients.off.json` | Open Food Facts taxonomies `taxonomies/food/ingredients.txt` and `taxonomies/additives.txt` | commit `99cbbb773602939b09630310be6e1ddce9d14e33` | Repository is AGPL-3.0; OFF states its database is ODbL; no licence statement in `taxonomies/`. **Unconfirmed.** Only names, E-numbers, vegan/vegetarian properties and Wikidata IDs extracted; description text not copied. | **No** (excluded by default) |
+| `src/data/licensed/boycott.tfp.json` | Tech for Palestine boycott dataset — https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset | commit `56f371fa88c37a2b5388dc623ef6374852a9de75`, dated 2024-02-19 (latest upstream on 2026-12-17); 984 entries | No licence file in the repository. **Used with permission obtained by the owner (recorded 2026-12-17).** Keep the written permission on file. | Yes. List name, source link and date shown on every boycott result. |
+| `src/data/licensed/ingredients.off.json` | Open Food Facts taxonomies `taxonomies/food/ingredients.txt` and `taxonomies/additives.txt` | commit `99cbbb773602939b09630310be6e1ddce9d14e33`; 1,572 entries | Open Food Facts data (ODbL). **Used with permission obtained by the owner (recorded 2026-12-17).** Only names, E-numbers, vegan/vegetarian properties and Wikidata IDs extracted; description text not copied. | Yes. Each note links to its exact taxonomy line; source named in Results and Profile. |
 | `src/demo.ts` | Synthetic demo samples written for the preview | — | Own content, clearly labelled "Demo sample" in the app | Only in `EXPO_PUBLIC_DEMO=1` web preview |
 | `__tests__/fixtures/*` | Synthetic test data | — | Own content | No |
+
+### Updating the boycott snapshot
+```bash
+git clone --depth 1 https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset /tmp/tfp
+python3 tools/build_boycott.py /tmp/tfp/output/json/data.json /tmp/entries.json
+# then wrap as { name, url, commit, date, permission, entries } in src/data/licensed/boycott.tfp.json
+```
 
 ### Updating the dictionary extract
 ```bash
@@ -50,7 +58,7 @@ No runtime dependencies were added in Milestone 1.
 
 ## Exclusions and open permissions
 
-1. Tech for Palestine dataset — ask the maintainers for permission (or a licence) before bundling or redistributing.
-2. Open Food Facts taxonomy extract — confirm the licence that applies to `taxonomies/` before bundling.
+1. Tech for Palestine dataset — permission obtained (2026-12-17). Note: the newest upstream commit is from 2024-02-19, so the list may be out of date; the app shows its date.
+2. Open Food Facts taxonomy extract — permission obtained (2026-12-17). Attribution to Open Food Facts contributors (ODbL) is kept in the app.
 3. HalalLens — no published API terms found; kept off by default.
 4. Planned but not yet evaluated: Open Beauty Facts, Open Products Facts, Wikidata (CC0), PaddleOCR (Apache-2.0 code; check model weights separately), llama.rn (MIT), Qwen3-0.6B-GGUF (check model licence, revision and SHA-256 before any download is enabled).

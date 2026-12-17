@@ -54,7 +54,7 @@
       "./jest.setup.js"
     ],
     "moduleNameMapper": {
-      ".*/data/restricted/.*\\.json$": "<rootDir>/src/data/restricted-stub.json"
+      ".*/data/(restricted|licensed)/.*\\.json$": "<rootDir>/src/data/restricted-stub.json"
     }
   }
 }
