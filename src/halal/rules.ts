@@ -18,7 +18,8 @@ export type HalalRule =
   | 'origin' // can come from animals or plants (gelatin, E471, glycerol…)
   | 'insect' // carmine / cochineal / shellac: scholars differ
   | 'enzyme' // rennet, pepsin and similar: often animal
-  | 'flavouring'; // may be carried in alcohol or come from animals
+  | 'flavouring' // may be carried in alcohol or come from animals
+  | 'facility'; // the label says it's made where pork or alcohol is also handled
 
 export type RuleStatus = 'HARAM' | 'MUSHBOOH';
 
@@ -63,9 +64,69 @@ const HALAL_STATED = w('halal', 'حلال', 'helal');
 /** Not alcohol at all, or transformed (vinegar is accepted by most scholars). */
 const NOT_ALCOHOL = w('vinegar', 'wine vinegar', 'vinaigre', 'essig', 'cuka', 'sirke', 'خل', 'sugar alcohol', 'sugar alcohols', 'alcohol free', 'non alcoholic', 'polyol', 'polyols', 'cetyl alcohol', 'cetearyl alcohol', 'stearyl alcohol', 'benzyl alcohol');
 
+// Japanese, Chinese, Korean and Thai are written without spaces between words, so their words
+// are matched as parts of the text. Matching runs on NFKC text with Thai vowel marks kept
+// (stripping them would turn หมัก "fermented" into something that contains หม). Look-alikes that
+// would match by accident are removed first.
+const SUB_HARAM: [HalalRule, string[]][] = [
+  ['pork', ['豚', 'ポーク', 'ラード', 'ベーコン', 'ハム', '猪', '豬', '火腿', '培根', '돼지', '라드', '베이컨', '햄', 'หมู', 'เบคอน', 'แฮม']],
+  ['alcohol', ['アルコール', '酒精', '料理酒', '日本酒', '清酒', '洋酒', '果実酒', 'ワイン', 'ビール', 'ラム酒', 'ブランデー', '本みりん', '料酒', '啤酒', '葡萄酒', '黄酒', '米酒', '白酒', '朗姆酒', '白兰地', '白蘭地', '알코올', '알콜', '주정', '맛술', '미림', '청주', '와인', '맥주', '소주', 'แอลกอฮอล์', 'เหล้า', 'ไวน์', 'เบียร์']],
+  ['blood', ['血液', '豚血', '猪血', '鸭血', '선지', 'เลือด']],
+];
+const SUB_DOUBT: [HalalRule, string[]][] = [
+  ['slaughter', ['牛肉', '鶏肉', '鸡肉', '雞肉', '羊肉', '鴨肉', '鸭肉', 'チキン', 'ビーフ', '牛脂', '鶏油', '鸡油', '肉エキス', 'チキンエキス', 'ビーフエキス', '肉汁', '骨汤', '骨湯', '쇠고기', '소고기', '닭고기', '양고기', '우지', '육수', '고기', 'เนื้อวัว', 'เนื้อไก่', 'ไก่', 'ไขมันสัตว์', 'น้ำซุปกระดูก']],
+  ['origin', ['ゼラチン', 'コラーゲン', 'ショートニング', 'グリセリン', '乳化剤', '乳化劑', '明胶', '明膠', '吉利丁', '胶原蛋白', '乳化剂', '起酥油', '甘油', '젤라틴', '콜라겐', '쇼트닝', '글리세린', '유화제', 'เจลาติน', 'คอลลาเจน', 'อิมัลซิไฟเออร์', 'อิมัลซิฟายเออร์', 'กลีเซอรีน']],
+  ['insect', ['コチニール', 'カルミン', 'セラック', '胭脂虫', '紫胶', '코치닐', '카르민', '셸락', 'โคชินีล']],
+  ['enzyme', ['酵素', 'レンネット', '凝乳酶', '酶制剂', '효소', '레닛', 'เอนไซม์']],
+  ['flavouring', ['香料', 'フレーバー', '香精', '향료', 'วัตถุแต่งกลิ่นรส', 'กลิ่นรส']],
+];
+const SUB_LOOKALIKE = ['酒石酸', '肉桂', '肉豆蔻', '牛油果', '果肉', '椰肉', '蟹肉', '鱼肉', '魚肉', '虾肉', '고기압', 'ハムスター'];
+const SUB_NOT_ALCOHOL = ['酢', '醋', '식초', 'น้ำส้มสายชู', '糖醇', 'ノンアルコール', '無酒精', '无酒精', '무알콜', '무알코올'];
+const SUB_HALAL = ['ハラール', 'ハラル', '할랄', '清真', '清眞', 'ฮาลาล'];
+const SUB_PLANT = ['植物', '大豆', '식물성', '대두', '콩', 'จากพืช', 'ถั่วเหลือง', '海藻'];
+const SUB_FISH = ['魚', '鱼', '생선', '어류', '물고기', '멸치', '새우', 'ปลา'];
+const SUB_NOT_MEAT = ['ไข่', '鶏卵', '鸡蛋', '雞蛋', '계란', '달걀'];
+const SUB_FLAVOUR_OF = ['風味', '风味', 'フレーバー', '맛', '향', 'กลิ่น'];
+// "Made in a factory that also handles pork": a shared-line warning, not an ingredient.
+const FACILITY = /(?:same|shared) (?:factory|facility|production line|line|equipment)|may contain|made in a factory|produced in a factory|traces? of|peut contenir|kann spuren|boleh mengandungi|mungkin mengandung|icerebilir|قد يحتوي|نفس المصنع|خط انتاج/;
+const SUB_FACILITY = ['제조시설', '제조 시설', '같은 시설', '同じ工場', '同一工場', '製造ライン', '同じ製造', '同一生产线', '生产线', '同一工厂', '生產線', '可能含有', 'สายการผลิตเดียวกัน', 'อาจมี'];
+
+const has = (s: string, xs: string[]) => xs.find((x) => s.includes(x)) ?? null;
+
+function testScripts(raw: string): RuleHit | null {
+  if (!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(raw)) return null;
+  let s = raw.normalize('NFKC').toLowerCase();
+  for (const x of SUB_LOOKALIKE) s = s.split(x).join(' ');
+  for (const [rule, xs] of SUB_HARAM) {
+    const m = has(s, xs);
+    if (!m) continue;
+    if (rule === 'alcohol' && has(s, SUB_NOT_ALCOHOL)) continue;
+    if (rule === 'pork' && has(s, SUB_FLAVOUR_OF) && !/肉|고기|เนื้อ/.test(s)) return { status: 'MUSHBOOH', rule: 'flavouring', matched: m };
+    return { status: 'HARAM', rule, matched: m };
+  }
+  for (const [rule, xs] of SUB_DOUBT) {
+    const m = has(s, xs);
+    if (!m) continue;
+    if (has(s, SUB_HALAL)) return null;
+    if ((rule === 'origin' || rule === 'enzyme' || rule === 'flavouring') && (has(s, SUB_PLANT) || has(s, SUB_FISH))) return null;
+    if (rule === 'slaughter' && (has(s, SUB_FISH) || has(s, SUB_NOT_MEAT))) return null;
+    return { status: 'MUSHBOOH', rule, matched: m };
+  }
+  return null;
+}
+
 function test(text: string): RuleHit | null {
+  const hit = testOne(text);
+  // A shared-factory or "may contain" note isn't an ingredient: it can't make a product Not halal.
+  if (hit?.status === 'HARAM' && (FACILITY.test(normWords(text)) || has(text.normalize('NFKC'), SUB_FACILITY))) return { status: 'MUSHBOOH', rule: 'facility', matched: hit.matched };
+  return hit;
+}
+
+function testOne(text: string): RuleHit | null {
+  const scripts = testScripts(text);
+  if (scripts?.status === 'HARAM') return scripts;
   const s = normWords(text);
-  if (!s) return null;
+  if (!s) return scripts;
   for (const [rule, re] of HARAM) {
     const m = re.exec(s);
     if (!m) continue;
@@ -82,7 +143,7 @@ function test(text: string): RuleHit | null {
     if (rule === 'slaughter' && (FISH.test(s) || PLANT.test(s) || NOT_MEAT.test(s))) return null;
     return { status: 'MUSHBOOH', rule, matched: m[0].trim() };
   }
-  return null;
+  return scripts;
 }
 
 /**
@@ -126,6 +187,7 @@ export const RULE_TEXT: Record<HalalRule, { why: string; status: RuleStatus }> =
   insect: { status: 'MUSHBOOH', why: 'Made from insects. Scholars differ on whether it is halal.' },
   enzyme: { status: 'MUSHBOOH', why: 'Often taken from animals. The label doesn’t say the source.' },
   flavouring: { status: 'MUSHBOOH', why: 'Flavourings can be carried in alcohol or come from animals. The label doesn’t say.' },
+  facility: { status: 'MUSHBOOH', why: 'The label says it’s made where pork or alcohol is also handled. It isn’t listed as an ingredient.' },
 };
 
 /** Questions to send the manufacturer, per rule. "{x}" is the ingredient as printed. */
@@ -138,4 +200,5 @@ export const RULE_ASK: Record<HalalRule, string[]> = {
   insect: ['Is the {x} made from insects (carmine or shellac)?', 'Is there a version of this product without it?'],
   enzyme: ['Is the {x} from a microbial, plant or animal source?', 'If it is from an animal, which animal, and is it certified?'],
   flavouring: ['Are the flavourings carried in alcohol?', 'Do the flavourings contain any animal ingredients?'],
+  facility: ['Is the production line cleaned between pork or alcohol products and this one?', 'Is this product certified halal?'],
 };

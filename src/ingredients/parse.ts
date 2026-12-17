@@ -37,7 +37,7 @@ export type ParseIssue = 'empty' | 'unbalanced-brackets' | 'truncated' | 'no-tex
 const OPEN = '([{（［';
 const CLOSE = ')]}）］';
 // Commas and semicolons in Latin, Arabic and full-width forms. Full stops only end the list.
-const SEPARATORS = new Set([',', ';', '،', '؛', '，', '；']);
+const SEPARATORS = new Set([',', ';', '،', '؛', '，', '；', '、']); // 、 Japanese/Chinese list comma
 
 function percentOf(s: string): { text: string; percent: number | null } {
   const t = asciiDigits(s);

@@ -5,12 +5,12 @@ import { Pressable, View } from 'react-native';
 import { Btn, Card, Field, Header, Pill, Screen, T } from '../components/ui';
 import { RULE_TEXT } from '../halal/rules';
 import { VERDICT_WORD } from '../halal/verdict';
-import { getLang, t, tIn } from '../i18n';
+import { getLang, t, tIn, type Lang } from '../i18n';
 import { MARKETS, marketName } from '../markets';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
-import { bilingual, LANG_NAME, labelLangs, lookupWord, meaningIn, MENU_QUESTIONS, questionLang, SHOP_QUESTIONS, WATCH_WORDS, type WordResult } from '../travel';
+import { bilingual, isRtlLang, LANG_NAME, labelLangs, lookupWord, meaningIn, MENU_QUESTIONS, questionLang, SHOP_QUESTIONS, WATCH_WORDS, type WordResult } from '../travel';
 import { Chip } from './ExploreScreen';
 
 const DURATIONS: { label: string; days: number | null }[] = [
@@ -110,7 +110,7 @@ export function TravelScreen({ nav }: { nav: Nav }) {
                     const v = lookupWord(local)?.verdict ?? 'unknown';
                     return (
                       <View key={en + local} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <T v="bodyBold" style={{ flex: 1 }}>{local}</T>
+                        <T v="bodyBold" {...dirOf(isRtlLang(l) ? 'rtl' : 'ltr')} style={{ flex: 1, ...dirOf(isRtlLang(l) ? 'rtl' : 'ltr').style }}>{local}</T>
                         <T v="small" style={{ flex: 1 }}>{meaningIn(en, getLang())}</T>
                         <Pill label={v === 'not-halal' ? t(VERDICT_WORD['not-halal']) : t(VERDICT_WORD.doubtful)} bg={tone(v).bg} fg={tone(v).fg} shadow={false} />
                       </View>
@@ -130,7 +130,7 @@ export function TravelScreen({ nav }: { nav: Nav }) {
 
             <T v="label">{t('In a shop, or to ask the maker')}</T>
             {SHOP_QUESTIONS.map((q) => (
-              <QuestionCard key={q} q={q} lang={qLang} copy={copy} copied={copied} vars={{ x: t('ingredient') }} localVars={qLang ? { x: tIn(qLang, 'ingredient') } : undefined} />
+              <QuestionCard key={q} q={q} lang={qLang} copy={copy} copied={copied} vars={{ x: t('ingredient') }} localVars={qLang && ['ar', 'ur', 'ms', 'id', 'tr'].includes(qLang) ? { x: tIn(qLang as Lang, 'ingredient') } : undefined} />
             ))}
           </>
         )}
@@ -147,7 +147,7 @@ function QuestionCard({ q, lang, copy, copied, vars, localVars }: { q: string; l
   const show = theirs ?? mine;
   return (
     <Card style={{ gap: 6 }}>
-      {theirs && <T v="h3" {...dirOf(lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr')}>{theirs}</T>}
+      {theirs && <T v="h3" {...dirOf(isRtlLang(lang) ? 'rtl' : 'ltr')}>{theirs}</T>}
       <T v={theirs ? 'small' : 'bodyBold'}>{mine}</T>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Copy')} onPress={() => copy(show)}>
         <T v="small" style={{ color: colors.ink, textDecorationLine: 'underline' }}>{copied === show ? t('Copied') : t('Copy')}</T>

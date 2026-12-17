@@ -21,6 +21,22 @@ export const MARKETS: { tag: string; name: string }[] = [
   { tag: 'en:france', name: 'France' },
   { tag: 'en:germany', name: 'Germany' },
   { tag: 'en:new-zealand', name: 'New Zealand' },
+  { tag: 'en:japan', name: 'Japan' },
+  { tag: 'en:south-korea', name: 'South Korea' },
+  { tag: 'en:china', name: 'China' },
+  { tag: 'en:hong-kong', name: 'Hong Kong' },
+  { tag: 'en:taiwan', name: 'Taiwan' },
+  { tag: 'en:thailand', name: 'Thailand' },
+  { tag: 'en:singapore', name: 'Singapore' },
+  { tag: 'en:brunei', name: 'Brunei' },
+  { tag: 'en:maldives', name: 'Maldives' },
+  { tag: 'en:sri-lanka', name: 'Sri Lanka' },
+  { tag: 'en:india', name: 'India' },
+  { tag: 'en:philippines', name: 'Philippines' },
+  { tag: 'en:italy', name: 'Italy' },
+  { tag: 'en:spain', name: 'Spain' },
+  { tag: 'en:bosnia-and-herzegovina', name: 'Bosnia and Herzegovina' },
+  { tag: 'en:azerbaijan', name: 'Azerbaijan' },
 ];
 /** Translated market name, or null for "all markets". */
 export const marketName = (tag: string | null | undefined) => {

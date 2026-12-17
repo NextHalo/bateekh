@@ -5,6 +5,7 @@
 import { ruleFor, type RuleHit } from './halal/rules';
 import { getLang, t, tIn, type Lang } from './i18n';
 import { entryName, lookup } from './ingredients/dictionary';
+import { TRAVEL_Q } from './travelQuestions';
 import { leaves, parseIngredientText } from './ingredients/parse';
 
 export interface Travel {
@@ -48,14 +49,43 @@ export const MARKET_LANGS: Record<string, string[]> = {
   'en:france': ['fr'],
   'en:germany': ['de'],
   'en:canada': ['en', 'fr'],
+  'en:japan': ['ja'],
+  'en:south-korea': ['ko'],
+  'en:china': ['zh'],
+  'en:hong-kong': ['zh-Hant', 'en'],
+  'en:taiwan': ['zh-Hant'],
+  'en:thailand': ['th', 'en'],
+  'en:singapore': ['en', 'zh', 'ms'],
+  'en:brunei': ['ms', 'en'],
+  'en:maldives': ['en'],
+  'en:sri-lanka': ['en'],
+  'en:india': ['en'],
+  'en:philippines': ['en'],
+  'en:italy': ['it'],
+  'en:spain': ['es'],
+  'en:bosnia-and-herzegovina': ['bs', 'en'],
+  'en:azerbaijan': ['az', 'tr'],
 };
 export const labelLangs = (market: string | null) => (market && MARKET_LANGS[market]) || ['en'];
 
-/** App languages with written questions (the others fall back to English). */
-const QUESTION_LANGS: Lang[] = ['ar', 'ur', 'ms', 'id', 'tr'];
-export const questionLang = (market: string | null): Lang | null => (labelLangs(market).find((l) => (QUESTION_LANGS as string[]).includes(l)) as Lang) ?? null;
+/** Languages with written questions: bateekh's own languages plus the travel-only ones. */
+const APP_Q: Lang[] = ['ar', 'ur', 'ms', 'id', 'tr'];
+const QUESTION_LANGS = [...APP_Q, ...Object.keys(TRAVEL_Q)];
+export const questionLang = (market: string | null): string | null => labelLangs(market).find((l) => QUESTION_LANGS.includes(l)) ?? null;
 
-export const LANG_NAME: Record<string, string> = { en: 'English', ar: 'Arabic', ur: 'Urdu', ms: 'Malay', id: 'Indonesian', tr: 'Turkish', fr: 'French', de: 'German' };
+/** A question in a given language: travel-only translations first, then the app's own. */
+export function questionIn(lang: string, en: string, vars?: Record<string, string>): string {
+  const own = TRAVEL_Q[lang]?.[en];
+  if (own) return own;
+  return (APP_Q as string[]).includes(lang) || lang === 'en' ? tIn(lang as Lang, en, vars) : t(en, vars);
+}
+
+export const LANG_NAME: Record<string, string> = {
+  en: 'English', ar: 'Arabic', ur: 'Urdu', ms: 'Malay', id: 'Indonesian', tr: 'Turkish', fr: 'French', de: 'German',
+  ja: 'Japanese', ko: 'Korean', zh: 'Chinese (simplified)', 'zh-Hant': 'Chinese (traditional)', th: 'Thai', it: 'Italian', es: 'Spanish', bs: 'Bosnian', az: 'Azerbaijani',
+};
+/** Languages written right to left. */
+export const isRtlLang = (l: string | null) => l === 'ar' || l === 'ur';
 
 /** Words to look out for on labels, per language. Every word here is one the halal check recognises. */
 export const WATCH_WORDS: Record<string, [string, string][]> = {
@@ -65,11 +95,19 @@ export const WATCH_WORDS: Record<string, [string, string][]> = {
   tr: [['pork', 'domuz'], ['alcohol', 'alkol'], ['wine', 'şarap'], ['beer', 'bira'], ['chicken', 'tavuk'], ['emulsifier', 'emülgatör'], ['flavouring', 'aroma vericisi']],
   ms: [['pork', 'babi'], ['lard', 'lemak babi'], ['pork', 'khinzir'], ['blood', 'darah'], ['meat', 'daging'], ['chicken', 'ayam'], ['animal fat', 'lemak haiwan'], ['gelatin', 'jelatin'], ['emulsifier', 'pengemulsi'], ['flavouring', 'perisa']],
   id: [['pork', 'babi'], ['lard', 'lemak babi'], ['blood', 'darah'], ['meat', 'daging'], ['chicken', 'ayam'], ['gelatin', 'jelatin'], ['emulsifier', 'pengemulsi'], ['flavouring', 'perisa']],
+  ja: [['pork', '豚肉'], ['lard', 'ラード'], ['bacon', 'ベーコン'], ['ham', 'ハム'], ['alcohol', 'アルコール'], ['ethanol', '酒精'], ['mirin', '本みりん'], ['cooking sake', '料理酒'], ['wine', 'ワイン'], ['beef', '牛肉'], ['chicken', '鶏肉'], ['gelatin', 'ゼラチン'], ['emulsifier', '乳化剤'], ['flavouring', '香料'], ['enzyme', '酵素'], ['carmine', 'コチニール']],
+  ko: [['pork', '돼지고기'], ['lard', '라드'], ['bacon', '베이컨'], ['ham', '햄'], ['ethanol', '주정'], ['alcohol', '알코올'], ['cooking wine', '맛술'], ['beer', '맥주'], ['beef', '소고기'], ['chicken', '닭고기'], ['gelatin', '젤라틴'], ['emulsifier', '유화제'], ['flavouring', '향료'], ['enzyme', '효소']],
+  zh: [['pork', '猪肉'], ['lard', '猪油'], ['ham', '火腿'], ['bacon', '培根'], ['alcohol', '酒精'], ['cooking wine', '料酒'], ['beer', '啤酒'], ['beef', '牛肉'], ['chicken', '鸡肉'], ['gelatin', '明胶'], ['emulsifier', '乳化剂'], ['flavouring', '香精'], ['carmine', '胭脂虫']],
+  'zh-Hant': [['pork', '豬肉'], ['lard', '豬油'], ['ham', '火腿'], ['bacon', '培根'], ['alcohol', '酒精'], ['cooking wine', '料酒'], ['beer', '啤酒'], ['beef', '牛肉'], ['chicken', '雞肉'], ['gelatin', '明膠'], ['emulsifier', '乳化劑'], ['flavouring', '香精']],
+  th: [['pork', 'เนื้อหมู'], ['lard', 'น้ำมันหมู'], ['bacon', 'เบคอน'], ['ham', 'แฮม'], ['alcohol', 'แอลกอฮอล์'], ['liquor', 'เหล้า'], ['beer', 'เบียร์'], ['blood', 'เลือด'], ['beef', 'เนื้อวัว'], ['chicken', 'ไก่'], ['gelatin', 'เจลาติน'], ['emulsifier', 'อิมัลซิไฟเออร์'], ['flavouring', 'วัตถุแต่งกลิ่นรส']],
+  it: [['pork', 'maiale'], ['lard', 'strutto'], ['alcohol', 'alcol'], ['wine', 'vino'], ['gelatin', 'gelatina']],
+  es: [['pork', 'cerdo'], ['lard', 'manteca de cerdo'], ['alcohol', 'alcohol'], ['wine', 'vino'], ['beer', 'cerveza'], ['blood', 'sangre'], ['gelatin', 'gelatina']],
   en: [['pork', 'pork'], ['lard', 'lard'], ['alcohol', 'alcohol'], ['gelatin', 'gelatin'], ['carmine', 'carmine'], ['rennet', 'rennet'], ['emulsifier', 'E471'], ['flavouring', 'natural flavour']],
 };
 
 /** The meaning of a watch word in the app language, using that language's own watch list. */
 export function meaningIn(en: string, lang: string): string {
+  if (lang === 'en') return en;
   return WATCH_WORDS[lang]?.find(([e]) => e === en)?.[1] ?? en;
 }
 
@@ -115,8 +153,8 @@ export const SHOP_QUESTIONS = [
 ];
 
 /** A question in the app language with the local version beside it (when there is one). */
-export function bilingual(en: string, local: Lang | null, vars?: Record<string, string>) {
+export function bilingual(en: string, local: string | null, vars?: Record<string, string>) {
   const mine = t(en, vars);
-  const theirs = local ? tIn(local, en, vars) : null;
+  const theirs = local ? questionIn(local, en, vars) : null;
   return { mine, theirs: theirs && theirs !== tIn('en', en, vars) && local !== getLang() ? theirs : null };
 }
