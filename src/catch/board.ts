@@ -38,6 +38,12 @@ export async function loadLocal(): Promise<LocalGame> {
     return { ...EMPTY };
   }
 }
+export async function clearLocal() {
+  try {
+    await AsyncStorage.removeItem(KEY);
+  } catch {}
+}
+
 export async function saveLocal(g: LocalGame) {
   try {
     await AsyncStorage.setItem(KEY, JSON.stringify(g));

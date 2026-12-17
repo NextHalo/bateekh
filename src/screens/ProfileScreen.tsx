@@ -1,3 +1,6 @@
+import * as WebBrowser from 'expo-web-browser';
+import { PRIVACY_URL, SUPPORT_URL } from '../config';
+import * as Game from '../catch/board';
 import { remindersSupported } from '../reminders';
 import { Icon } from '../components/Icon';
 // Profile: everything about you and this phone. Preferences, household, your data, sources and
@@ -150,6 +153,10 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Row icon="box" title={t('Your data')} detail={t('Export or delete')} onPress={() => nav.go({ name: 'data' })} />
         <Divider />
         <Row icon="search" title={t('Sources and credits')} onPress={() => nav.go({ name: 'sources' })} />
+        <Divider />
+        <Row icon="shield" title={t('Privacy policy')} onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL).catch(() => st.say(t('Couldn’t open the page. It’s at {x}', { x: PRIVACY_URL })))} />
+        <Divider />
+        <Row icon="chat" title={t('Help and support')} onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL).catch(() => st.say(t('Couldn’t open the page. It’s at {x}', { x: SUPPORT_URL })))} />
       </Card>
       <T v="small">{t('When lookups are off, nothing leaves your phone. Your scans, lists and pal are stored on this phone only. There is no account and nothing syncs.')}</T>
 
@@ -293,10 +300,23 @@ export function DataScreen({ nav }: { nav: Nav }) {
       setMsg(niceError(e));
     }
   }
-  function doDelete() {
+  async function doDelete() {
+    // The leaderboard is the only thing kept off the phone: remove that too (best effort).
+    let leftBoard = true;
+    try {
+      const g = await Game.loadLocal();
+      if (g.player) {
+        try {
+          await Game.forget(g.player);
+        } catch {
+          leftBoard = false;
+        }
+      }
+      await Game.clearLocal();
+    } catch {}
     st.resetLocal();
     setConfirming(false);
-    setMsg(t('Everything bateekh stored on this phone has been deleted.'));
+    setMsg(leftBoard ? t('Everything bateekh stored on this phone has been deleted.') : t('Everything on this phone has been deleted. bateekh couldn’t reach the leaderboard to remove your name; email support@getbateekh.com and we’ll remove it.'));
   }
   return (
     <View style={{ flex: 1 }}>
@@ -313,7 +333,7 @@ export function DataScreen({ nav }: { nav: Nav }) {
         </Card>
         <Card>
           <T v="h3">{t('Delete everything')}</T>
-          <T v="small">{t('Removes all scans, pantry items, lists, imported lists, searches and settings from this phone. Your pal starts again. This can’t be undone.')}</T>
+          <T v="small">{t('Removes all scans, pantry items, lists, receipts, imported lists, searches and settings from this phone, and your name and scores from the Catch the Halal leaderboard. Your pal starts again. This can’t be undone.')}</T>
           {confirming ? (
             <View style={{ gap: 8 }}>
               <T v="bodyBold" style={{ color: colors.haramText }}>{t('Are you sure? This can’t be undone.')}</T>

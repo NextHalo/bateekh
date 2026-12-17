@@ -387,7 +387,7 @@ export async function exportData(db: SqlDriver, profile = GUEST) {
 /** Deletes everything stored on this phone (all profiles). */
 export async function deleteAllData(db: SqlDriver) {
   await db.tx(async () => {
-    for (const t of ['list_items', 'lists', 'pantry', 'scan_events', 'product_versions', 'products', 'price_observations', 'watch_events', 'watches', 'achievements', 'receipt_drafts']) {
+    for (const t of ['list_items', 'lists', 'pantry', 'scan_events', 'product_versions', 'products', 'price_observations', 'watch_events', 'watches', 'achievements', 'receipt_drafts', 'community_drafts']) {
       await db.run(`DELETE FROM ${t}`);
     }
     await db.run("DELETE FROM profiles WHERE id <> 'guest'");

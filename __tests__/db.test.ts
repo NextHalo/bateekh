@@ -138,3 +138,15 @@ test('export contains the data; delete removes it', async () => {
   expect(await repo.countScans(db)).toBe(0);
   expect(await repo.listPantry(db)).toHaveLength(0);
 });
+
+test('delete everything empties every table that holds the person’s data', async () => {
+  const db = await memoryDb();
+  await repo.saveScan(db, scan('b'));
+  await db.run("INSERT INTO community_drafts (id, created_at, updated_at, kind, status) VALUES ('d1', 1, 1, 'note', 'draft')");
+  await repo.deleteAllData(db);
+  const tables = (await db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")).map((r) => r.name);
+  const keep = new Set(['schema_migrations', 'meta', 'profiles']);
+  for (const tname of tables.filter((x) => !keep.has(x))) {
+    expect([tname, (await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tname}`))!.n]).toEqual([tname, 0]);
+  }
+});

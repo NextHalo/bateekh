@@ -11,6 +11,11 @@ export const CHARITY_NAME: string | null = null;
 /** Shown at the end of shared results. Change to your App Store / website link when you have it. */
 export const SHARE_URL = 'getbateekh.com';
 
+/** Privacy policy and support pages (Apple asks for both, and for the policy to be reachable in the app).
+ *  Host the bateekh privacy and support page at these addresses before App Store submission. */
+export const PRIVACY_URL = 'https://getbateekh.com/privacy';
+export const SUPPORT_URL = 'https://getbateekh.com/support';
+
 /** Open Food Facts asks every app to identify itself with a real contact. */
 export const OFF_USER_AGENT = 'bateekh/2.0 (support@getbateekh.com)';
 

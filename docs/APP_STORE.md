@@ -8,7 +8,7 @@ Draft for App Store Connect. Character limits are Apple's. Check every claim aga
    - add real In-App Purchase (StoreKit), or
    - ship with bateekh+ hidden and everything unlocked.
 2. **iPad.** The app is marked as supporting iPad (`supportsTablet: true`). Apple will then want iPad screenshots and will review it on iPad. It now shows as a centred phone-width column. To launch iPhone-only, set `supportsTablet` to `false` in app.json.
-3. **Privacy policy URL and support URL** are required. Neither exists yet (getbateekh.com is used in share cards).
+3. **Privacy policy URL and support URL** are required. The page is ready in `docs/site/privacy-and-support.html` (with #privacy and #support views). Host it at https://getbateekh.com/privacy and https://getbateekh.com/support; the app links to both from Profile.
 4. **Leaderboard nicknames** are user-generated content. Apple expects a way to report and to block. The game already has Report; mention it in review notes.
 
 ## Name, subtitle, promo text
@@ -100,7 +100,7 @@ Capture them from a TestFlight build on a real iPhone, not from the web preview.
 
 ## Still to do (owner)
 
-- [ ] Privacy policy and support pages on getbateekh.com
+- [ ] Put the privacy and support page live at getbateekh.com/privacy and /support (written; fill in the business name and country first)
 - [ ] Decide: real In-App Purchase, or ship without bateekh+ for v1
 - [ ] Decide: iPad on or off
 - [ ] Choose the charity name (shown when set in `src/config.ts`)
