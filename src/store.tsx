@@ -1,4 +1,6 @@
-import { onActivity } from './activity';
+import { getLang } from './i18n';
+import { askPermission, sync as syncReminders } from './reminders';
+import { celebrate, onActivity } from './activity';
 // App state kept on the phone (works offline), and copied to the bateekh server when signed in.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { endTravel, expireTravel, startTravel, type Travel } from './travel';
@@ -8,6 +10,15 @@ import { useAuth } from './auth';
 import { ALL_DONE_XP, BADGES, BONUS_XP, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, migrateXp, picksFor, streakBonus, XP, type Streak } from './game';
 
 const FREE_SCANS = 10;
+/** When the free scans start again: the 1st of next month, in the app language. */
+export function scansResetOn(now = new Date()) {
+  const d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  try {
+    return d.toLocaleDateString(getLang(), { day: 'numeric', month: 'long' });
+  } catch {
+    return d.toDateString();
+  }
+}
 const monthKey = () => new Date().toISOString().slice(0, 7);
 import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
@@ -56,6 +67,8 @@ interface Saved {
   preferCertified: boolean;
   /** Vibrate on an accepted scan. */
   haptics: boolean;
+  /** Streak and challenge reminders (local notifications). */
+  reminders: boolean;
   /** Which first step the person chose in onboarding. */
   firstStep: 'scan' | 'explore' | null;
   /** Check results against everyone's avoid lists in the household, not just mine. */
@@ -105,6 +118,7 @@ const initial: Saved = {
   dietary: [],
   preferCertified: false,
   haptics: true,
+  reminders: false,
   firstStep: null,
   householdCheck: false,
   householdTerms: [],
@@ -173,6 +187,8 @@ interface Store extends Saved {
   setDietary: (d: string[]) => void;
   setPreferCertified: (on: boolean) => void;
   setHaptics: (on: boolean) => void;
+  /** Turns reminders on (asks permission first). Resolves false if the phone said no. */
+  setReminders: (on: boolean) => Promise<boolean>;
   setFirstStep: (s: 'scan' | 'explore') => void;
   setHousehold: (on: boolean, terms?: string[]) => void;
   /** The avoid list results should use: mine, plus the household's when that's switched on. */
@@ -374,7 +390,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...CHARS.filter((c) => !c.plus && !c.season && c.lv > before && c.lv <= after).map((c) => `${c.name} (${t(c.kind)})`),
         ...ITEMS.filter((i) => !i.plus && i.lv > before && i.lv <= after).map((i) => t(i.name)),
       ];
-      msgs.push([t('Level {n}!', { n: after }), got.length ? t('Unlocked: {x}.', { x: got.join(', ') }) : '', after === EVOLVE ? t('{name} evolved!', { name: charById(s.char).name }) : ''].filter(Boolean).join(' '));
+      celebrate({ kind: after === EVOLVE ? 'evolve' : 'level', level: after, unlocked: got });
     }
     for (const it of EXCL[s.char] ?? []) if (b0 < it.bond && b0 + n >= it.bond) msgs.push(t('{name} unlocked an exclusive: {x}!', { name: charById(s.char).name, x: t(it.name) }));
     if (msgs.length) say(msgs.join(' '));
@@ -409,12 +425,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!isBonus && d.done.filter((x) => picks.slice(0, 3).includes(x)).length === 3 && !d.bonus) {
         next = gain({ ...next, daily: { ...d, bonus: true } }, ALL_DONE_XP);
         next = awardIn(next, 'daily');
-        say(t('All three done! A bonus challenge is waiting.'));
+        celebrate({ kind: 'challenges' });
       }
     }
     return next;
   }
 
+  // Reminders follow the streak and today's challenges; rescheduled whenever they change.
+  const todayDone = state.daily.day === dayKey() ? state.daily.done.length : 0;
+  useEffect(() => {
+    if (!ready) return;
+    syncReminders({ on: state.reminders, streak: liveStreak(state.streak), activeToday: state.streak.last === dayKey(), challengesLeft: Math.max(0, 3 - todayDone) });
+  }, [ready, state.reminders, state.streak.last, state.streak.count, todayDone]);
   // Daily challenges move forward from what screens report (see activity.ts).
   useEffect(() => onActivity((id) => setState((s) => progressIn(s, id))), []);
   setSubscription(state.plusDemo ? state.plusDemo.plan : 'free'); // plan rules follow the (demo) subscription
@@ -572,6 +594,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setDietary: (d) => setState((s) => ({ ...s, dietary: d })),
     setPreferCertified: (on) => setState((s) => ({ ...s, preferCertified: on })),
     setHaptics: (on) => setState((s) => ({ ...s, haptics: on })),
+    setReminders: async (on) => {
+      if (on && !(await askPermission())) return false;
+      setState((s) => ({ ...s, reminders: on }));
+      return true;
+    },
     setFirstStep: (f) => setState((s) => ({ ...s, firstStep: f })),
     setHousehold: (on, terms) => setState((s) => ({ ...s, householdCheck: on, householdTerms: terms ?? s.householdTerms })),
     avoidAll: state.householdCheck ? [...new Set([...state.avoidIngredients, ...state.householdTerms])] : state.avoidIngredients,

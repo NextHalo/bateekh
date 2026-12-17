@@ -161,6 +161,16 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
                 </Card>
               </View>
             )}
+            <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'guide' })}>
+              <Card tint="#E6F3E1" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Icon name="book" size={26} />
+                <View style={{ flex: 1 }}>
+                  <T v="bodyBold">{t('Ingredient guide')}</T>
+                  <T v="small">{t('Every E-number and ingredient bateekh knows, A to Z. Works offline.')}</T>
+                </View>
+                <Icon name="chevron" size={18} color={colors.muted} />
+              </Card>
+            </Pressable>
             <Card tint={colors.soft}>
               <T v="bodyBold">{t('Search everything on this phone')}</T>
               <T v="small">{t('Your saved products, the boycott lists you have, and ingredient notes. Type at least two letters. To find a product you haven’t scanned, search Open Food Facts from the results.')}</T>

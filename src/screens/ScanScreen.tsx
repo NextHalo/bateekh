@@ -14,7 +14,7 @@ import type { Nav } from '../nav';
 import { DEMO, SAMPLES } from '../demo';
 import { NetError } from '../net';
 import { ProductNotFound, scanBarcode, scanBrand, scanIngredients, scanSample, type ScanRecord } from '../scan';
-import { useStore } from '../store';
+import { scansResetOn, useStore } from '../store';
 import { colors, font } from '../theme';
 import { addListItem, addToPantry, createList, lists as allLists, productKeyOf } from '../db/repo';
 import { XP } from '../game';
@@ -178,6 +178,11 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
         <T v="h2" style={{ color: colors.cream }} accessibilityRole="header">{t('Scan a product')}</T>
         <View style={{ width: 44 }} />
       </View>
+      {Number.isFinite(st.scansLeft) && (
+        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall', reason: st.scansLeft === 0 ? 'scan-limit' : undefined })} style={{ minHeight: 36, justifyContent: 'center', alignSelf: 'center' }}>
+          <T v="small" style={{ color: '#E8DFD2', textAlign: 'center' }}>{st.scansLeft === 0 ? t('No free scans left · they come back on {d} · Get bateekh+', { d: scansResetOn() }) : t('{n} of 10 free scans left · resets on {d}', { n: st.scansLeft, d: scansResetOn() })}</T>
+        </Pressable>
+      )}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
         {DEMO ? (
           <View style={{ gap: 10 }}>

@@ -7,7 +7,7 @@ import { Btn, Card, chunky, Pill, PlusMark, RoundBtn, Screen, T } from '../compo
 import { Icon } from '../components/Icon';
 import { successHaptic } from '../haptics';
 import { formatMoney } from '../money';
-import { useStore } from '../store';
+import { scansResetOn, useStore } from '../store';
 import { canSwitchPlans, ILLUSTRATIVE_PRICES, planMode, setPreviewMode, type PlanMode } from '../entitlements';
 import type { Nav } from '../nav';
 import { colors, font, OUTLINE, radius } from '../theme';
@@ -69,6 +69,7 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
         {reason && REASON[reason] && !active && (
           <Card tint="#FFF3C4">
             <T v="bodyBold">{t(REASON[reason])}</T>
+            {reason === 'scan-limit' && <T v="small">{t('Your free scans come back on {d}.', { d: scansResetOn() })}</T>}
           </Card>
         )}
         <Card style={{ gap: 10 }}>

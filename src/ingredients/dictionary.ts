@@ -133,6 +133,17 @@ export function entryName(e: DictEntry, lang = 'en'): string {
   return e.names[lang]?.[0] ?? e.names.en?.[0] ?? e.id.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ');
 }
 
+/** Every entry in the loaded dictionaries (for the browsable guide). */
+export function allEntries(): DictEntry[] {
+  return dictionaries.flatMap((d) => d.entries);
+}
+
+/** The entry's everyday name in a language, skipping the E-number itself ("E120" → "Cochineal"). */
+export function plainName(e: DictEntry, lang = 'en'): string {
+  const pick = (l: string) => (e.names[l] ?? []).find((n) => !/^e\s?\d/i.test(n));
+  return pick(lang) ?? pick('en') ?? entryName(e, lang);
+}
+
 export function entryById(id: string): DictMatch | null {
   for (const d of dictionaries) {
     const entry = d.entries.find((x) => x.id === id);

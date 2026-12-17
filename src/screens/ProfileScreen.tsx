@@ -1,3 +1,4 @@
+import { remindersSupported } from '../reminders';
 import { Icon } from '../components/Icon';
 // Profile: everything about you and this phone. Preferences, household, your data, sources and
 // your pal. Nothing here needs an account.
@@ -116,6 +117,25 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <T v="bodyBold">{t('Allergies: always read the pack')}</T>
         <T v="small">{t('Product databases can be out of date or wrong. For allergies and intolerances, the packaging in your hand is what counts.')}</T>
       </Card>
+
+      {remindersSupported() && (
+        <>
+          <T v="label">{t('Reminders')}</T>
+          <Card style={{ padding: 0, gap: 0 }}>
+            <Row
+              icon="bell"
+              title={t('Streak and challenge reminders')}
+              toggle={{
+                value: st.reminders,
+                onChange: async (on) => {
+                  if (!(await st.setReminders(on))) st.say(t('Notifications are off for bateekh. You can turn them on in your phone’s Settings.'));
+                },
+              }}
+            />
+          </Card>
+          <T v="small">{t('Up to two a day: in the morning when new challenges are ready, and in the evening if your streak is about to end. Set on this phone; nothing is sent to us.')}</T>
+        </>
+      )}
 
       <T v="label">{t('Accessibility')}</T>
       <Card style={{ padding: 0, gap: 0 }}>

@@ -5,7 +5,7 @@ import { isRTL } from '../i18n';
 export type IconName =
   | 'home' | 'scan' | 'pal' | 'history' | 'settings' | 'back' | 'close' | 'heart' | 'lock' | 'star' | 'check'
   | 'share' | 'flag' | 'users' | 'shield' | 'plus' | 'minus' | 'type' | 'flame' | 'chevron' | 'mail' | 'camera' | 'image' | 'copy' | 'trash'
-  | 'edit' | 'search' | 'refresh' | 'list' | 'box' | 'chat' | 'user' | 'bolt' | 'inbox' | 'offline' | 'undo' | 'map' | 'torch' | 'stack';
+  | 'edit' | 'search' | 'refresh' | 'list' | 'box' | 'chat' | 'user' | 'bolt' | 'inbox' | 'offline' | 'undo' | 'map' | 'torch' | 'stack' | 'bell' | 'book';
 
 export function Icon({ name, size = 24, color = '#1F1D1B', stroke = 2.2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const p = { stroke: color, strokeWidth: stroke, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -64,6 +64,8 @@ export function Icon({ name, size = 24, color = '#1F1D1B', stroke = 2.2 }: { nam
       {name === 'plus' && <Path {...p} strokeWidth={2.8} d="M12 5v14M5 12h14" />}
       {name === 'minus' && <Path {...p} strokeWidth={2.8} d="M5 12h14" />}
       {name === 'type' && <Path {...p} d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10" />}
+      {name === 'bell' && <Path {...p} d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0" />}
+      {name === 'book' && <Path {...p} d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M8 7h7M8 11h5" />}
       {name === 'flame' && <Path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill={color} />}
       {name === 'mail' && <Path {...p} d="M3 6h18v12H3zM3 7l9 6 9-6" />}
       {name === 'camera' && (

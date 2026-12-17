@@ -7,13 +7,15 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
-import { ActivityIndicator, Animated, BackHandler, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/auth';
 import { refreshBoycott } from './src/boycott';
 import { refreshCommunity } from './src/community';
 import { Icon, type IconName } from './src/components/Icon';
 import { Toast } from './src/components/ui';
+import { Celebrate } from './src/components/Celebrate';
+import { GuideScreen } from './src/screens/GuideScreen';
 import { emitTabReselect, TAB_ROOT, type Nav, type Route, type Tab } from './src/nav';
 import { setHapticsEnabled, tapHaptic } from './src/haptics';
 import { DEMO } from './src/demo';
@@ -30,7 +32,7 @@ import { CurrencyScreen, LanguageScreen } from './src/screens/SettingsScreen';
 import { ProfileScreen, SourcesScreen, DataScreen, HouseholdScreen, MarketScreen } from './src/screens/ProfileScreen';
 import { ExploreScreen, BrandScreen, IngredientScreen } from './src/screens/ExploreScreen';
 import { PantryScreen, ListScreen, PantryItemScreen } from './src/screens/PantryScreen';
-import { ShareScreen } from './src/screens/ShareScreen';
+import { RecapShareScreen, ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
 import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
@@ -69,6 +71,8 @@ function screenFor(route: Route, nav: Nav) {
     case 'scan': return <ScanScreen nav={nav} mode={route.mode} bulk={route.bulk} />;
     case 'result': return <ResultScreen nav={nav} id={route.id} />;
     case 'share': return <ShareScreen nav={nav} id={route.id} />;
+    case 'recap': return <RecapShareScreen nav={nav} />;
+    case 'guide': return <GuideScreen nav={nav} />;
     case 'pal': return <PalScreen nav={nav} />;
     case 'paywall': return <PaywallScreen nav={nav} reason={route.reason} />;
     case 'currency': return <CurrencyScreen nav={nav} />;
@@ -234,6 +238,28 @@ function Main() {
     return () => sub.remove();
   }, []);
 
+  // Long-press the app icon: Scan a product / Search. Shortcuts are set on the phone (no server).
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  useEffect(() => {
+    if (Platform.OS === 'web' || !st.ready || !st.onboarded) return;
+    let sub: { remove: () => void } | undefined;
+    try {
+      const QA = require('expo-quick-actions') as typeof import('expo-quick-actions');
+      QA.setItems([
+        { id: 'scan', title: t('Scan a product'), icon: Platform.OS === 'ios' ? 'symbol:barcode.viewfinder' : undefined },
+        { id: 'search', title: t('Search'), icon: Platform.OS === 'ios' ? 'search' : undefined },
+      ]).catch(() => {});
+      const open = (a: { id: string } | undefined) => {
+        if (a?.id === 'scan') navRef.current.go({ name: 'scan' });
+        else if (a?.id === 'search') navRef.current.go({ name: 'explore' });
+      };
+      open(QA.initial);
+      sub = QA.addListener(open);
+    } catch {}
+    return () => sub?.remove();
+  }, [st.ready, st.onboarded, st.language]);
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (stack.length > 1 || tab !== 'home') {
@@ -321,6 +347,7 @@ function Main() {
         </SafeAreaView>
       )}
       <Toast text={st.notice} onDone={st.clearNotice} />
+      <Celebrate />
     </SafeAreaView>
   );
 }

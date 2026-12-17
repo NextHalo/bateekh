@@ -1,12 +1,14 @@
+import { weekOf } from '../recap';
+import { remindersSupported } from '../reminders';
 import { gate } from '../gate';
 // Home: one clear job, scanning, with what needs your attention right under it. Pal progress,
 // challenges and impact come after shopping tasks. Empty sections are hidden.
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { lists as allLists, listPantry } from '../db/repo';
 import { niceError } from '../errors';
 import { scanBarcode, scanSample } from '../scan';
-import { SAMPLES } from '../demo';
+import { DEMO, SAMPLES } from '../demo';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
 import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
@@ -15,7 +17,7 @@ import { formatMoney } from '../money';
 import { marketName } from '../markets';
 import { MysteryPal } from '../catch/Mystery';
 import type { Nav } from '../nav';
-import { useStore } from '../store';
+import { scansResetOn, useStore } from '../store';
 import { colors } from '../theme';
 import { ScanRow } from './HistoryScreen';
 import { t } from '../i18n';
@@ -43,6 +45,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   const fresh = real.length === 0;
   // Streak bonus: +10% XP per streak day, up to +50%.
   const bonusPct = Math.round(streakBonus(st.streakNow) * 100);
+  const week = useMemo(() => weekOf(st.history, Date.now(), DEMO), [st.history]);
 
   const line = fresh ? t('Salaam! Scan something and I’ll tell you if it’s halal.') : mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
 
@@ -88,7 +91,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       {Number.isFinite(st.scansLeft) && (
         <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall', reason: st.scansLeft === 0 ? 'scan-limit' : undefined })} style={{ marginTop: -18, marginBottom: -6, alignSelf: 'center', minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
           <T v="small" style={{ color: st.scansLeft === 0 ? colors.red : colors.muted, textAlign: 'center' }}>
-            {st.scansLeft === 0 ? t('No free scans left this month · Get bateekh+') : t('{n} of 10 free scans left this month', { n: st.scansLeft })}
+            {st.scansLeft === 0 ? t('No free scans left · they come back on {d} · Get bateekh+', { d: scansResetOn() }) : t('{n} of 10 free scans left · resets on {d}', { n: st.scansLeft, d: scansResetOn() })}
           </T>
         </Pressable>
       )}
@@ -123,6 +126,16 @@ export function HomeScreen({ nav }: { nav: Nav }) {
           </View>
         ))}
         <T v="small" style={{ color: colors.muted }}>{st.today.every((c) => c.done) ? t('All done for today. New challenges tomorrow.') : t('New challenges every day. Finish all three for a bonus one.')}</T>
+        {remindersSupported() && !st.reminders && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={async () => st.say((await st.setReminders(true)) ? t('Reminders on. Change this any time in Profile.') : t('Notifications are off for bateekh. You can turn them on in your phone’s Settings.'))}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+          >
+            <Icon name="bell" size={18} />
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Remind me so I keep my streak')}</T>
+          </Pressable>
+        )}
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T v="small" style={{ flexShrink: 1 }}>{ch.name} · {t('Level {n}', { n: st.level })}</T>
@@ -134,6 +147,25 @@ export function HomeScreen({ nav }: { nav: Nav }) {
           {bonusPct > 0 && <T v="small" style={{ color: colors.muted }}>{t('Streak bonus: +{n}% XP on everything today', { n: bonusPct })}</T>}
         </View>
       </Card>
+
+      {week.scans > 0 && (
+        <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <T v="h3" style={{ flexShrink: 1 }}>{t('Your week')}</T>
+            <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'recap' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}>
+              <Icon name="share" size={16} />
+              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Share')}</T>
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Stat n={String(week.scans)} label={t('products checked')} />
+            <Stat n={String(week.caught)} label={t('not halal or doubtful caught')} tint={colors.doubtBg} />
+            <Stat n={String(week.putBack)} label={t('boycotted products put back')} tint={colors.haramBg} />
+            <Stat n={String(st.streakNow)} label={t('day streak')} tint="#FFF3C4" />
+          </View>
+          {week.kept > 0 && <T v="small">{t('Estimated value put back this week: {x}', { x: formatMoney(week.kept, st.currency) })}</T>}
+        </Card>
+      )}
 
       {st.travel && (
         <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'travel' })}>
@@ -225,6 +257,15 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   );
 }
 
+function Stat({ n, label, tint = colors.soft }: { n: string; label: string; tint?: string }) {
+  return (
+    <View style={[s.stat, { backgroundColor: tint }]} accessible accessibilityLabel={`${n} ${label}`}>
+      <T v="h2">{n}</T>
+      <T v="small" numberOfLines={2} style={{ color: colors.ink }}>{label}</T>
+    </View>
+  );
+}
+
 function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
   return (
     <View style={{ gap: 10 }}>
@@ -249,6 +290,7 @@ const s = StyleSheet.create({
   badge: { position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: colors.redText, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.soft, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.green },
+  stat: { flexGrow: 1, flexBasis: '46%', borderRadius: 16, borderWidth: 2, borderColor: colors.line, padding: 10, gap: 2 },
   bonusRow: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 },
   ch: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },

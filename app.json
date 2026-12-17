@@ -59,7 +59,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFF6EA"
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-quick-actions"
     ],
     "scheme": "bateekh",
     "extra": {

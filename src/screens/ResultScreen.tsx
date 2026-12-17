@@ -6,7 +6,7 @@ import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { estimatePrice, type PriceObservation } from '../api/prices';
 import type { Finding, IngredientAssessment } from '../assess';
 import type { BoycottMatch } from '../boycott';
-import { REASON_LABELS } from '../boycott';
+import { matchName, REASON_LABELS } from '../boycott';
 import { Icon } from '../components/Icon';
 import { Pal, Slice } from '../components/Pal';
 import { Btn, Card, Header, Pill, RoundBtn, Row, s as ui, Screen, T, Tile } from '../components/ui';
@@ -156,7 +156,18 @@ const WHY_HEAD: Record<string, string> = {
 
 /** Why a brand is boycotted, in the original card design: owner, reasons, the list's note,
  *  what to try instead, and the source. Suggestions come from the list, not from bateekh. */
+/** A "Try instead" brand: is it on a list too, and what did your own scans of it show? */
+function checkAlternative(name: string, history: ScanRecord[]) {
+  const listed = matchName(name).state === 'listed';
+  const k = name.trim().toLowerCase();
+  const mine = history.filter((h) => h.kind !== 'demo' && h.kind !== 'brand' && (h.brand ?? '').toLowerCase().split(/\s*,\s*/).includes(k));
+  const order = ['not-halal', 'doubtful', 'unknown', 'certified', 'halal'] as const;
+  const worst = mine.map((h) => halalOf(h).verdict).filter((v): v is (typeof order)[number] => (order as readonly string[]).includes(v)).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+  return { listed, halal: worst ?? null };
+}
+
 function WhyBoycotted({ m, nav }: { m: BoycottMatch; nav: Nav }) {
+  const st = useStore();
   const e = m.entry!;
   const personal = m.list?.kind === 'personal';
   return (
@@ -175,13 +186,24 @@ function WhyBoycotted({ m, nav }: { m: BoycottMatch; nav: Nav }) {
       {e.a.length > 0 && (
         <View style={{ gap: 6 }}>
           <T v="bodyBold">{t('Try instead')}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {e.a.slice(0, 8).map((x) => (
-              <Pressable key={x} accessibilityRole="button" accessibilityHint={t('Search for this brand')} onPress={() => nav.go({ name: 'explore', q: x })} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <Pill label={x} bg={colors.halalBg} fg={colors.halalText} />
-              </Pressable>
-            ))}
+          <View style={{ gap: 6 }}>
+            {e.a.slice(0, 6).map((x) => {
+              const c = checkAlternative(x, st.history);
+              return (
+                <Pressable key={x} accessibilityRole="button" accessibilityHint={t('Search for this brand')} onPress={() => nav.go({ name: 'explore', q: x })} style={s.alt}>
+                  <T v="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{x}</T>
+                  <Pill
+                    label={c.listed ? '✕ ' + t('Also on a boycott list') : '✓ ' + t('Not on the boycott list')}
+                    bg={c.listed ? colors.haramBg : colors.halalBg}
+                    fg={c.listed ? colors.haramText : colors.halalText}
+                    shadow={false}
+                  />
+                  {c.halal && <Pill label={`${VERDICT_MARK[c.halal]} ${t(VERDICT_WORD[c.halal])}`} bg={VERDICT_LOOK[c.halal].bg} fg={VERDICT_LOOK[c.halal].fg} shadow={false} />}
+                </Pressable>
+              );
+            })}
           </View>
+          <T v="small" style={{ color: colors.muted }}>{t('Suggested by the list and checked against your boycott lists. The halal check shows only for products you’ve scanned; check each one.')}</T>
         </View>
       )}
       {e.u ? (
@@ -715,6 +737,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 }
 
 const s = StyleSheet.create({
+  alt: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1.5, borderColor: colors.hairline, backgroundColor: colors.card, flexWrap: 'wrap' },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },
   sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },

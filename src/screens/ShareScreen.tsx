@@ -1,4 +1,5 @@
 // Share a result as an image: 4:5 for feed posts, 9:16 for Instagram / TikTok / WhatsApp stories.
+import { weekOf } from '../recap';
 // The phone's share sheet lists every installed app (Instagram, TikTok, Facebook, WhatsApp, Messages…).
 import * as Sharing from 'expo-sharing';
 import React, { useRef, useState } from 'react';
@@ -167,3 +168,91 @@ const s = StyleSheet.create({
   foot: { backgroundColor: colors.ink, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12, alignSelf: 'center' },
   footText: { fontFamily: font.bodyBold, fontSize: 12, color: colors.cream },
 });
+
+/** "My week with bateekh": the Home weekly recap as an image. */
+export function RecapShareScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const [fmt, setFmt] = useState<keyof typeof FORMATS>('story');
+  const [busy, setBusy] = useState(false);
+  const card = useRef<any>(null);
+  const w = weekOf(st.history, Date.now(), DEMO);
+  const story = fmt === 'story';
+  const done = () => {
+    st.progress('share');
+    st.award('share');
+  };
+  async function shareImage() {
+    setBusy(true);
+    try {
+      const [cw, ch] = FORMATS[fmt].out;
+      const uri = await captureRef(card, { format: 'png', quality: 1, width: cw, height: ch, result: 'tmpfile' });
+      if (!(await Sharing.isAvailableAsync())) throw new Error(t('Sharing is not available on this device.'));
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('Share your week') });
+      done();
+    } catch (e: any) {
+      Alert.alert(t('Could not share'), niceError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const tiles: [string, string, string, string][] = [
+    [String(w.scans), t('products checked'), colors.card, colors.ink],
+    [String(w.caught), t('not halal or doubtful caught'), colors.doubtBg, colors.doubtText],
+    [String(w.putBack), t('boycotted products put back'), colors.ink, colors.cream],
+    [String(st.streakNow), t('day streak'), '#FFF3C4', colors.ink],
+  ];
+  const text = [
+    t('My week with bateekh 🍉'),
+    t('{n} products checked · {c} not halal or doubtful caught · {p} boycotted products put back · {s}-day streak', { n: w.scans, c: w.caught, p: w.putBack, s: st.streakNow }),
+    t('Check yours at {url}', { url: SHARE_URL }),
+  ].join('\n');
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Share your week')} onBack={nav.back} />
+      <Screen style={{ alignItems: 'center' }}>
+        <View style={s.toggle}>
+          {(Object.keys(FORMATS) as (keyof typeof FORMATS)[]).map((k) => (
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: fmt === k }} onPress={() => setFmt(k)} style={[s.opt, fmt === k && { backgroundColor: colors.ink }]}>
+              <T v="bodyBold" style={{ color: fmt === k ? colors.cream : colors.ink }}>{t(FORMATS[k].label)}</T>
+            </Pressable>
+          ))}
+        </View>
+        <View ref={card} collapsable={false} style={[s.card, { width: CARD_W, height: CARD_W * FORMATS[fmt].ratio }]}>
+          <View style={s.brand}>
+            <Slice size={26} />
+            <T style={s.logo}>bateekh</T>
+          </View>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Pal size={story ? 110 : 76} mood="excited" char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
+            <T style={[s.verdict, { fontSize: story ? 24 : 20 }]}>{t('My week with bateekh')}</T>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' }}>
+            {tiles.map(([n, label, bg, fg], i) => (
+              <View key={i} style={[s.tile, { flexBasis: '46%', flexGrow: 0, backgroundColor: bg, transform: [{ rotate: `${i % 2 ? 2.5 : -2.5}deg` }] }]}>
+                <T style={[s.tileValue, { color: fg, fontSize: story ? 26 : 20 }]}>{n}</T>
+                <T style={[s.tileLabel, { color: fg, letterSpacing: 0 }]} numberOfLines={2}>{label}</T>
+              </View>
+            ))}
+          </View>
+          <View style={s.foot}>
+            <T style={s.footText} numberOfLines={1}>{t('Check yours at {url}', { url: SHARE_URL })}</T>
+          </View>
+        </View>
+        <View style={{ alignSelf: 'stretch', gap: 10 }}>
+          {DEMO ? <Btn label={t('Share image (phone app only)')} icon="share" onPress={done} /> : <Btn label={t('Share image')} icon="share" busy={busy} onPress={shareImage} />}
+          <Btn
+            label={t('Share as text')}
+            kind="secondary"
+            small
+            onPress={async () => {
+              try {
+                const res = await Share.share({ message: text });
+                if (res.action === Share.sharedAction) done();
+              } catch {}
+            }}
+          />
+        </View>
+      </Screen>
+    </View>
+  );
+}
