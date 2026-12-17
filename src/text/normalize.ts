@@ -23,6 +23,7 @@ export function normWords(input: string | null | undefined): string {
   if (!input) return '';
   let s = asciiDigits(String(input)).normalize('NFKD').toLowerCase();
   s = s.replace(/\p{M}+/gu, ''); // accents, Arabic harakat, dotted İ's dot
+  s = s.replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss'); // bœuf → boeuf, Fleischbrühe ß
   for (const [re, to] of ARABIC_VARIANTS) s = s.replace(re, to);
   s = s.replace(/[^\p{L}\p{N}]+/gu, ' ');
   return s.trim().replace(/\s+/g, ' ');

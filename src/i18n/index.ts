@@ -50,6 +50,16 @@ export function t(en: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
+/** Translate into a given language, whatever the app language is (for showing a shopkeeper). */
+export function tIn(lang: Lang, en: string, vars?: Record<string, string | number>): string {
+  let s = (lang !== 'en' && DICTS[lang]?.[en]) || en;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
+
+/** True when that language has its own text for this string (not the English fallback). */
+export const hasIn = (lang: Lang, en: string) => lang === 'en' || !!DICTS[lang]?.[en];
+
 /** Arabic-script languages swap Fredoka / Nunito for Baloo Bhaijaan 2 at the matching weight. */
 const ARABIC: Record<string, string> = {
   [font.display]: 'BalooBhaijaan2_700Bold',

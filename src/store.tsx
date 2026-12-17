@@ -1,5 +1,6 @@
 // App state kept on the phone (works offline), and copied to the bateekh server when signed in.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { endTravel, expireTravel, startTravel, type Travel } from './travel';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { getProfile, mySubmissions, putBack as serverPutBack, saveScan, updateProfile } from './api/backend';
 import { useAuth } from './auth';
@@ -57,6 +58,8 @@ interface Saved {
   householdCheck: boolean;
   /** Avoid terms from other household profiles (kept in sync by the Household screen). */
   householdTerms: string[];
+  /** Travel mode: the market is switched to `dest` for now and goes back to `home` when it ends. */
+  travel: Travel | null;
 }
 
 const KEY = 'bateekh:v2';
@@ -86,6 +89,7 @@ const initial: Saved = {
   firstStep: null,
   householdCheck: false,
   householdTerms: [],
+  travel: null,
 };
 
 interface Store extends Saved {
@@ -132,6 +136,8 @@ interface Store extends Saved {
   removePending: (barcode: string) => void;
   setNetwork: (on: boolean) => void;
   setMarket: (m: string | null) => void;
+  startTravel: (dest: string, days: number | null) => void;
+  endTravel: () => void;
   toggleFollow: (brand: string) => void;
   setDietary: (d: string[]) => void;
   setPreferCertified: (on: boolean) => void;
@@ -208,7 +214,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const s = await AsyncStorage.getItem(KEY);
-        if (s) setState({ ...initial, ...JSON.parse(s) });
+        if (s) setState(expireTravel({ ...initial, ...JSON.parse(s) }, Date.now()));
       } catch {}
       // Move 1.x history into the database once (backed up, verified, idempotent), then read it from there.
       const db = await getDb();
@@ -474,7 +480,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
     removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),
     setNetwork: (on) => setState((s) => ({ ...s, network: on })),
-    setMarket: (m) => setState((s) => ({ ...s, market: m })),
+    // Picking a market by hand while travelling ends the trip without restoring the old market.
+    setMarket: (m) => setState((s) => ({ ...s, market: m, travel: null })),
+    startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),
+    endTravel: () => setState((s) => ({ ...s, ...endTravel(s) })),
     toggleFollow: (brand) =>
       setState((s) => {
         const k = normKey(brand);

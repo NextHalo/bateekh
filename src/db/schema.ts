@@ -183,6 +183,32 @@ CREATE TABLE IF NOT EXISTS watches (
 CREATE INDEX IF NOT EXISTS watch_events_reviewed ON watch_events (reviewed, at);
 `,
   },
+  {
+    version: 3,
+    name: 'receipts-and-drafts',
+    sql: `
+-- Lets a pasted receipt be recognised if it is pasted again.
+ALTER TABLE receipt_drafts ADD COLUMN fingerprint TEXT;
+CREATE INDEX IF NOT EXISTS receipt_fp ON receipt_drafts (fingerprint);
+-- Community contributions in local mode are drafts on this phone only. Nothing is sent.
+-- status: draft | exported (shared by the person through the share sheet). Never "submitted".
+CREATE TABLE IF NOT EXISTS community_drafts (
+  id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  product_key TEXT,
+  barcode TEXT,
+  product_name TEXT,
+  brand TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  source_url TEXT,
+  alternative TEXT,
+  photo_uri TEXT,
+  status TEXT NOT NULL DEFAULT 'draft'
+);
+`,
+  },
 ];
 
 export async function migrate(db: SqlDriver): Promise<number> {

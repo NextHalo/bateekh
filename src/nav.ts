@@ -33,7 +33,12 @@ export type Route =
   | { name: 'manual'; barcode?: string; editId?: string }
   | { name: 'owner'; query?: string }
   | { name: 'inbox' }
-  | { name: 'avoid' };
+  | { name: 'avoid' }
+  | { name: 'receipts' }
+  | { name: 'receipt'; id?: string }
+  | { name: 'travel' }
+  | { name: 'drafts' }
+  | { name: 'draft'; id?: string; scanId?: string };
 
 export type PantrySegment = 'products' | 'lists' | 'history';
 export type Tab = 'home' | 'explore' | 'pantry' | 'profile';

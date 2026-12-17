@@ -34,6 +34,9 @@ import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { OwnerScreen } from './src/screens/OwnerScreen';
 import { InboxScreen } from './src/screens/InboxScreen';
 import { AskScreen } from './src/screens/AskScreen';
+import { ReceiptScreen, ReceiptsScreen } from './src/screens/ReceiptScreen';
+import { TravelScreen } from './src/screens/TravelScreen';
+import { DraftScreen, DraftsScreen } from './src/screens/DraftScreens';
 import { SwapsScreen, CompareScreen } from './src/screens/SwapsScreen';
 import { AvoidScreen } from './src/screens/AvoidScreen';
 import { supabase } from './src/lib/supabase';
@@ -82,6 +85,11 @@ function screenFor(route: Route, nav: Nav) {
     case 'compare': return <CompareScreen nav={nav} ids={route.ids} />;
     case 'planPreview': return <PlanPreviewScreen nav={nav} feature={route.feature} />;
     case 'ask': return <AskScreen nav={nav} id={route.id} ids={route.ids} />;
+    case 'receipts': return <ReceiptsScreen nav={nav} />;
+    case 'receipt': return <ReceiptScreen key={route.id ?? 'new'} nav={nav} id={route.id} />;
+    case 'travel': return <TravelScreen nav={nav} />;
+    case 'drafts': return <DraftsScreen nav={nav} />;
+    case 'draft': return <DraftScreen key={route.id ?? route.scanId ?? 'new'} nav={nav} id={route.id} scanId={route.scanId} />;
     // Legacy cloud screens: only reachable when EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1.
     case 'signin': return FLAGS.legacyCloud ? <SignInScreen nav={nav} then={route.then} /> : null;
     case 'report': return FLAGS.legacyCloud ? <ReportScreen nav={nav} id={route.id} /> : null;

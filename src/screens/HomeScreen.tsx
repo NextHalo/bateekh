@@ -12,6 +12,7 @@ import { Pal, Slice, type Mood } from '../components/Pal';
 import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
 import { charById } from '../game';
 import { formatMoney } from '../money';
+import { marketName } from '../markets';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -84,6 +85,19 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>
         <View style={{ flex: 1 }}><Btn label={t('Ask')} icon="chat" kind="secondary" small onPress={() => nav.go({ name: 'ask' })} /></View>
       </View>
+
+      {st.travel && (
+        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'travel' })}>
+          <Card tint={colors.soft} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="map" size={22} />
+            <View style={{ flex: 1 }}>
+              <T v="bodyBold">{t('Travelling in {x}', { x: marketName(st.travel.dest) ?? '' })}</T>
+              <T v="small">{t('Label words and questions to ask')}</T>
+            </View>
+            <Icon name="chevron" size={18} color={colors.muted} />
+          </Card>
+        </Pressable>
+      )}
 
       {fresh && (
         <Card tint={colors.soft}>

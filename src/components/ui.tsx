@@ -30,7 +30,7 @@ export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
   if (!isRTL()) return <Text {...rest} style={flat} />;
   // Arabic script: the brand's Arabic font, a little more line height, right-to-left reading.
   const lh = flat.lineHeight ? flat.lineHeight + 4 : undefined;
-  return <Text {...rest} style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: 'rtl', letterSpacing: 0 }]} />;
+  return <Text {...rest} style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: flat.writingDirection ?? 'rtl', letterSpacing: 0 }]} />;
 }
 
 /** The lowercase wordmark. The brand name is always "bateekh", never capitalised. */

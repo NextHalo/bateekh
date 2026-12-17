@@ -106,7 +106,11 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
         <SourcesCard r={r} usedHalalLens={!!r.checks?.length} />
 
-        {FLAGS.legacyCloud && <Btn label={t('Report')} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} />}
+        {FLAGS.legacyCloud ? (
+          <Btn label={t('Report')} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} />
+        ) : (
+          <Btn label={t('Suggest a change')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'draft', scanId: r.id })} />
+        )}
       </Screen>
       {/* Sticky actions. The screen above has extra bottom padding so nothing is hidden behind them. */}
       <View style={s.sticky}>

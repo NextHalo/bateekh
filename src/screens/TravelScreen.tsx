@@ -1,0 +1,157 @@
+// Travel mode: a temporary market, offline label-word lookups and questions in the local language.
+import * as Clipboard from 'expo-clipboard';
+import React, { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Btn, Card, Field, Header, Pill, Screen, T } from '../components/ui';
+import { RULE_TEXT } from '../halal/rules';
+import { VERDICT_WORD } from '../halal/verdict';
+import { getLang, t, tIn } from '../i18n';
+import { MARKETS, marketName } from '../markets';
+import type { Nav } from '../nav';
+import { useStore } from '../store';
+import { colors } from '../theme';
+import { bilingual, LANG_NAME, labelLangs, lookupWord, meaningIn, MENU_QUESTIONS, questionLang, SHOP_QUESTIONS, WATCH_WORDS, type WordResult } from '../travel';
+import { Chip } from './ExploreScreen';
+
+const DURATIONS: { label: string; days: number | null }[] = [
+  { label: '1 week', days: 7 },
+  { label: '2 weeks', days: 14 },
+  { label: '1 month', days: 30 },
+  { label: 'Until I turn it off', days: null },
+];
+
+/** Text in another script keeps its own direction (Turkish inside an Arabic screen, and back). */
+const dirOf = (d: 'rtl' | 'ltr') => ({ dir: d, style: { writingDirection: d, textAlign: d === 'rtl' ? 'right' : 'left' } }) as any;
+
+const tone = (v: WordResult['verdict']) =>
+  v === 'not-halal' ? { bg: colors.haramBg, fg: colors.haramText } : v === 'doubtful' ? { bg: colors.doubtBg, fg: colors.doubtText } : { bg: colors.soft, fg: colors.ink };
+
+export function TravelScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const trip = st.travel && (!st.travel.until || st.travel.until > Date.now()) ? st.travel : null;
+  const [dest, setDest] = useState<string | null>(null);
+  const [days, setDays] = useState<number | null>(7);
+  const [word, setWord] = useState('');
+  const [copied, setCopied] = useState<string | null>(null);
+  const res = useMemo(() => lookupWord(word), [word]);
+
+  const where = trip?.dest ?? dest;
+  const langs = labelLangs(where);
+  const qLang = questionLang(where);
+  const until = trip?.until ? new Date(trip.until).toLocaleDateString() : null;
+
+  async function copy(s: string) {
+    try {
+      await Clipboard.setStringAsync(s);
+      setCopied(s);
+    } catch {}
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Travel mode')} onBack={nav.back} />
+      <Screen style={{ paddingTop: 4 }}>
+        {trip ? (
+          <Card tint={colors.soft}>
+            <T v="h3">{t('Travelling in {x}', { x: marketName(trip.dest) ?? '' })}</T>
+            <T v="small">{until ? t('Until {d}. Searches and prices use this market.', { d: until }) : t('Until you turn it off. Searches and prices use this market.')}</T>
+            <Btn label={t('End trip')} kind="secondary" small onPress={st.endTravel} />
+            <T v="small">{t('Back to: {x}', { x: marketName(trip.home) ?? t('All markets') })}</T>
+          </Card>
+        ) : (
+          <>
+            <T>{t('Going away? Switch market for the trip, learn the label words to look out for, and get questions to show in shops and restaurants. It all works without internet.')}</T>
+            <T v="label">{t('Where are you going?')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {MARKETS.filter((m) => m.tag !== st.market).map((m) => (
+                <Chip key={m.tag} label={t(m.name)} on={dest === m.tag} onPress={() => setDest(m.tag)} />
+              ))}
+            </View>
+            <T v="label">{t('For how long?')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {DURATIONS.map((d) => (
+                <Chip key={d.label} label={t(d.label)} on={days === d.days} onPress={() => setDays(d.days)} />
+              ))}
+            </View>
+            <Btn label={t('Start trip')} icon="map" disabled={!dest} onPress={() => dest && st.startTravel(dest, days)} />
+          </>
+        )}
+
+        <T v="label">{t('Look up a word on a label')}</T>
+        <Field value={word} onChangeText={setWord} placeholder={t('e.g. gélatine, خنزير, Schweinefleisch')} autoCapitalize="none" />
+        {res && (
+          <Card tint={tone(res.verdict).bg}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <T v="h3">{res.word}</T>
+              <Pill
+                label={res.verdict === 'not-halal' ? t(VERDICT_WORD['not-halal']) : res.verdict === 'doubtful' ? t(VERDICT_WORD.doubtful) : res.verdict === 'no-flag' ? t('Not flagged') : t('Not in the word list')}
+                bg={colors.card}
+                fg={tone(res.verdict).fg}
+                shadow={false}
+              />
+            </View>
+            {res.english && res.english.toLowerCase() !== res.word.toLowerCase() && <T>{t('Means: {x}', { x: res.english })}</T>}
+            {res.hit && <T v="small">{t(RULE_TEXT[res.hit.rule].why)}</T>}
+            {res.verdict === 'unknown' && <T v="small">{t('bateekh doesn’t know this word. That doesn’t mean it’s fine. Check the rest of the label or ask.')}</T>}
+            {res.verdict === 'no-flag' && <T v="small">{t('Known ingredient, not flagged by bateekh’s halal rules.')}</T>}
+            <T v="small" style={{ color: colors.muted }}>{t('This is a word match from bateekh’s ingredient list, not a translation of the label.')}</T>
+          </Card>
+        )}
+        <Btn label={t('Check a whole label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} />
+
+        {where && (
+          <>
+            <T v="label">{t('Words to look for in {x}', { x: marketName(where) ?? '' })}</T>
+            {langs.map((l) => (
+              <Card key={l}>
+                <T v="bodyBold">{t(LANG_NAME[l] ?? l)}</T>
+                {WATCH_WORDS[l] ? (
+                  WATCH_WORDS[l].map(([en, local]) => {
+                    const v = lookupWord(local)?.verdict ?? 'unknown';
+                    return (
+                      <View key={en + local} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <T v="bodyBold" style={{ flex: 1 }}>{local}</T>
+                        <T v="small" style={{ flex: 1 }}>{meaningIn(en, getLang())}</T>
+                        <Pill label={v === 'not-halal' ? t(VERDICT_WORD['not-halal']) : t(VERDICT_WORD.doubtful)} bg={tone(v).bg} fg={tone(v).fg} shadow={false} />
+                      </View>
+                    );
+                  })
+                ) : (
+                  <T v="small">{t('No word list for this language yet. Use the lookup above.')}</T>
+                )}
+              </Card>
+            ))}
+
+            <T v="label">{t('At a restaurant')}</T>
+            {!qLang && <T v="small">{t('These questions aren’t available in {x} yet. You can show them in English.', { x: t(LANG_NAME[langs[0]] ?? langs[0]) })}</T>}
+            {MENU_QUESTIONS.map((q) => (
+              <QuestionCard key={q} q={q} lang={qLang} copy={copy} copied={copied} />
+            ))}
+
+            <T v="label">{t('In a shop, or to ask the maker')}</T>
+            {SHOP_QUESTIONS.map((q) => (
+              <QuestionCard key={q} q={q} lang={qLang} copy={copy} copied={copied} vars={{ x: t('ingredient') }} localVars={qLang ? { x: tIn(qLang, 'ingredient') } : undefined} />
+            ))}
+          </>
+        )}
+        <T v="small" style={{ color: colors.muted }}>{t('Translations were written with help from a computer and haven’t all been checked by native speakers yet.')}</T>
+        <View style={{ height: 8 }} />
+      </Screen>
+    </View>
+  );
+}
+
+function QuestionCard({ q, lang, copy, copied, vars, localVars }: { q: string; lang: ReturnType<typeof questionLang>; copy: (s: string) => void; copied: string | null; vars?: Record<string, string>; localVars?: Record<string, string> }) {
+  const { mine } = bilingual(q, lang, vars);
+  const theirs = lang ? bilingual(q, lang, localVars).theirs : null;
+  const show = theirs ?? mine;
+  return (
+    <Card style={{ gap: 6 }}>
+      {theirs && <T v="h3" {...dirOf(lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr')}>{theirs}</T>}
+      <T v={theirs ? 'small' : 'bodyBold'}>{mine}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Copy')} onPress={() => copy(show)}>
+        <T v="small" style={{ color: colors.ink, textDecorationLine: 'underline' }}>{copied === show ? t('Copied') : t('Copy')}</T>
+      </Pressable>
+    </Card>
+  );
+}

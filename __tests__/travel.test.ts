@@ -1,0 +1,54 @@
+import { bilingual, endTravel, expireTravel, labelLangs, lookupWord, MENU_QUESTIONS, questionLang, SHOP_QUESTIONS, startTravel, WATCH_WORDS } from '../src/travel';
+import { hasIn, setLang } from '../src/i18n';
+
+describe('travel mode', () => {
+  test('starts, ends and goes back to the home market', () => {
+    const home = { market: 'en:australia', travel: null };
+    const away = startTravel(home, 'en:bahrain', 7, 1000);
+    expect(away.market).toBe('en:bahrain');
+    expect(away.travel).toMatchObject({ home: 'en:australia', until: 1000 + 7 * 86_400_000 });
+    // a second trip keeps the original home
+    const next = startTravel(away, 'en:turkey', null, 2000);
+    expect(next.travel?.home).toBe('en:australia');
+    expect(endTravel(next)).toEqual({ market: 'en:australia', travel: null });
+    expect(expireTravel(away, 1000 + 7 * 86_400_000).market).toBe('en:australia');
+    expect(expireTravel(away, 5000).market).toBe('en:bahrain');
+    expect(expireTravel(next, 9e15).market).toBe('en:turkey'); // no end date: stays on
+  });
+
+  test('every watch word is one the halal check actually flags', () => {
+    for (const [lang, words] of Object.entries(WATCH_WORDS)) {
+      for (const [en, local] of words) {
+        const r = lookupWord(local);
+        expect({ lang, en, local, verdict: r?.verdict }).toEqual({ lang, en, local, verdict: expect.stringMatching(/^(not-halal|doubtful)$/) });
+      }
+    }
+  });
+
+  test('pork and alcohol words are not halal; gelatin is doubtful; unknown stays unknown', () => {
+    expect(lookupWord('saindoux')?.verdict).toBe('not-halal');
+    expect(lookupWord('خنزير')?.verdict).toBe('not-halal');
+    expect(lookupWord('Schweinefleisch')?.verdict).toBe('not-halal');
+    expect(lookupWord('gélatine')?.verdict).toBe('doubtful');
+    expect(lookupWord('vinaigre')?.verdict).not.toBe('not-halal');
+    expect(lookupWord('qwzxv')?.verdict).toBe('unknown');
+    expect(lookupWord('   ')).toBeNull();
+  });
+
+  test('questions exist in each question language', () => {
+    expect(labelLangs('en:bahrain')[0]).toBe('ar');
+    expect(questionLang('en:france')).toBeNull();
+    expect(questionLang('en:malaysia')).toBe('ms');
+    for (const lang of ['ar', 'ur', 'ms', 'id', 'tr'] as const) {
+      for (const q of [...MENU_QUESTIONS, ...SHOP_QUESTIONS]) expect({ lang, q, ok: hasIn(lang, q) }).toEqual({ lang, q, ok: true });
+    }
+  });
+
+  test('shows the local version beside the app language', () => {
+    setLang('en');
+    const b = bilingual('Is the meat halal? Which certifier?', 'ar');
+    expect(b.mine).toBe('Is the meat halal? Which certifier?');
+    expect(b.theirs).toMatch(/حلال/);
+    expect(bilingual('Is the meat halal? Which certifier?', null).theirs).toBeNull();
+  });
+});

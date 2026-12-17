@@ -78,6 +78,12 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Row icon="users" title={t('Household')} detail={st.householdCheck ? t('Checking for everyone') : undefined} onPress={() => nav.go({ name: 'household' })} />
         <Divider />
         <Row icon="inbox" title={t('Watched products')} detail={st.unread ? t('{n} new changes', { n: st.unread }) : undefined} onPress={() => nav.go({ name: 'inbox' })} />
+        <Divider />
+        <Row icon="map" title={t('Travel mode')} detail={st.travel ? marketName(st.travel.dest) ?? undefined : undefined} onPress={() => nav.go({ name: 'travel' })} />
+        <Divider />
+        <Row icon="list" title={t('Receipts')} onPress={() => nav.go({ name: 'receipts' })} />
+        <Divider />
+        <Row icon="edit" title={t('My suggestions')} onPress={() => nav.go({ name: 'drafts' })} />
       </Card>
 
       <T v="label">{t('Your preferences')}</T>
