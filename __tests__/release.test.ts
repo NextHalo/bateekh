@@ -71,5 +71,12 @@ describe('release build', () => {
     await expect(net.getJson('https://halallens.no/api')).rejects.toMatchObject({ kind: 'disabled' });
     net.setNetworkAllowed(true);
     await expect(net.getJson('https://bqmzvpmnlnpoppbknkcb.supabase.co/rest/v1/x')).rejects.toMatchObject({ kind: 'disabled' }); // legacy host refused
+    // The game's leaderboard opens only its own functions, and the network switch still blocks them.
+    require('../src/catch/board');
+    await expect(net.getJson('https://bqmzvpmnlnpoppbknkcb.supabase.co/rest/v1/profiles')).rejects.toMatchObject({ kind: 'disabled' });
+    await expect(net.getJson('https://bqmzvpmnlnpoppbknkcb.supabase.co/rest/v1/rpc/delete_my_account')).rejects.toMatchObject({ kind: 'disabled' });
+    net.setNetworkAllowed(false);
+    await expect(net.getJson('https://bqmzvpmnlnpoppbknkcb.supabase.co/rest/v1/rpc/game_board')).rejects.toMatchObject({ kind: 'disabled' });
+    net.setNetworkAllowed(true);
   });
 });

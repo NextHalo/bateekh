@@ -13,6 +13,7 @@ import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
 import { charById } from '../game';
 import { formatMoney } from '../money';
 import { marketName } from '../markets';
+import { MysteryPal } from '../catch/Mystery';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -85,6 +86,17 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>
         <View style={{ flex: 1 }}><Btn label={t('Ask')} icon="chat" kind="secondary" small onPress={() => nav.go({ name: 'ask' })} /></View>
       </View>
+
+      <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'game' })}>
+        <Card tint="#FFF3C4" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <MysteryPal size={44} label={t('This month’s 1-of-1 golden pal')} />
+          <View style={{ flex: 1 }}>
+            <T v="bodyBold">{t('Catch the Halal')}</T>
+            <T v="small">{t('Play, earn XP, and win this month’s 1-of-1 golden pal')}</T>
+          </View>
+          <Icon name="chevron" size={18} color={colors.muted} />
+        </Card>
+      </Pressable>
 
       {st.travel && (
         <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'travel' })}>

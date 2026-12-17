@@ -38,7 +38,8 @@ export type Route =
   | { name: 'receipt'; id?: string }
   | { name: 'travel' }
   | { name: 'drafts' }
-  | { name: 'draft'; id?: string; scanId?: string };
+  | { name: 'draft'; id?: string; scanId?: string }
+  | { name: 'game' };
 
 export type PantrySegment = 'products' | 'lists' | 'history';
 export type Tab = 'home' | 'explore' | 'pantry' | 'profile';

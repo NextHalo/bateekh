@@ -10,7 +10,24 @@ const RIG: Record<string, { ey: number; my: number; acc: Record<string, number> 
   bird: { ey: 56, my: 0, acc: { shades: -2 } },
   lamp: { ey: 64, my: 84, acc: { kufi: -14, crown: -14, shades: 6 } },
   cat: { ey: 62, my: 82, acc: { shades: 4, crown: 2 } },
+  champ: { ey: 58, my: 80, acc: { shades: 2, scarf: -2, keffiyeh: -2, kufi: -2, eid: -4 } },
 };
+/** One gem colour per month, so each month's champion pal is its own 1-of-1. */
+const GEMS = ['#E03131', '#7048E8', '#1C7ED6', '#0CA678', '#F08C00', '#D6336C', '#15AABF', '#5C940D', '#AE3EC9', '#E8590C', '#364FC7', '#C2255C'];
+export const isChampion = (char: string) => /^champ-\d{4}-\d{2}$/.test(char);
+function champBody(char: string) {
+  const [y, m] = char.slice(6).split('-').map(Number);
+  const gem = GEMS[(m - 1 + (y % 3) * 5) % 12];
+  const id = 'gm' + ++uid;
+  return `<defs><clipPath id="${id}"><circle cx="60" cy="66" r="40"/></clipPath><radialGradient id="${id}g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF3BF"/><stop offset=".55" stop-color="#FCC419"/><stop offset="1" stop-color="#E8A100"/></radialGradient></defs>
+<ellipse cx="22" cy="74" rx="8" ry="11" fill="#FCC419" ${ol} transform="rotate(30 22 74)"/><ellipse cx="98" cy="70" rx="8" ry="11" fill="#FCC419" ${ol} transform="rotate(-35 98 70)"/>
+<ellipse cx="46" cy="107" rx="9" ry="6" fill="#E8A100" ${ol}/><ellipse cx="74" cy="107" rx="9" ry="6" fill="#E8A100" ${ol}/>
+<circle cx="60" cy="66" r="40" fill="url(#${id}g)"/>
+<g clip-path="url(#${id})" fill="none" stroke="#C77D00" stroke-width="6" stroke-linejoin="round" opacity=".8"><path d="M30 24 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M50 22 l-5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10"/><path d="M70 22 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/><path d="M90 24 l5 10 -5 10 5 10 -5 10 5 10 -5 10 5 10 -5 10"/></g>
+<circle cx="60" cy="66" r="40" fill="none" ${ol}/>
+<path d="M38 30 L42 12 L51 24 L60 8 L69 24 L78 12 L82 30 Z" fill="#FCC419" ${ol}/><circle cx="60" cy="22" r="5" fill="${gem}" ${ol} stroke-width="2"/><circle cx="44" cy="25" r="2.6" fill="${gem}"/><circle cx="76" cy="25" r="2.6" fill="${gem}"/>
+<path d="M12 24l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5zM108 46l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#FFF3BF" ${ol} stroke-width="1.2"/>`;
+}
 const BODY: Record<string, (ear: number) => string> = {
   melon: () => {
     const id = 'wm' + ++uid;
@@ -65,7 +82,8 @@ export const ACC: Record<string, string> = {
   keffiyeh: `<path d="M26 92 Q60 110 94 92 L92 104 Q60 120 28 104 Z" fill="#fff" ${ol} stroke-width="2.2"/><path d="M34 98 l6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4 6 4" stroke="${O}" stroke-width="1.6" fill="none"/><rect x="70" y="102" width="10" height="16" rx="2" fill="#fff" ${ol} stroke-width="2"/>`,
 };
 export function palSvg(size: number, mood: Mood = 'happy', worn: string | null = null, char = 'melon', evolved = false, label = '', extra: string | null = null): string {
-  const c = RIG[char] ? char : 'melon', rig = RIG[c];
+  const champ = isChampion(char);
+  const c = champ ? 'champ' : RIG[char] ? char : 'melon', rig = RIG[c];
   const ey = rig.ey;
   const sw = `stroke="${O}" stroke-width="3" fill="none" stroke-linecap="round"`;
   // googly eyes: white with outline, big pupils looking slightly in
@@ -81,7 +99,7 @@ export function palSvg(size: number, mood: Mood = 'happy', worn: string | null =
   };
   const mouth = rig.my ? `<g transform="translate(0 ${rig.my - 84})">${mouths[mood] || mouths.happy}</g>` : '';
   const blush = (mood === 'happy' || mood === 'excited') && c !== 'bird' ? `<ellipse cx="34" cy="${ey + 15}" rx="6.5" ry="4" fill="#F4A3A6" opacity=".85"/><ellipse cx="86" cy="${ey + 15}" rx="6.5" ry="4" fill="#F4A3A6" opacity=".85"/>` : '';
-  let body = BODY[c](mood === 'worried' ? 50 : 30);
+  let body = champ ? champBody(char) : BODY[c](mood === 'worried' ? 50 : 30);
   if (c === 'camel' && worn === 'crown') body = body.replace(/<ellipse[^>]*data-hump\/>/, '');
   const acc = worn && ACC[worn] ? `<g transform="translate(0 ${rig.acc[worn] || 0})">${ACC[worn]}</g>` : '';
   const glow = evolved ? `<circle cx="60" cy="64" r="57" fill="#FFE8A3" opacity=".6"/><path d="M14 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM104 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM98 8l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#FCC419" ${ol} stroke-width="1.2"/>` : '';

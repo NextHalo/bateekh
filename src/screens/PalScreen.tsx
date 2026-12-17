@@ -2,8 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Pal } from '../components/Pal';
-import { Card, Header, Screen, T } from '../components/ui';
-import { BADGES, charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
+import { Btn, Card, Header, Screen, T } from '../components/ui';
+import { MysteryPal } from '../catch/Mystery';
+import { BADGES, championChar, charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -31,10 +32,19 @@ export function PalScreen({ nav }: { nav: Nav }) {
         </T>
       </Card>
 
+      <Card tint={colors.soft} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <MysteryPal size={60} label={t('This month’s 1-of-1 golden pal')} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <T v="bodyBold">{t('Catch the Halal')}</T>
+          <T v="small">{t('Catch halal food, earn XP for your pal, and finish #1 this month to win a 1-of-1 golden pal.')}</T>
+          <Btn label={t('Play')} icon="bolt" small onPress={() => nav.go({ name: 'game' })} />
+        </View>
+      </Card>
+
       <T v="h2">{t("Pals")}</T>
       <View style={s.grid}>
-        {CHARS.map((c) => {
-          const open = charOpen(c);
+        {[...CHARS, ...st.gameWins.map((m) => championChar('champ-' + m))].map((c) => {
+          const open = c.id.startsWith('champ-') || charOpen(c);
           const on = c.id === st.char;
           return (
             <Pressable
@@ -48,7 +58,7 @@ export function PalScreen({ nav }: { nav: Nav }) {
               <View style={{ opacity: open ? 1 : 0.35 }}>
                 <Pal size={68} char={c.id} mood="happy" />
               </View>
-              <T v="bodyBold" numberOfLines={1}>{c.name}</T>
+              <T v="bodyBold" numberOfLines={1}>{c.id.startsWith('champ-') ? t('Champion {x}', { x: c.name.replace(/^Champion /, '') }) : c.name}</T>
               {!open && (
                 <View style={s.lock}>
                   <Icon name="lock" size={14} />

@@ -27,6 +27,11 @@ const OPEN_DATA_HOSTS = [
   'www.wikidata.org',
 ];
 const extraHosts = new Set<string>();
+/** Exact URL prefixes allowed on a host that is otherwise closed (e.g. only the game's functions). */
+const extraPrefixes = new Set<string>();
+export function allowPrefix(prefix: string) {
+  extraPrefixes.add(prefix);
+}
 /** Legacy modules register their hosts only when their build flag is on. */
 export function allowHost(host: string) {
   extraHosts.add(host);
@@ -46,7 +51,7 @@ export interface GetJsonOptions {
 export async function getJson<T>(url: string, opts: GetJsonOptions = {}): Promise<T> {
   if (!allowed) throw new NetError('disabled', 'Network lookups are switched off in settings.');
   const host = new URL(url).host;
-  if (!OPEN_DATA_HOSTS.includes(host) && !extraHosts.has(host)) throw new NetError('disabled', `Host not allowed: ${host}`);
+  if (!OPEN_DATA_HOSTS.includes(host) && !extraHosts.has(host) && ![...extraPrefixes].some((p) => url.startsWith(p))) throw new NetError('disabled', `Host not allowed: ${host}`);
   const until = backoffUntil.get(host) ?? 0;
   if (Date.now() < until) throw new NetError('throttled', 'Waiting before trying this service again.', until - Date.now());
 
@@ -71,7 +76,15 @@ export async function getJson<T>(url: string, opts: GetJsonOptions = {}): Promis
       throw new NetError('throttled', 'Too many requests.', ra * 1000);
     }
     if (res.status === 404) throw new NetError('not-found');
-    if (!res.ok) throw new NetError('service', `HTTP ${res.status}`);
+    if (!res.ok) {
+      // Keep a short server message (e.g. "bad_nick") so callers can explain what went wrong.
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = typeof j?.message === 'string' ? j.message.slice(0, 80) : '';
+      } catch {}
+      throw new NetError('service', `HTTP ${res.status}${detail ? ': ' + detail : ''}`);
+    }
     return (await res.json()) as T;
   } catch (e) {
     if (e instanceof NetError) throw e;

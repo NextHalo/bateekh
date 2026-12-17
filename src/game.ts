@@ -36,7 +36,16 @@ export const CHARS: Char[] = [
   { id: 'lamp', name: 'Fanoos', kind: 'Ramadan lantern', lv: 99, season: 'ramadan', about: 'Glows during Ramadan. Free for everyone in Ramadan, or with bateekh+.' },
   { id: 'cat', name: 'Qamar', kind: 'moon cat', lv: 99, plus: true, about: 'A sleepy cat with a crescent moon. bateekh+ only.' },
 ];
-export const charById = (id: string) => CHARS.find((c) => c.id === id) ?? CHARS[0];
+/** Catch the Halal: the month's #1 player gets that month's 1-of-1 golden pal ("champ-YYYY-MM"). */
+export function championChar(id: string): Char {
+  const [y, m] = id.slice(6).split('-').map(Number);
+  let month = id.slice(6);
+  try {
+    month = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  } catch {}
+  return { id, name: `Champion ${month}`, kind: 'golden watermelon', lv: 1, about: 'One of a kind: only the #1 Catch the Halal player of this month has it.' };
+}
+export const charById = (id: string) => (/^champ-\d{4}-\d{2}$/.test(id) ? championChar(id) : CHARS.find((c) => c.id === id) ?? CHARS[0]);
 
 export interface Item {
   id: string;

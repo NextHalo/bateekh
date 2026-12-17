@@ -60,6 +60,8 @@ interface Saved {
   householdTerms: string[];
   /** Travel mode: the market is switched to `dest` for now and goes back to `home` when it ends. */
   travel: Travel | null;
+  /** Months this phone's player finished #1 in Catch the Halal (each unlocks a 1-of-1 pal). */
+  gameWins: string[];
 }
 
 const KEY = 'bateekh:v2';
@@ -90,6 +92,7 @@ const initial: Saved = {
   householdCheck: false,
   householdTerms: [],
   travel: null,
+  gameWins: [],
 };
 
 interface Store extends Saved {
@@ -138,6 +141,7 @@ interface Store extends Saved {
   setMarket: (m: string | null) => void;
   startTravel: (dest: string, days: number | null) => void;
   endTravel: () => void;
+  addGameWins: (months: string[]) => string[];
   toggleFollow: (brand: string) => void;
   setDietary: (d: string[]) => void;
   setPreferCertified: (on: boolean) => void;
@@ -458,7 +462,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
 
     addXP: (n) => setState((s) => gain(s, n)),
-    setChar: (id) => setState((s) => ({ ...s, char: id, extra: null })),
+    // A champion pal can only be chosen by the player who won it.
+    setChar: (id) => setState((s) => (/^champ-/.test(id) && !s.gameWins.includes(id.slice(6)) ? s : { ...s, char: id, extra: null })),
     wear: (id) => setState((s) => ({ ...s, worn: id })),
     setExtra: (id) => setState((s) => ({ ...s, extra: id })),
     setCurrency: (c) => setState((s) => ({ ...s, cur: c })),
@@ -484,6 +489,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setMarket: (m) => setState((s) => ({ ...s, market: m, travel: null })),
     startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),
     endTravel: () => setState((s) => ({ ...s, ...endTravel(s) })),
+    // Returns the months that are new, so the game can celebrate them once.
+    addGameWins: (months) => {
+      const fresh = months.filter((m) => /^\d{4}-\d{2}$/.test(m) && !state.gameWins.includes(m));
+      if (fresh.length) setState((s) => ({ ...s, gameWins: [...new Set([...s.gameWins, ...fresh])].sort() }));
+      return fresh;
+    },
     toggleFollow: (brand) =>
       setState((s) => {
         const k = normKey(brand);

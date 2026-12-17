@@ -36,6 +36,7 @@ import { InboxScreen } from './src/screens/InboxScreen';
 import { AskScreen } from './src/screens/AskScreen';
 import { ReceiptScreen, ReceiptsScreen } from './src/screens/ReceiptScreen';
 import { TravelScreen } from './src/screens/TravelScreen';
+import { GameScreen } from './src/screens/GameScreen';
 import { DraftScreen, DraftsScreen } from './src/screens/DraftScreens';
 import { SwapsScreen, CompareScreen } from './src/screens/SwapsScreen';
 import { AvoidScreen } from './src/screens/AvoidScreen';
@@ -88,6 +89,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'receipts': return <ReceiptsScreen nav={nav} />;
     case 'receipt': return <ReceiptScreen key={route.id ?? 'new'} nav={nav} id={route.id} />;
     case 'travel': return <TravelScreen nav={nav} />;
+    case 'game': return <GameScreen nav={nav} />;
     case 'drafts': return <DraftsScreen nav={nav} />;
     case 'draft': return <DraftScreen key={route.id ?? route.scanId ?? 'new'} nav={nav} id={route.id} scanId={route.scanId} />;
     // Legacy cloud screens: only reachable when EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1.
