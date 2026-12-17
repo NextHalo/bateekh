@@ -55,7 +55,7 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
                 <Bubble text={t("Salaam! I'm bateekh, your scanning pal.")} />
               </View>
               <T v="hero" style={{ textAlign: 'center' }}>{t('Scan it.')}{'\n'}{t('Know it.')}</T>
-              <T style={{ textAlign: 'center', color: colors.muted }}>{t('Scan a barcode to see what’s in a product, what was checked and what wasn’t, and whether the brand is on a boycott list.')}</T>
+              <T style={{ textAlign: 'center', color: colors.muted }}>{t('Scan a barcode to see if it’s halal, which ingredients are the reason, and whether the brand is on a boycott list.')}</T>
             </>
           )}
 
@@ -63,8 +63,8 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
             <>
               <T v="h1" style={{ textAlign: 'center' }}>{t('Three things, every scan')}</T>
               <Card tint={colors.green}>
-                <T v="h3">{t('Ingredient check')}</T>
-                <T>{t('Every ingredient on the label, including E-numbers and anything in brackets. You see what was checked, what wasn’t, and what to ask.')}</T>
+                <T v="h3">{t('Halal check')}</T>
+                <T>{t('Halal, Not halal or Doubtful, with the ingredient behind it, including E-numbers and anything in brackets. Works offline; HalalLens adds its view when you’re online.')}</T>
               </Card>
               <Card tint={colors.red}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

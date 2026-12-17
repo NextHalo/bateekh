@@ -20,6 +20,8 @@ import { addListItem, addToPantry, createList, lists as allLists, pantryItemFor,
 import { XP } from '../game';
 import { isWatched, unwatch, watch } from '../watch';
 import { useStore } from '../store';
+import { halalOf, reasonWhy, VERDICT_MARK, VERDICT_WORD, type HalalResult } from '../halal/verdict';
+import { halalLensFor } from '../scan';
 import { colors } from '../theme';
 import { t } from '../i18n';
 import { boycottMark, boycottWord, coverageText, findingName, findingWhy, headline, ingredientMark, ingredientWord, REASON_TEXT } from '../verdict';
@@ -40,6 +42,7 @@ const marketName = (tag: string | null | undefined) => (tag ? tag.replace(/^[a-z
 export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
   const st = useStore();
   const r = st.history.find((h) => h.id === id);
+  const { lens, retry: retryLens } = useHalalLens(r);
   if (!r) {
     return (
       <View style={{ flex: 1 }}>
@@ -51,6 +54,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
   const a = assessmentOf(r, st.avoidAll);
   const b = boycottMatchOf(r);
   const v = headline(r, st.avoidAll);
+  const hv = halalOf(r);
   const share = () => nav.go({ name: 'share', id: r.id });
   const tone = a ? STATE_LOOK[a.state] : b.state === 'listed' ? STATE_LOOK.flagged : STATE_LOOK.incomplete;
 
@@ -74,13 +78,17 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
           {st.db && r.kind !== 'demo' && <SaveButton r={r} />}
         </View>
 
-        <Card tint={tone.bg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Pal size={60} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} />
-          <View style={{ flex: 1 }}>
-            <T v="h1" style={{ color: colors.ink }} accessibilityRole="header">{v.head}</T>
-            <T>{v.sub}</T>
-          </View>
-        </Card>
+        {hv.verdict === 'not-food' || hv.unsure === 'brand-only' ? (
+          <Card tint={tone.bg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Pal size={60} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} />
+            <View style={{ flex: 1 }}>
+              <T v="h1" style={{ color: colors.ink }} accessibilityRole="header">{v.head}</T>
+              <T>{v.sub}</T>
+            </View>
+          </Card>
+        ) : (
+          <HalalCard r={r} h={hv} listed={b.state === 'listed'} lens={lens} onRetry={retryLens} nav={nav} />
+        )}
 
         <PrimaryAction r={r} a={a} nav={nav} />
 
@@ -107,8 +115,110 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
   );
 }
 
+type LensState = 'checking' | 'done' | 'failed' | 'offline' | 'off' | 'n/a';
+
+/** Asks HalalLens once the result is on screen; the on-phone verdict shows meanwhile. */
+function useHalalLens(r: ScanRecord | undefined): { lens: LensState; retry: () => void } {
+  const st = useStore();
+  const [busy, setBusy] = useState(false);
+  const [tries, setTries] = useState(0);
+  const applies = !!r && FLAGS.halalLens && r.v === 2 && !!r.list && r.list.nodes.length > 0 && r.kind !== 'demo' && !isNonFood(r);
+  useEffect(() => {
+    if (!r || !applies || !st.network) return;
+    if (r.lens?.state === 'done' && tries === 0) return;
+    if (r.lens?.state === 'failed' && tries === 0) return;
+    const ctl = new AbortController();
+    setBusy(true);
+    halalLensFor(r, ctl.signal)
+      .then((patch) => patch && st.patchScan(r.id, patch))
+      .finally(() => !ctl.signal.aborted && setBusy(false));
+    return () => ctl.abort();
+  }, [r?.id, applies, st.network, tries]);
+  const lens: LensState = !applies || !FLAGS.halalLens ? 'n/a' : busy ? 'checking' : !st.network ? 'offline' : r?.lens?.state ?? 'checking';
+  return { lens, retry: () => setTries((n) => n + 1) };
+}
+
+const VERDICT_LOOK = {
+  halal: { bg: colors.halalBg, fg: colors.halalText, mood: 'excited' },
+  certified: { bg: colors.halalBg, fg: colors.halalText, mood: 'happy' },
+  'not-halal': { bg: colors.haramBg, fg: colors.haramText, mood: 'worried' },
+  doubtful: { bg: colors.doubtBg, fg: colors.doubtText, mood: 'thinking' },
+  unknown: { bg: colors.unknownBg, fg: colors.unknownText, mood: 'thinking' },
+  'not-food': { bg: colors.unknownBg, fg: colors.unknownText, mood: 'thinking' },
+} as const;
+
+/** The halal answer, as in bateekh 1.x: big, first, with the reasons and their sources right under it. */
+function HalalCard({ r, h, listed, lens, onRetry, nav }: { r: ScanRecord; h: HalalResult; listed: boolean; lens: LensState; onRetry: () => void; nav: Nav }) {
+  const st = useStore();
+  const [all, setAll] = useState(false);
+  const look = VERDICT_LOOK[h.verdict];
+  const first = h.reasons[0];
+  const nm = (x: { name: string; inside: string | null }) => x.name + (x.inside ? ' ' + t('(in {x})', { x: x.inside }) : '');
+  const doubts = h.reasons.filter((x) => x.status === 'MUSHBOOH');
+  const sub =
+    h.verdict === 'not-halal'
+      ? t('Contains {x}.', { x: nm(first) }) + ' ' + t(reasonWhy(first))
+      : h.verdict === 'doubtful'
+        ? doubts.length === 1
+          ? t('{x}: {why}', { x: nm(first), why: t(reasonWhy(first)) })
+          : t('{x} and {n} more could come from non-halal sources. Look for a halal logo.', { x: nm(first), n: doubts.length - 1 })
+        : h.verdict === 'certified'
+          ? t('A halal label is listed for this product ({x}). bateekh hasn’t verified it.', { x: h.labels.map((l) => l.replace(/^[a-z]{2}:/, '')).join(', ') })
+          : h.verdict === 'halal'
+            ? t('No haram or doubtful ingredients found in the {n} listed.', { n: h.total })
+            : h.unsure === 'no-ingredients'
+              ? t('There’s no ingredient list for this product yet. Add it from the label to get an answer.')
+              : t('The ingredient list looks cut off, so bateekh can’t be sure. Check the pack.');
+  const shown = all ? h.reasons : h.reasons.slice(0, 3);
+  return (
+    <Card tint={look.bg} style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pal size={64} mood={look.mood} char={st.char} worn={st.worn} extra={st.extra} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T v="h1" style={{ color: look.fg }} accessibilityRole="header">{VERDICT_MARK[h.verdict] + ' ' + t(VERDICT_WORD[h.verdict])}</T>
+          {listed && <Pill label={'✕ ' + t('Also on a boycott list')} bg={colors.haramBg} fg={colors.haramText} />}
+        </View>
+      </View>
+      <T>{sub}</T>
+      {h.verdict === 'unknown' && h.unsure === 'no-ingredients' && r.kind !== 'demo' && (
+        <Btn small icon="edit" label={t('Add the ingredients')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />
+      )}
+      {shown.length > 0 && (
+        <View style={{ gap: 8 }}>
+          {h.verdict === 'certified' && <T v="bodyBold">{t('Without the label, these would be doubtful:')}</T>}
+          {shown.map((x) => (
+            <View key={x.id} style={s.reason}>
+              <T v="bodyBold" style={{ color: x.status === 'HARAM' ? colors.haramText : colors.doubtText }}>{(x.status === 'HARAM' ? '✕ ' + t('Not halal') : '? ' + t('Doubtful')) + ' · ' + nm(x)}</T>
+              <T v="small">{t(reasonWhy(x))}</T>
+              {x.explanation && x.sources.includes('HalalLens') ? <T v="small" numberOfLines={4}>{t('HalalLens: {x}', { x: x.explanation })}</T> : null}
+              <T v="small" style={{ color: colors.muted }}>{t('Source: {x}', { x: x.sources.map((src) => (src === 'bateekh' ? t('bateekh rules') : 'HalalLens')).join(' · ') })}</T>
+            </View>
+          ))}
+          {h.reasons.length > 3 && (
+            <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{all ? t('Show fewer') : t('Show all {n}', { n: h.reasons.length })}</T>
+            </Pressable>
+          )}
+        </View>
+      )}
+      <View style={{ gap: 2 }}>
+        <T v="small">
+          {t('Checked with bateekh’s halal rules')}
+          {lens === 'checking' ? ' · ' + t('asking HalalLens…') : lens === 'done' ? ' · ' + t('HalalLens answered for {a} of {b}', { a: h.halalLensAnswered, b: h.total }) : lens === 'offline' ? ' · ' + t('HalalLens skipped (internet lookups are off)') : ''}
+        </T>
+        {lens === 'failed' && (
+          <Pressable accessibilityRole="button" onPress={onRetry} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Couldn’t reach HalalLens. Try again')}</T>
+          </Pressable>
+        )}
+        <T v="small" style={{ color: colors.muted }}>{t('Based on the ingredient list. Scholars differ on some ingredients; when unsure, look for a trusted halal logo.')}</T>
+      </View>
+    </Card>
+  );
+}
+
 function StatePill({ mark, label, bg, fg }: { mark: string; label: string; bg: string; fg: string }) {
-  return <Pill label={`${mark} ${label}`} bg={bg} fg={fg} />;
+  return <Pill label={mark ? `${mark} ${label}` : label} bg={bg} fg={fg} />;
 }
 
 function FindingRow({ f, open, onToggle }: { f: Finding; open: boolean; onToggle: () => void }) {
@@ -147,19 +257,62 @@ function FindingRow({ f, open, onToggle }: { f: Finding; open: boolean; onToggle
   );
 }
 
+/** Every ingredient with its halal status (and avoid-list hits), worst first. */
 function IngredientCard({ r, a, nav }: { r: ScanRecord; a: IngredientAssessment; nav: Nav }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [showRoutine, setShowRoutine] = useState(false);
+  const [showRest, setShowRest] = useState(false);
   const st = useStore();
   const cert = certificationOf(r);
-  const look = STATE_LOOK[a.state];
-  const attention = a.findings.filter((f) => f.kind === 'flagged' || f.kind === 'needs-check' || f.kind === 'unresolved' || f.kind === 'error');
-  const routine = a.findings.filter((f) => f.kind === 'ok' || f.kind === 'not-food');
+  const h = halalOf(r);
+  const byId = new Map(h.reasons.map((x) => [x.id, x]));
+  const avoidById = new Map(a.findings.filter((f) => f.source === 'avoid-list').map((f) => [f.node.id, f]));
+  const dictById = new Map(a.findings.filter((f) => f.dict).map((f) => [f.node.id, f]));
+  type Row = { id: string; name: string; rank: number };
+  const rows: Row[] = a.findings.map((f) => {
+    const x = byId.get(f.node.id);
+    const rank = x?.status === 'HARAM' ? 0 : avoidById.has(f.node.id) ? 1 : x ? 2 : 3;
+    return { id: f.node.id, name: findingName(f), rank };
+  });
+  rows.sort((p, q) => p.rank - q.rank);
+  const top = rows.filter((x) => x.rank < 3);
+  const rest = rows.filter((x) => x.rank === 3);
+  const row = (x: Row) => {
+    const reason = byId.get(x.id);
+    const avoid = avoidById.get(x.id);
+    const look = reason?.status === 'HARAM' || avoid ? STATE_LOOK.flagged : reason ? STATE_LOOK['needs-check'] : STATE_LOOK['no-flags'];
+    const word = reason?.status === 'HARAM' ? '✕ ' + t('Not halal') : avoid ? '! ' + t('On your avoid list') : reason ? '? ' + t('Doubtful') : '✓ ' + t('No issue');
+    const f = dictById.get(x.id);
+    const expandable = !!(reason || avoid || f);
+    return (
+      <Pressable key={x.id} accessibilityRole="button" disabled={!expandable} accessibilityState={{ expanded: open === x.id }} onPress={() => setOpen(open === x.id ? null : x.id)} style={s.ing}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T v="bodyBold" style={{ flex: 1 }}>{x.name}</T>
+          <StatePill mark="" label={word} bg={look.bg} fg={look.fg} />
+        </View>
+        {open === x.id && (
+          <View style={{ gap: 6, paddingTop: 6 }}>
+            {reason && <T>{t(reasonWhy(reason))}</T>}
+            {reason?.explanation ? <T v="small">{t('HalalLens: {x}', { x: reason.explanation })}</T> : null}
+            {avoid && <T>{findingWhy(avoid)}</T>}
+            {f?.concern && reason && (
+              <View style={{ gap: 2 }}>
+                <T v="bodyBold">{t('Ask the manufacturer')}</T>
+                {CONCERN_TEXT[f.concern].ask.map((q) => <T key={q} selectable>• {t(q, { x: f.node.text })}</T>)}
+              </View>
+            )}
+            {f?.dict && (
+              <Pressable accessibilityRole="link" onPress={() => openWeb(f.dict!.entry.source)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T v="small" style={{ textDecorationLine: 'underline' }}>{t('See the source entry')}</T>
+              </Pressable>
+            )}
+          </View>
+        )}
+      </Pressable>
+    );
+  };
   return (
     <Card>
-      <T v="label">{t('Ingredient evidence')}</T>
-      <StatePill mark={ingredientMark[a.state]} label={ingredientWord(a.state)} bg={look.bg} fg={look.fg} />
-      <T v="bodyBold">{coverageText(a)}</T>
+      <T v="label">{t('Ingredients')}</T>
       <View style={s.row}>
         <Icon name="shield" size={18} color={colors.muted} />
         <T v="small" style={{ flex: 1 }}>
@@ -168,24 +321,15 @@ function IngredientCard({ r, a, nav }: { r: ScanRecord; a: IngredientAssessment;
             : t('Certification: none found. Look for a trusted certifier’s logo on the pack.')}
         </T>
       </View>
-      {a.state !== 'no-flags' && a.reasons.length > 0 && (
-        <View style={{ gap: 4 }}>
-          {a.reasons.map((x) => (
-            <T key={x} v="small">• {t(REASON_TEXT[x] ?? x)}</T>
-          ))}
-        </View>
-      )}
-      {attention.slice(0, 40).map((f) => (
-        <FindingRow key={f.node.id} f={f} open={open === f.node.id} onToggle={() => setOpen(open === f.node.id ? null : f.node.id)} />
-      ))}
-      {attention.length > 40 && <T v="small">{t('+{n} more not shown', { n: attention.length - 40 })}</T>}
-      {routine.length > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => { if (!showRoutine) st.progress('ingred'); setShowRoutine(!showRoutine); }} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{showRoutine ? t('Hide routine ingredients') : t('Show {n} routine ingredients', { n: routine.length })}</T>
+      {h.unsure && h.unsure !== 'brand-only' && <T v="small">• {t(REASON_TEXT[h.unsure === 'no-ingredients' ? 'no-ingredients' : 'text-incomplete'])}</T>}
+      {top.map(row)}
+      {rest.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => { if (!showRest) st.progress('ingred'); setShowRest(!showRest); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{showRest ? t('Hide the other ingredients') : t('Show {n} other ingredients', { n: rest.length })}</T>
         </Pressable>
       )}
-      {showRoutine && routine.map((f) => <FindingRow key={f.node.id} f={f} open={open === f.node.id} onToggle={() => setOpen(open === f.node.id ? null : f.node.id)} />)}
-      {a.state === 'incomplete' && r.kind !== 'demo' && (
+      {showRest && rest.map(row)}
+      {h.unsure === 'incomplete' && r.kind !== 'demo' && (
         <Btn label={t('Complete the check')} icon="edit" kind="secondary" onPress={() => nav.go({ name: 'manual', editId: r.id })} />
       )}
       <T v="small">{t('Packaging is still the best guide for allergies. Always read the label.')}</T>
@@ -248,7 +392,8 @@ function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof asse
   useEffect(() => {
     if (st.db) pantryItemFor(st.db, key).then((x) => setInPantry(!!x));
   }, [key, st.db, st.dataVersion]);
-  const incomplete = a && a.state === 'incomplete' && r.kind !== 'demo';
+  // Only when the ingredient text itself is cut off; a missing list has its own button on the verdict card.
+  const incomplete = !!a && halalOf(r).unsure === 'incomplete' && r.kind !== 'demo';
   async function addToList() {
     if (!st.db) return;
     const ls = await allLists(st.db);
@@ -470,6 +615,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 }
 
 const s = StyleSheet.create({
+  reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },
   sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
   photo: { width: 84, height: 84, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
   placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },

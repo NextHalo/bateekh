@@ -111,6 +111,8 @@ interface Store extends Saved {
   clearNotice: () => void;
   /** Short confirmation at the bottom of the screen. */
   say: (message: string) => void;
+  /** Updates one saved scan (memory and database). */
+  patchScan: (id: string, patch: Partial<ScanRecord>) => void;
   finishOnboarding: () => void;
   addScan: (r: ScanRecord) => void;
   /** obs: a real Open Prices observation the person kept unchanged; saved as a price record. */
@@ -381,6 +383,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     progress: (id, n = 1) => setState((s) => progressIn(s, id, n)),
     award: (id) => setState((s) => awardIn(s, id)),
     say,
+    patchScan: patchRecord,
     rewardOnce: (key, xp, badge) =>
       setState((s) => {
         if (s.rewarded.includes(key)) return s;

@@ -101,9 +101,9 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 
 ```
 Test Suites: 12 passed, 12 total
-Tests:       91 passed, 91 total
+Tests:       100 passed, 100 total
 tsc --noEmit: 0 errors
-i18n: 0 missing in ar/ur/ms/id/tr (738 keys), 0 placeholder mismatches
+i18n: 0 missing in ar/ur/ms/id/tr (769 keys), 0 placeholder mismatches
 ```
 
 Added in M3: pantry attention rules (dates, low stock), unambiguous dates, list files (round trip with leading zeros, malformed files and rows, newer version, duplicates: add up / skip / keep both, different units), share text, repeat shop, quantity validation, household profiles.
@@ -120,6 +120,9 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 - 2026-12-17 — Owner: hold pushes until Milestone 2 is complete.
 - 2026-12-17 — Saved scans are re-matched against current lists (so imported lists and the personal avoid list apply to history).
 - 2026-12-17 — Watch refresh runs only in the foreground (no background task), to avoid new permissions and battery use.
+- 2026-12-17 — **Owner: bring back the 1.x halal verdict as the main result.** Halal / Halal (certified on label) / Not halal / Doubtful / Not sure, from bateekh's own rule list (`src/halal/rules.ts`, offline) plus HalalLens when online (now ON by default, respects the network switch; build with `EXPO_PUBLIC_BATEEKH_HALALLENS=0` to disable). Owner choices: doubtful-source ingredients → Doubtful; a halal label wins over Doubtful but never over Not halal. This replaces the brief's "no single halal verdict" stance by the owner's decision. Every reason shows its source (bateekh rules / HalalLens). Review the rule list with `npx tsx tools/audit_halal_rules.ts --all`.
+- 2026-12-17 — HalalLens is asked after the result is on screen (instant on-phone verdict first); results saved with `lens` status and retry.
+- 2026-12-17 — Watch alerts: one recipe change = one inbox item (halal verdict change leads; ingredients/state changes in the same refresh are folded into it).
 - 2026-12-17 — Navigation stays custom (no expo-router): one stack per tab, screens kept mounted while hidden.
 - 2026-12-17 — "Different company?" on a boycott match is a local, per-list dismissal with undo, never an edit of the list; "Report to the list" uses the share sheet (no network).
 - 2026-12-17 — Owner accepted Google ML Kit for camera barcode scanning on Android (expo-camera). Earlier note — no new use of Google ML Kit: gallery barcode scanning (expo-camera `scanFromURLAsync` uses ML Kit on Android) left out. See open question 5.
@@ -130,11 +133,16 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 - 2026-12-17 — OFF User-Agent contact set to support@getbateekh.com (owner-supplied address).
 - 2026-12-17 — Owner-match on the boycott list is shown as "matched the owner company given by Open Food Facts", never inferred from spelling.
 
+### Halal verdict (owner request, 2026-12-17) · ✅
+
+`src/halal/rules.ts` (rule list, multilingual via the ingredient dictionary's English names), `src/halal/verdict.ts` (combines rules + HalalLens + label), big verdict card at the top of results, ingredient card shows each ingredient's status, verdict in history rows, Home "worth another look", pantry attention ("Not halal"), share card, scan basket, watch alerts. Onboarding and Home copy lead with halal. 9 new tests; rule audit tool `tools/audit_halal_rules.ts`. **Needs a scholar's review of the rule list before release.**
+
 ## Open questions for the owner
 
 1. ~~Tech for Palestine permission~~ — obtained 2026-12-17. Upstream data is dated 2024-02-19.
 2. ~~Open Food Facts taxonomy permission~~ — obtained 2026-12-17.
 3. Native-speaker review of `src/i18n/v2.ts` (ar, ur, ms, id, tr).
+6. Scholar / certifier review of the halal rule list (`npx tsx tools/audit_halal_rules.ts --all` prints how every known ingredient is treated). Edge cases chosen for now: carmine/shellac = Doubtful; vinegar = fine; fish/seafood = fine; cheese/whey/rennet = Doubtful; flavourings = Doubtful; 'bacon flavour' = Doubtful.
 4. Pushing: owner decided (2026-12-17) to **wait** until Milestone 2 is in. Milestone 3 is now also local. Ask before pushing.
 5. ~~**Android camera uses Google ML Kit.**~~ **Owner decision 2026-12-17: accept ML Kit for the existing camera scan.** (Original note:) expo-camera 58 on Android reads barcodes with `com.google.mlkit:barcode-scanning` (it did in 1.x too). The brief excludes ML Kit. Options: (a) accept it for the existing camera scan, (b) build with `expo.camera.barcode-scanner-enabled=false` and add an open-source decoder (e.g. ZXing via a native module), which needs a native build and testing on devices. Not changed until the owner decides. iOS uses Apple's own scanner.
 

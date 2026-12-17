@@ -17,6 +17,7 @@ import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { addListItem, addToPantry, createList, lists as allLists, productKeyOf } from '../db/repo';
 import { XP } from '../game';
+import { halalOf, VERDICT_MARK, VERDICT_WORD } from '../halal/verdict';
 import { t } from '../i18n';
 
 type Mode = 'barcode' | 'brand' | 'ingredient';
@@ -76,7 +77,8 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
     try {
       const r = await scanBarcode(code);
       st.addScan(r);
-      setTray((tr) => tr.map((x) => (x.code === code ? { ...x, status: 'done', id: r.id, name: r.name } : x)));
+      const hv = halalOf(r).verdict;
+      setTray((tr) => tr.map((x) => (x.code === code ? { ...x, status: 'done', id: r.id, name: r.name, note: hv === 'not-food' ? t('Not food') : `${VERDICT_MARK[hv]} ${t(VERDICT_WORD[hv])}` } : x)));
     } catch (e) {
       const kind = e instanceof ProductNotFound ? 'not-found' : e instanceof NetError ? e.kind : 'service';
       if (kind !== 'not-found') st.addPending(code, kind);
@@ -254,7 +256,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
             {(review ? tray : tray.slice(0, 3)).map((x) => (
               <Pressable key={x.code} accessibilityRole="button" disabled={!x.id} onPress={() => x.id && nav.go({ name: 'result', id: x.id })} style={s.trayRow}>
                 <T v="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{x.name ?? x.code}</T>
-                <T v="small">{x.status === 'looking' ? t('Looking up…') : x.status === 'failed' ? x.note : t('Open')}</T>
+                <T v="small">{x.status === 'looking' ? t('Looking up…') : x.note ?? t('Open')}</T>
               </Pressable>
             ))}
             {!review ? (

@@ -13,7 +13,8 @@ import { assessmentOf, boycottMatchOf, boycottOf, type ScanRecord } from '../sca
 import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { DEMO } from '../demo';
-import { boycottWord, coverageText, headline, ingredientMark, ingredientWord } from '../verdict';
+import { boycottWord, coverageText, headline, verdictColours } from '../verdict';
+import { halalOf, VERDICT_MARK, VERDICT_WORD } from '../halal/verdict';
 import { t } from '../i18n';
 import { niceError } from '../errors';
 
@@ -27,7 +28,7 @@ export function shareText(r: ScanRecord) {
   const m = boycottMatchOf(r);
   return [
     `${r.name}${r.brand ? ` (${r.brand})` : ''}: ${v.head}`,
-    a ? `${t('Ingredients')}: ${ingredientWord(a.state)} · ${coverageText(a)}` : '',
+    a ? `${t('Halal check')}: ${VERDICT_MARK[halalOf(r).verdict]} ${t(VERDICT_WORD[halalOf(r).verdict])} · ${coverageText(a)}` : '',
     `${t('Boycott lists')}: ${boycottWord(m)}${m.state === 'listed' && m.list ? ` (${t(m.list.name)})` : ''}`,
     r.source ? t('Source: {x}, {d}', { x: t(r.source.name), d: new Date(r.source.retrievedAt).toLocaleDateString() }) : '',
     r.kind === 'demo' ? t('Demo sample, not a real product record') : '',
@@ -69,7 +70,8 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
   const a = assessmentOf(r);
   const m = boycottMatchOf(r);
   const b = boycottOf(r);
-  const hs = a?.state === 'flagged' ? { bg: colors.haramBg, fg: colors.haramText } : a?.state === 'needs-check' ? { bg: colors.doubtBg, fg: colors.doubtText } : a?.state === 'no-flags' ? { bg: colors.halalBg, fg: colors.halalText } : { bg: colors.unknownBg, fg: colors.unknownText };
+  const hv = halalOf(r).verdict;
+  const hs = verdictColours(hv, colors);
   const story = fmt === 'story';
 
   return (
@@ -98,8 +100,8 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={[s.tile, { backgroundColor: hs.bg }]}>
-              <T style={[s.tileLabel, { color: hs.fg }]}>{t('INGREDIENTS')}</T>
-              <T style={[s.tileValue, { color: hs.fg }]} numberOfLines={2}>{a ? `${ingredientMark[a.state]} ${ingredientWord(a.state)}` : '–'}</T>
+              <T style={[s.tileLabel, { color: hs.fg }]}>{t('HALAL CHECK')}</T>
+              <T style={[s.tileValue, { color: hs.fg }]} numberOfLines={2}>{hv === 'not-food' ? '–' : `${VERDICT_MARK[hv]} ${t(VERDICT_WORD[hv])}`}</T>
               {a ? <T style={[s.tileLabel, { color: hs.fg }]} numberOfLines={1}>{coverageText(a)}</T> : null}
             </View>
             <View style={[s.tile, { backgroundColor: b ? colors.ink : colors.card }]}>

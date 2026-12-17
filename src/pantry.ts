@@ -2,8 +2,9 @@
 // low-stock level the person set, and the latest saved result for that product.
 import type { PantryItem } from './db/repo';
 import { assessmentOf, boycottMatchOf, isNonFood, type ScanRecord } from './scan';
+import { halalOf } from './halal/verdict';
 
-export type Attention = 'expired' | 'expiring' | 'low' | 'review' | 'listed';
+export type Attention = 'expired' | 'expiring' | 'low' | 'not-halal' | 'review' | 'listed';
 
 /** Days from `today` to an ISO date (YYYY-MM-DD). Negative = past. */
 export function daysUntil(iso: string, today = new Date()): number | null {
@@ -24,7 +25,9 @@ export function attentionOf(item: Pick<PantryItem, 'expiry' | 'low_stock' | 'qua
   if (item.low_stock != null && item.quantity <= item.low_stock) out.push('low');
   if (record) {
     const a = isNonFood(record) ? null : assessmentOf(record, opts.avoid ?? []);
-    if (a && (a.state === 'flagged' || a.state === 'needs-check' || a.state === 'incomplete')) out.push('review');
+    const v = halalOf(record).verdict;
+    if (v === 'not-halal') out.push('not-halal');
+    else if (v === 'doubtful' || v === 'unknown' || a?.state === 'flagged') out.push('review');
     if (boycottMatchOf(record).state === 'listed') out.push('listed');
   }
   return out;
@@ -34,6 +37,7 @@ export const ATTENTION_LABEL: Record<Attention, string> = {
   expired: 'Past its date',
   expiring: 'Use soon',
   low: 'Running low',
+  'not-halal': 'Not halal',
   review: 'Needs a check',
   listed: 'On a boycott list',
 };

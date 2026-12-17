@@ -8,6 +8,7 @@ import type { SqlDriver } from './db/driver';
 import { GUEST, productKeyOf } from './db/repo';
 import { assessmentOf, boycottMatchOf, certificationOf, scanBarcode, type ScanRecord } from './scan';
 import { normKey } from './text/normalize';
+import { halalOf } from './halal/verdict';
 
 export const WATCH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
@@ -18,6 +19,8 @@ export interface Snapshot {
   boycott: string | null;
   owner: string | null;
   halalLabel: boolean | null;
+  /** The halal verdict (added in 2.0 M4; older snapshots don't have it). */
+  halal?: string | null;
 }
 export type WatchField = keyof Snapshot;
 
@@ -44,6 +47,7 @@ export function snapshotOf(r: ScanRecord): Snapshot {
     boycott: b.state === 'listed' || b.state === 'no-match' ? b.state : null,
     owner: r.owner ? normKey(r.owner) || null : null,
     halalLabel: r.labels ? certificationOf(r).state === 'label-claim' : null,
+    halal: halalOf(r).verdict,
   };
 }
 
@@ -62,10 +66,16 @@ export function diffSnapshots(old: Snapshot | null, cur: Snapshot): { field: Wat
       continue;
     }
     if (empty(cur[f]) || same(old[f], cur[f])) continue;
+    // Field is new in this version, data went missing, or the first time there was enough to judge: not a change.
+    if (f === 'halal' && (old[f] === undefined || cur[f] === 'unknown' || old[f] === 'unknown')) continue;
     if (f === 'ingredients' && empty(old[f])) continue; // first time we have text: not a change
     out.push({ field: f, old: old[f], new: cur[f] });
   }
-  return out;
+  // One recipe change moves several of these at once. Report it once, as the most meaningful:
+  // the halal verdict, then a newly flagged avoid-list item, then the check result, then the text.
+  const RECIPE: WatchField[] = ['halal', 'flagged', 'state', 'ingredients'];
+  const lead = RECIPE.find((f) => out.some((d) => d.field === f));
+  return out.filter((d) => !RECIPE.includes(d.field) || d.field === lead);
 }
 
 // ---------- storage ----------
@@ -141,7 +151,7 @@ export async function refreshWatched(
       }
       // Keep earlier values for fields that came back empty, so a gap and a refill isn't a change.
       const merged: Snapshot = { ...cur };
-      if (old) for (const f of Object.keys(cur) as WatchField[]) if (empty(cur[f]) && !empty(old[f])) (merged as any)[f] = old[f];
+      if (old) for (const f of Object.keys(cur) as WatchField[]) if ((empty(cur[f]) || (f === 'halal' && cur[f] === 'unknown')) && !empty(old[f])) (merged as any)[f] = old[f];
       await db.run('UPDATE watches SET snapshot_json = ?, last_checked = ?, last_error = NULL, name = ? WHERE profile_id = ? AND product_key = ?', [
         JSON.stringify(merged), now, r.name || w.name, opts.profile ?? GUEST, w.product_key,
       ]);

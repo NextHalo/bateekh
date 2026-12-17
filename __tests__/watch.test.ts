@@ -29,11 +29,11 @@ test('a recipe change is one inbox item, however many times it is seen (regressi
   const r1 = await refreshWatched(db, { now: DAY, lookup });
   const r2 = await refreshWatched(db, { now: 2 * DAY, lookup });
   const r3 = await refreshWatched(db, { now: 3 * DAY, lookup, force: true });
-  expect([r1.newEvents, r2.newEvents, r3.newEvents]).toEqual([2, 0, 0]); // ingredients + result state
+  expect([r1.newEvents, r2.newEvents, r3.newEvents]).toEqual([1, 0, 0]); // one change, reported once
   const items = await inbox(db);
-  expect(items.map((i) => i.field).sort()).toEqual(['ingredients', 'state']);
-  expect(items.find((i) => i.field === 'state')).toMatchObject({ old: 'incomplete', new: 'needs-check', name: 'Wafer' });
-  expect(await unreadCount(db)).toBe(2);
+  expect(items.map((i) => i.field)).toEqual(['halal']);
+  expect(items[0]).toMatchObject({ old: 'halal', new: 'doubtful', name: 'Wafer' });
+  expect(await unreadCount(db)).toBe(1);
   await markReviewed(db);
   expect(await unreadCount(db)).toBe(0);
 });

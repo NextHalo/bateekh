@@ -6,6 +6,12 @@ import type { BoycottMatch, BoycottState } from './boycott';
 import { CONCERN_TEXT } from './ingredients/dictionary';
 import { t } from './i18n';
 import { assessmentOf, boycottMatchOf, isNonFood, type ScanRecord } from './scan';
+import { halalOf, VERDICT_MARK, VERDICT_WORD, type HalalVerdict } from './halal/verdict';
+
+/** Colours for each halal verdict (background, text). */
+export function verdictColours(v: HalalVerdict, c: { halalBg: string; halalText: string; haramBg: string; haramText: string; doubtBg: string; doubtText: string; unknownBg: string; unknownText: string }) {
+  return v === 'halal' || v === 'certified' ? { bg: c.halalBg, fg: c.halalText } : v === 'not-halal' ? { bg: c.haramBg, fg: c.haramText } : v === 'doubtful' ? { bg: c.doubtBg, fg: c.doubtText } : { bg: c.unknownBg, fg: c.unknownText };
+}
 
 export const ingredientWord = (s: IngredientState) => t(STATE_LABEL[s]);
 /** Symbol shown next to the words, so meaning never depends on colour alone. */
@@ -81,6 +87,23 @@ export function headline(r: ScanRecord, avoid: string[] = []): Headline {
       sub: listed ? t('{b} is on {list}.', { b: b.entry!.n, list: t(b.list!.name) }) : b.state === 'unavailable' ? t('No boycott list is loaded on this phone, so this brand was not checked.') : t('This only checks boycott lists, not ingredients.'),
       mood: listed ? 'worried' : 'thinking',
     };
+  }
+  // Food products lead with the halal verdict (bateekh rules + HalalLens + label), as in 1.x.
+  const h = halalOf(r);
+  if (h.verdict !== 'not-food') {
+    const first = h.reasons[0];
+    const nm = first ? first.name + (first.inside ? ' ' + t('(in {x})', { x: first.inside }) : '') : '';
+    const avoidHit = a.findings.find((f) => f.source === 'avoid-list');
+    const extra = [avoidHit ? t('{x} is on your avoid list.', { x: findingName(avoidHit) }) : '', listed ? boycottWord(b) + '.' : ''].filter(Boolean).join(' ');
+    const sub =
+      h.verdict === 'not-halal' ? t('Contains {x}.', { x: nm })
+      : h.verdict === 'doubtful' ? (h.reasons.length === 1 ? t('{x} could come from a non-halal source.', { x: nm }) : t('{x} and {n} more could come from non-halal sources. Look for a halal logo.', { x: nm, n: h.reasons.length - 1 }))
+      : h.verdict === 'certified' ? t('A halal label is listed. bateekh hasn’t verified it.')
+      : h.verdict === 'halal' ? t('No haram or doubtful ingredients found in the {n} listed.', { n: h.total })
+      : h.unsure === 'no-ingredients' ? t('There’s no ingredient list for this product yet.')
+      : t('The ingredient list looks cut off, so bateekh can’t be sure.');
+    const mood: Mood = h.verdict === 'not-halal' || listed || avoidHit ? 'worried' : h.verdict === 'halal' ? 'excited' : h.verdict === 'certified' ? 'happy' : 'thinking';
+    return { head: VERDICT_MARK[h.verdict] + ' ' + t(VERDICT_WORD[h.verdict]), sub: [sub, extra].filter(Boolean).join(' '), mood };
   }
   const top = a.findings[0];
   switch (a.state) {

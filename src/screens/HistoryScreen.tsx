@@ -10,6 +10,8 @@ import { formatMoney } from '../money';
 import type { Nav } from '../nav';
 import { assessmentOf, boycottMatchOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
+import { halalOf, VERDICT_MARK, VERDICT_WORD } from '../halal/verdict';
+import { verdictColours } from '../verdict';
 import { colors } from '../theme';
 import { t } from '../i18n';
 
@@ -17,14 +19,17 @@ export function ScanRow({ r, onPress }: { r: ScanRecord; onPress: () => void }) 
   const st = useStore();
   const a = assessmentOf(r, st.avoidAll);
   const b = boycottMatchOf(r);
-  const look = a?.state === 'flagged' ? [colors.haramBg, colors.haramText] : a?.state === 'needs-check' ? [colors.doubtBg, colors.doubtText] : a?.state === 'no-flags' ? [colors.halalBg, colors.halalText] : [colors.unknownBg, colors.unknownText];
+  const hv = halalOf(r).verdict;
+  const look = verdictColours(hv, colors);
+  const avoidHit = a?.findings.some((f) => f.source === 'avoid-list');
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { transform: [{ translateY: 2 }] }]}>
       {r.imageUrl ? <Image source={{ uri: r.imageUrl }} style={s.thumb} /> : <View style={[s.thumb, { alignItems: 'center', justifyContent: 'center' }]}><Slice size={30} /></View>}
       <View style={{ flex: 1, gap: 4 }}>
         <T v="bodyBold" numberOfLines={1}>{r.name}</T>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-          {a && <Pill label={`${ingredientMark[a.state]} ${ingredientWord(a.state)}`} bg={look[0]} fg={look[1]} shadow={false} />}
+          {hv !== 'not-food' && r.kind !== 'brand' && <Pill label={`${VERDICT_MARK[hv]} ${t(VERDICT_WORD[hv])}`} bg={look.bg} fg={look.fg} shadow={false} />}
+          {avoidHit && <Pill label={'! ' + t('On your avoid list')} bg={colors.haramBg} fg={colors.haramText} shadow={false} />}
           {b.state === 'listed' && <Pill label={`${boycottMark.listed} ${boycottWord(b)}`} fg={colors.cream} bg={colors.boycott} shadow={false} />}
           {r.kind === 'demo' && <Pill label={t('Demo sample')} shadow={false} />}
           {r.kept != null && <T v="small">{t('Put back · est. {x}', { x: formatMoney(r.kept, st.currency) })}</T>}

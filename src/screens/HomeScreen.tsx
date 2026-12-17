@@ -6,6 +6,7 @@ import { lists as allLists, listPantry } from '../db/repo';
 import { niceError } from '../errors';
 import { scanBarcode, scanSample, assessmentOf, isNonFood } from '../scan';
 import { SAMPLES } from '../demo';
+import { halalOf } from '../halal/verdict';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
 import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
@@ -43,12 +44,12 @@ export function HomeScreen({ nav }: { nav: Nav }) {
     .filter((h) => h.kind !== 'demo' && !isNonFood(h))
     .slice(0, 30)
     .filter((h) => {
-      const a = assessmentOf(h, st.avoidAll);
-      return a && (a.state === 'flagged' || a.state === 'needs-check' || a.state === 'incomplete');
+      const v = halalOf(h).verdict;
+      return v === 'not-halal' || v === 'doubtful' || v === 'unknown' || assessmentOf(h, st.avoidAll)?.state === 'flagged';
     })
     .slice(0, 3);
 
-  const line = fresh ? t('Salaam! Scan something and I’ll show you what’s in it.') : mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
+  const line = fresh ? t('Salaam! Scan something and I’ll tell you if it’s halal.') : mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
 
   return (
     <Screen style={{ gap: 20 }}>
@@ -77,7 +78,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </View>
       </View>
 
-      <Btn label={t('Scan a product')} kind="scan" icon="scan" onPress={() => nav.go({ name: 'scan' })} />
+      <Btn label={t('Scan for halal')} kind="scan" icon="scan" onPress={() => nav.go({ name: 'scan' })} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}><Btn label={t('Search')} icon="search" kind="secondary" small onPress={() => nav.go({ name: 'explore' })} /></View>
         <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>

@@ -47,12 +47,23 @@ export interface ScanRecord {
   source?: ProductSource | null;
   boycottMatch?: BoycottMatch;
 
+  /** When HalalLens was asked about this product, and how it went. */
+  lens?: { at: number; state: 'done' | 'failed' };
   // ---- v1 fields (scans saved before 2.0) ----
   halal?: HalalStatus;
   ingredients?: IngredientResult[];
 }
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Asks HalalLens about a saved scan's ingredients. Returns the patch to store, or null when it doesn't apply. */
+export async function halalLensFor(r: ScanRecord, signal?: AbortSignal): Promise<Pick<ScanRecord, 'checks' | 'lens'> | null> {
+  if (!FLAGS.halalLens || r.v !== 2 || !r.list || r.list.nodes.length === 0 || r.kind === 'demo' || isNonFood(r)) return null;
+  const checks = await runChecks(r.list, signal);
+  if (signal?.aborted) return null;
+  const failed = checks.length > 0 && checks.every((c) => c.outcome === 'ERROR');
+  return { checks: failed ? r.checks ?? [] : checks, lens: { at: Date.now(), state: failed ? 'failed' : 'done' } };
+}
 
 async function runChecks(list: IngredientList, signal?: AbortSignal): Promise<IngredientCheck[]> {
   if (!FLAGS.halalLens) return [];
@@ -71,7 +82,8 @@ function community(barcode: string | null, name: string, brand: string | null) {
 
 export async function scanBarcode(barcode: string, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
   const p = await lookupBarcode(barcode, opts);
-  const checks = await runChecks(p.ingredients, opts.signal);
+  // HalalLens is asked after the result is on screen (see halalLensFor), so the verdict is instant.
+  const checks: IngredientCheck[] = [];
   const brand = p.brands[0] ?? null;
   const boycottMatch = matchBoycott({ brands: p.brands, owner: p.owner });
   return {
@@ -124,7 +136,7 @@ export function scanBrand(name: string): ScanRecord {
 /** One or more ingredients the person typed, e.g. "gelatin" or "E471, E120". */
 export async function scanIngredients(text: string, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
   const list = parseIngredientText(text, { source: 'manual' });
-  const checks = await runChecks(list, opts.signal);
+  const checks: IngredientCheck[] = [];
   return {
     id: newId(),
     at: Date.now(),
@@ -146,7 +158,7 @@ export async function scanIngredients(text: string, opts: { signal?: AbortSignal
 /** A product typed or pasted by hand, e.g. when the barcode isn't in Open Food Facts yet. */
 export async function manualProduct(m: { name: string; brand?: string; barcode?: string; ingredientsText: string; quantity?: string }, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
   const list = parseIngredientText(m.ingredientsText, { source: 'manual' });
-  const checks = await runChecks(list, opts.signal);
+  const checks: IngredientCheck[] = [];
   const brand = m.brand?.trim() || null;
   const boycottMatch = brand ? matchBoycott({ brands: [brand] }) : undefined;
   return {
@@ -199,7 +211,7 @@ export function scanSample(p: SampleProduct): ScanRecord {
 
 /** Older (v1) scans stored only per-ingredient statuses from HalalLens, possibly cut at 30 items.
  *  They are re-read as an incomplete check: concerns stay visible, nothing is upgraded to "no flags". */
-function legacyListAndChecks(r: ScanRecord): { list: IngredientList; checks: IngredientCheck[] } {
+export function legacyListAndChecks(r: ScanRecord): { list: IngredientList; checks: IngredientCheck[] } {
   const items = r.ingredients ?? [];
   const nodes: IngredientNode[] = items.map((x, i) => ({ id: String(i + 1), text: x.name, raw: x.name, percent: null, eNumber: null, children: [] }));
   const list: IngredientList = { nodes, originalText: items.map((i) => i.name).join(', '), language: null, source: 'off-structured', retrievedAt: r.at, market: null, complete: false, issues: ['truncated'] };

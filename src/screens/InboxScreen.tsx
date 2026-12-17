@@ -7,6 +7,7 @@ import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { STATE_LABEL } from '../assess';
+import { VERDICT_WORD, type HalalVerdict } from '../halal/verdict';
 import { inbox, markReviewed, unwatch, watched, type WatchEvent } from '../watch';
 
 function describe(e: WatchEvent): string {
@@ -21,6 +22,8 @@ function describe(e: WatchEvent): string {
       return e.new === 'listed' ? t('The brand now matches a boycott list.') : t('The brand no longer matches a boycott list.');
     case 'owner':
       return t('The owner company listed changed to "{x}".', { x: String(e.new) });
+    case 'halal':
+      return t('Halal check changed: {a} → {b}', { a: t(VERDICT_WORD[e.old as HalalVerdict] ?? String(e.old ?? '?')), b: t(VERDICT_WORD[e.new as HalalVerdict] ?? String(e.new)) });
     case 'halalLabel':
       return e.new ? t('A halal label is now listed for this product (not verified by bateekh).') : t('The halal label is no longer listed for this product.');
   }
