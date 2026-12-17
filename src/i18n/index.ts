@@ -9,6 +9,7 @@ import ms from './ms.json';
 import tr from './tr.json';
 import ur from './ur.json';
 import { EXTRA } from './extra';
+import { V2 } from './v2';
 
 export const LANGS = [
   { code: 'en', name: 'English' },
@@ -21,7 +22,7 @@ export const LANGS = [
 export type Lang = (typeof LANGS)[number]['code'];
 
 const DICTS: Record<string, Record<string, string>> = Object.fromEntries(
-  Object.entries({ ar, id, ms, tr, ur } as Record<string, Record<string, string>>).map(([k, d]) => [k, { ...d, ...EXTRA[k] }]),
+  Object.entries({ ar, id, ms, tr, ur } as Record<string, Record<string, string>>).map(([k, d]) => [k, { ...d, ...EXTRA[k], ...V2[k] }]),
 );
 const RTL_LANGS: Lang[] = ['ar', 'ur'];
 

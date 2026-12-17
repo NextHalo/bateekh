@@ -189,4 +189,3 @@ export function demoIngredient(name: string): { name: string; status: HalalStatu
 }
 
 /** A made-up starting figure for "everyone on bateekh" so the demo total isn't empty. */
-export const DEMO_GLOBAL_BASE = 128450;

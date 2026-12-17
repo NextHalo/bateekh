@@ -1,5 +1,8 @@
 import React from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Switch, View } from 'react-native';
+import { FLAGS } from '../flags';
+import { dictionaryInfo } from '../ingredients/dictionary';
+import { listsInfo } from '../boycott';
 import { deleteMyAccount } from '../api/backend';
 import { useAuth } from '../auth';
 import { Card, Header, Row, s as ui, Screen, T } from '../components/ui';
@@ -45,6 +48,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
     <View style={{ flex: 1 }}>
       <Header title={t("Settings")} onBack={nav.back} />
       <Screen>
+        {FLAGS.legacyCloud && (<>
         <T v="label">{t("Account")}</T>
         <Card style={{ padding: 0, gap: 0 }}>
           {auth.session ? (
@@ -57,9 +61,10 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
             <Row icon="mail" title={t("Sign in or create account")} onPress={() => nav.go({ name: 'signin' })} />
           )}
           <Divider />
-          <Row icon="star" title={t("bateekh+")} detail={st.isPro ? t('Active') : t('Not active')} onPress={() => nav.go({ name: 'paywall' })} />
         </Card>
+        </>)}
 
+        {FLAGS.legacyCloud && (<>
         <T v="label">{t("Community")}</T>
         <Card style={{ padding: 0, gap: 0 }}>
           <Row icon="users" title={t("Family circle")} detail={t("Up to 6 people")} onPress={() => nav.go(auth.session ? { name: 'family' } : { name: 'signin', then: { name: 'family' } })} />
@@ -74,13 +79,22 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
             </>
           )}
         </Card>
+        </>)}
 
         <T v="label">{t("App")}</T>
         <Card style={{ padding: 0, gap: 0 }}>
           <Row icon="type" title={t("Language")} detail={st.lang ? LANGS.find((l) => l.code === st.lang)?.name : t("{x} (your phone)", { x: LANGS.find((l) => l.code === st.language)?.name ?? "English" })} onPress={() => nav.go({ name: 'language' })} />
           <Divider />
           <Row icon="settings" title={t("Currency")} detail={st.cur ? st.cur : t('{c} (your region)', { c: st.currency })} onPress={() => nav.go({ name: 'currency' })} />
+          <Divider />
+          <Row
+            icon="offline"
+            title={t('Use the internet for lookups')}
+            right={<Switch value={st.network} onValueChange={st.setNetwork} accessibilityLabel={t('Use the internet for lookups')} />}
+          />
         </Card>
+        <T v="small">{t('When this is off, nothing leaves your phone. Scans use saved products and the dictionaries on this phone only.')}</T>
+        <T v="small">{t('Your scans, settings and pal are stored on this phone only. There is no account and nothing syncs.')}</T>
 
         <Card tint={colors.red}>
           <T v="h3">{t('{p}% to Palestine', { p: DONATION_PERCENT })}</T>
@@ -91,18 +105,19 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
 
         <T v="label">{t("About the data")}</T>
         <Card>
-          <T>{t("Halal checks: HalalLens ingredient database. Products: Open Food Facts. Prices: Open Prices. Boycott list: Tech for Palestine, updated daily. Community reports are checked by the bateekh team before they appear.")}</T>
-          <T v="bodyBold" style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL('https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset')}>
-            {t('Boycott list source')}
-          </T>
+          <T>{t('Products: Open Food Facts (ODbL). Prices: Open Prices. Shown with their dates.')}</T>
+          <T>{dictionaryInfo().available ? t('Ingredient notes: {x}, not yet reviewed by bateekh.', { x: dictionaryInfo().dictionaries[0].name }) : t('Ingredient notes: no dictionary in this build.')}</T>
+          <T>{listsInfo().length ? t('Boycott lists: {x}.', { x: listsInfo().map((l) => t(l.name)).join(', ') }) : t('Boycott lists: none loaded in this build.')}</T>
+          {FLAGS.halalLens && <T>{t('Ingredient classifications: HalalLens (third party).')}</T>}
+          <T v="small">{t('bateekh does not make religious rulings. It shows what each source says.')}</T>
         </Card>
 
-        {auth.session && (
+        {FLAGS.legacyCloud && auth.session && (
           <Card style={{ padding: 0, gap: 0 }}>
             <Row icon="trash" title={t("Delete my account")} danger onPress={confirmDelete} />
           </Card>
         )}
-        <T v="small" style={{ textAlign: 'center' }}>bateekh 1.0</T>
+        <T v="small" style={{ textAlign: 'center' }}>bateekh 2.0 (local)</T>
       </Screen>
     </View>
   );

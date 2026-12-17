@@ -6,6 +6,7 @@ import { DONATION_PERCENT } from '../config';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { SignInOptions } from './SignInScreen';
+import { FLAGS } from '../flags';
 import { LANGS, t } from '../i18n';
 
 const STEPS = 3;
@@ -51,15 +52,15 @@ export function OnboardingScreen() {
         <View style={s.body}>
           <T v="h1" style={{ textAlign: 'center' }}>{t("Three things, every scan")}</T>
           <Card style={{ transform: [{ rotate: '-1.5deg' }] }} tint={colors.green}>
-            <T v="h3">{t("Halal check")}</T>
-            <T>{t("Every ingredient checked against the HalalLens database, including E-numbers.")}</T>
+            <T v="h3">{t("Ingredient check")}</T>
+            <T>{t("Every ingredient on the label, including E-numbers and anything in brackets. You see what was checked, what wasn’t, and what to ask.")}</T>
           </Card>
           <Card style={{ transform: [{ rotate: '1.5deg' }] }} tint={colors.red}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Slice size={26} />
               <T v="h3">{t("Boycott check")}</T>
             </View>
-            <T>{t("Brands and owners from the Tech for Palestine list, updated every day, with alternatives.")}</T>
+            <T>{t("Checks brands against boycott lists you choose, showing the list, its source and its date.")}</T>
           </Card>
           <Card style={{ transform: [{ rotate: '-1deg' }] }} tint={colors.soft}>
             <T v="h3">{t("Your pal grows")}</T>
@@ -75,11 +76,18 @@ export function OnboardingScreen() {
           <View style={{ alignItems: 'center' }}>
             <Pal size={130} mood="happy" char="melon" worn="scarf" />
           </View>
-          <T v="h1" style={{ textAlign: 'center' }}>{t("Save your progress")}</T>
-          <T style={{ textAlign: 'center', color: colors.muted }}>
-            Sign in to keep your pal and scans on a new phone, join a family circle and send product reports.
-          </T>
-          <SignInOptions onDone={st.finishOnboarding} />
+          {FLAGS.legacyCloud ? (
+            <>
+              <T v="h1" style={{ textAlign: 'center' }}>{t("Save your progress")}</T>
+              <T style={{ textAlign: 'center', color: colors.muted }}>{t('Sign in to keep your pal and scans on a new phone, join a family circle and send product reports.')}</T>
+              <SignInOptions onDone={st.finishOnboarding} />
+            </>
+          ) : (
+            <>
+              <T v="h1" style={{ textAlign: 'center' }}>{t('Everything stays on your phone')}</T>
+              <T style={{ textAlign: 'center', color: colors.muted }}>{t('No account needed. Your scans and pal are saved on this phone. bateekh only goes online to look up a product, and you can switch that off.')}</T>
+            </>
+          )}
         </ScrollView>
         </KeyboardAvoidingView>
       )}
@@ -88,9 +96,13 @@ export function OnboardingScreen() {
         {step < 2 ? (
           <Btn label={step === 0 ? t("Let's go") : t('Next')} onPress={next} />
         ) : (
-          <Pressable accessibilityRole="button" onPress={st.finishOnboarding} style={s.skip}>
-            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Maybe later")}</T>
-          </Pressable>
+          FLAGS.legacyCloud ? (
+            <Pressable accessibilityRole="button" onPress={st.finishOnboarding} style={s.skip}>
+              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Maybe later")}</T>
+            </Pressable>
+          ) : (
+            <Btn label={t('Start')} onPress={st.finishOnboarding} />
+          )
         )}
       </View>
     </View>

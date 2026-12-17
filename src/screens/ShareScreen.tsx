@@ -4,30 +4,33 @@ import * as Sharing from 'expo-sharing';
 import React, { useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import type { HalalStatus } from '../api/halal';
 import { Pal, Slice } from '../components/Pal';
-import { Btn, Header, Screen, statusStyle, T } from '../components/ui';
+import { Btn, Header, Screen, T } from '../components/ui';
 import { SHARE_URL } from '../config';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
-import { boycottOf, halalOf, type ScanRecord } from '../scan';
+import { assessmentOf, boycottMatchOf, boycottOf, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { DEMO } from '../demo';
-import { halalWord, verdict } from './ResultScreen';
+import { boycottWord, coverageText, headline, ingredientMark, ingredientWord } from '../verdict';
 import { t } from '../i18n';
 import { niceError } from '../errors';
 
 const CARD_W = 300;
 const FORMATS = { post: { label: 'Post 4:5', ratio: 5 / 4, out: [1080, 1350] }, story: { label: 'Story 9:16', ratio: 16 / 9, out: [1080, 1920] } } as const;
 
+/** Plain-text share. Keeps the uncertainty, the coverage, the sources and the date. No private notes. */
 export function shareText(r: ScanRecord) {
-  const v = verdict(r);
-  const b = boycottOf(r);
+  const v = headline(r);
+  const a = assessmentOf(r);
+  const m = boycottMatchOf(r);
   return [
     `${r.name}${r.brand ? ` (${r.brand})` : ''}: ${v.head}`,
-    `${t('Halal')}: ${halalWord(halalOf(r))} · ${t('Boycott')}: ${b ? t('yes ({b})', { b: b.name }) : t('no')}`,
-    b?.entry?.a.length ? t('Try instead: {x}', { x: b.entry.a.slice(0, 3).join(', ') }) : '',
+    a ? `${t('Ingredients')}: ${ingredientWord(a.state)} · ${coverageText(a)}` : '',
+    `${t('Boycott lists')}: ${boycottWord(m)}${m.state === 'listed' && m.list ? ` (${t(m.list.name)})` : ''}`,
+    r.source ? t('Source: {x}, {d}', { x: t(r.source.name), d: new Date(r.source.retrievedAt).toLocaleDateString() }) : '',
+    r.kind === 'demo' ? t('Demo sample, not a real product record') : '',
     t('Checked with bateekh 🍉 {url}', { url: SHARE_URL }),
   ]
     .filter(Boolean)
@@ -62,10 +65,11 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
     }
   }
 
-  const v = verdict(r);
-  const h = halalOf(r);
+  const v = headline(r);
+  const a = assessmentOf(r);
+  const m = boycottMatchOf(r);
   const b = boycottOf(r);
-  const hs = statusStyle(h);
+  const hs = a?.state === 'flagged' ? { bg: colors.haramBg, fg: colors.haramText } : a?.state === 'needs-check' ? { bg: colors.doubtBg, fg: colors.doubtText } : a?.state === 'no-flags' ? { bg: colors.halalBg, fg: colors.halalText } : { bg: colors.unknownBg, fg: colors.unknownText };
   const story = fmt === 'story';
 
   return (
@@ -93,20 +97,19 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
             <T style={[s.verdict, { fontSize: story ? 26 : 22 }]} numberOfLines={2}>{v.head}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={[s.tile, { backgroundColor: hs.bg, transform: [{ rotate: '-3deg' }] }]}>
-              <T style={[s.tileLabel, { color: hs.fg }]}>{t("HALAL")}</T>
-              <T style={[s.tileValue, { color: hs.fg }]}>{halalWord(h)}</T>
+            <View style={[s.tile, { backgroundColor: hs.bg }]}>
+              <T style={[s.tileLabel, { color: hs.fg }]}>{t('INGREDIENTS')}</T>
+              <T style={[s.tileValue, { color: hs.fg }]} numberOfLines={2}>{a ? `${ingredientMark[a.state]} ${ingredientWord(a.state)}` : '–'}</T>
+              {a ? <T style={[s.tileLabel, { color: hs.fg }]} numberOfLines={1}>{coverageText(a)}</T> : null}
             </View>
-            <View style={[s.tile, { backgroundColor: b ? colors.ink : colors.card, transform: [{ rotate: '3deg' }] }]}>
-              <T style={[s.tileLabel, { color: b ? colors.cream : colors.ink }]}>{t("BOYCOTT")}</T>
-              <T style={[s.tileValue, { color: b ? colors.cream : colors.ink }]}>{b ? t('Boycott') : t('Not listed')}</T>
+            <View style={[s.tile, { backgroundColor: b ? colors.ink : colors.card }]}>
+              <T style={[s.tileLabel, { color: b ? colors.cream : colors.ink }]}>{t('BOYCOTT LISTS')}</T>
+              <T style={[s.tileValue, { color: b ? colors.cream : colors.ink }]} numberOfLines={2}>{boycottWord(m)}</T>
             </View>
           </View>
-          {b?.entry?.a.length ? (
-            <T style={s.alt} numberOfLines={2}>{t('Try instead: {x}', { x: b.entry.a.slice(0, 3).join(', ') })}</T>
-          ) : r.kept != null ? (
-            <T style={s.alt}>{t('I put it back: {x} kept from {b}', { x: formatMoney(r.kept, st.currency), b: b?.name ?? '' })}</T>
-          ) : null}
+          <T style={s.alt} numberOfLines={2}>
+            {[r.kind === 'demo' ? t('Demo sample') : null, r.source ? t('Source: {x}, {d}', { x: t(r.source.name), d: new Date(r.source.retrievedAt).toLocaleDateString() }) : null, r.kept != null ? t('I put it back (est. {x})', { x: formatMoney(r.kept, st.currency) }) : null].filter(Boolean).join(' · ')}
+          </T>
           <View style={s.foot}>
             <T style={s.footText} numberOfLines={1}>{t('Check yours at {url}', { url: SHARE_URL })}</T>
           </View>

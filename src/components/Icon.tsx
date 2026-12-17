@@ -4,12 +4,24 @@ import { isRTL } from '../i18n';
 
 export type IconName =
   | 'home' | 'scan' | 'pal' | 'history' | 'settings' | 'back' | 'close' | 'heart' | 'lock' | 'star' | 'check'
-  | 'share' | 'flag' | 'users' | 'shield' | 'plus' | 'minus' | 'type' | 'flame' | 'chevron' | 'mail' | 'camera' | 'image' | 'copy' | 'trash';
+  | 'share' | 'flag' | 'users' | 'shield' | 'plus' | 'minus' | 'type' | 'flame' | 'chevron' | 'mail' | 'camera' | 'image' | 'copy' | 'trash'
+  | 'edit' | 'search' | 'refresh' | 'list' | 'box' | 'chat' | 'user' | 'bolt' | 'inbox' | 'offline' | 'undo';
 
 export function Icon({ name, size = 24, color = '#1F1D1B', stroke = 2.2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const p = { stroke: color, strokeWidth: stroke, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={isRTL() && (name === 'back' || name === 'chevron') ? { transform: [{ scaleX: -1 }] } : undefined}>
+      {name === 'edit' && <Path {...p} d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />}
+      {name === 'search' && <><Circle {...p} cx="11" cy="11" r="6.5" /><Path {...p} d="M16 16l4.5 4.5" /></>}
+      {name === 'refresh' && <Path {...p} d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />}
+      {name === 'list' && <Path {...p} d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />}
+      {name === 'box' && <Path {...p} d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />}
+      {name === 'chat' && <Path {...p} d="M4 5h16v11H9l-5 4z" />}
+      {name === 'user' && <><Circle {...p} cx="12" cy="8" r="4" /><Path {...p} d="M4 21c1-4 4.5-6 8-6s7 2 8 6" /></>}
+      {name === 'bolt' && <Path {...p} d="M13 2L4 14h7l-1 8 9-12h-7z" />}
+      {name === 'inbox' && <Path {...p} d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" />}
+      {name === 'offline' && <Path {...p} d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.5-2.6M19 13a10 10 0 0 0-2.4-1.7M2 9.5a15 15 0 0 1 4.2-2.6M12 20h.01" />}
+      {name === 'undo' && <Path {...p} d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />}
       {name === 'home' && <Path {...p} d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />}
       {name === 'scan' && <Path {...p} d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9v6M12 9v6M15 9v6" />}
       {name === 'pal' && (

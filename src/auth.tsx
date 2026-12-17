@@ -8,6 +8,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { isAdmin } from './api/backend';
 import { supabase } from './lib/supabase';
+import { FLAGS } from './flags';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -34,14 +35,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
+    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
+    // Local build: no session restore, no token refresh, no requests to the sign-in server.
+    if (!FLAGS.legacyCloud) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
     return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (session) isAdmin().then(setAdmin);
+    if (session && FLAGS.legacyCloud) isAdmin().then(setAdmin);
     else setAdmin(false);
   }, [session?.user.id]);
 

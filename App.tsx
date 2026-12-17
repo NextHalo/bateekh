@@ -28,7 +28,9 @@ import { CurrencyScreen, LanguageScreen, SettingsScreen } from './src/screens/Se
 import { ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
+import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { supabase } from './src/lib/supabase';
+import { FLAGS } from './src/flags';
 import { StoreProvider, useStore } from './src/store';
 import { colors, font } from './src/theme';
 import { isRTL, t } from './src/i18n';
@@ -55,7 +57,7 @@ function Main() {
   // Password reset emails open bateekh://reset?code=… — swap the one-time code for a session, then ask for a new password.
   useEffect(() => {
     const handle = async (url: string | null) => {
-      if (!url) return;
+      if (!url || !FLAGS.legacyCloud) return;
       const { path, queryParams } = Linking.parse(url);
       if (path !== 'reset') return;
       const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
@@ -121,6 +123,7 @@ function Main() {
         {route.name === 'admin' && <AdminScreen nav={nav} />}
         {route.name === 'family' && <FamilyScreen nav={nav} />}
         {route.name === 'newpassword' && <NewPasswordScreen nav={nav} error={route.error} />}
+        {route.name === 'manual' && <ManualEntryScreen nav={nav} barcode={route.barcode} editId={route.editId} />}
       </View>
       {showTabs && (
         <SafeAreaView edges={['bottom']} style={s.tabs}>

@@ -1,0 +1,56 @@
+# Data sources, libraries and licences
+
+Every outside source bateekh reads or ships, what it is used for, and what is still unresolved.
+Independent datasets are kept separate, each with its own provenance. Anything with unclear
+redistribution rights lives in `src/data/restricted/` and is left out of app bundles unless the
+build sets `BATEEKH_INCLUDE_RESTRICTED_DATA=1` (see `metro.config.js`).
+
+## Read at runtime (keyless public APIs, on explicit lookup only)
+
+| Source | Use | Licence / terms | Attribution | Notes |
+|---|---|---|---|---|
+| Open Food Facts API v2 — https://world.openfoodfacts.org | Product name, brands, owner, quantity, full ingredient text, labels, countries, image | Database: ODbL 1.0; images: CC BY-SA. https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/license-be-on-the-legal-side/ | "Products: Open Food Facts (ODbL)" in Profile → About the data; source + date on every result | User-Agent `bateekh/2.0 (support@getbateekh.com)`. Selected fields only. Cached on the phone with timestamp; 429 → back-off. Global database is not copied. |
+| Open Prices — https://prices.openfoodfacts.org | Most recent observed shelf price for a barcode (read-only) | ODbL (Open Food Facts project) — confirm before showing prices outside the app | "Open Prices · date · place" next to the price | No uploads. No price shown when there is no observation. |
+| HalalLens public API — https://halallens.no (LEGACY, off by default) | Ingredient classifications | API terms not published in the reference client; client code reference github.com/halallens-no/halal-scanner (MIT) | "HalalLens says: …" per ingredient; listed in Sources | Only with `EXPO_PUBLIC_BATEEKH_LEGACY_HALALLENS=1`. Treated as a third-party opinion, never bateekh's ruling. |
+| bateekh Supabase (LEGACY, off by default) | Sign-in, sync, family, community reports | Own service | — | Only with `EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1`. |
+
+## Bundled data
+
+| File | Source | Version | Licence status | In release builds? |
+|---|---|---|---|---|
+| `src/data/restricted/boycott.tfp.json` | Tech for Palestine boycott dataset — https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset | snapshot made before 2.0; upstream `main` was `56f371fa88c3` on 2026-12-17 | **No licence file in the repository** (checked 2026-12-17). No redistribution grant. | **No** (excluded by default) |
+| `src/data/restricted/ingredients.off.json` | Open Food Facts taxonomies `taxonomies/food/ingredients.txt` and `taxonomies/additives.txt` | commit `99cbbb773602939b09630310be6e1ddce9d14e33` | Repository is AGPL-3.0; OFF states its database is ODbL; no licence statement in `taxonomies/`. **Unconfirmed.** Only names, E-numbers, vegan/vegetarian properties and Wikidata IDs extracted; description text not copied. | **No** (excluded by default) |
+| `src/demo.ts` | Synthetic demo samples written for the preview | — | Own content, clearly labelled "Demo sample" in the app | Only in `EXPO_PUBLIC_DEMO=1` web preview |
+| `__tests__/fixtures/*` | Synthetic test data | — | Own content | No |
+
+### Updating the dictionary extract
+```bash
+python3 tools/build_dictionary.py <openfoodfacts-server commit sha>
+```
+Record the new commit here and in `docs/BUILD_STATUS.md`. Review a sample of entries before shipping.
+
+### Boycott list import format (user-chosen lists)
+```json
+{ "name": "List name", "source": "https://…", "date": "2026-12-01",
+  "entries": [{ "name": "Brand", "aliases": ["…"], "owner": "…", "reason": "…",
+                "evidence_url": "https://…", "alternatives": ["…"] }] }
+```
+Lists without an https source or a date are rejected. Imported lists stay on the phone.
+
+## Libraries added in 2.0
+
+| Package | Version | Licence | Why |
+|---|---|---|---|
+| jest-expo | 58.0.17 | MIT | Test runner preset for Expo SDK 58 (dev only) |
+| jest | 30.5.2 | MIT | Tests (dev only) |
+| @types/jest | 30.0.0 | MIT | Test types (dev only) |
+| @react-native/jest-preset | 0.88.2 | MIT | Required peer of jest-expo 58 (dev only) |
+
+No runtime dependencies were added in Milestone 1.
+
+## Exclusions and open permissions
+
+1. Tech for Palestine dataset — ask the maintainers for permission (or a licence) before bundling or redistributing.
+2. Open Food Facts taxonomy extract — confirm the licence that applies to `taxonomies/` before bundling.
+3. HalalLens — no published API terms found; kept off by default.
+4. Planned but not yet evaluated: Open Beauty Facts, Open Products Facts, Wikidata (CC0), PaddleOCR (Apache-2.0 code; check model weights separately), llama.rn (MIT), Qwen3-0.6B-GGUF (check model licence, revision and SHA-256 before any download is enabled).

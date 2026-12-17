@@ -7,8 +7,11 @@ import { FREE_SCANS } from './config';
 import { ALL_DONE_XP, BADGES, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, XP, type Streak } from './game';
 import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
-import { getIsPro } from './purchases';
-import { boycottOf, halalOf, type ScanRecord } from './scan';
+import { can } from './entitlements';
+import { assessmentOf, boycottOf, type ScanRecord } from './scan';
+import { FLAGS } from './flags';
+import { normKey } from './text/normalize';
+import { setNetworkAllowed } from './net';
 
 interface Saved {
   onboarded: boolean;
@@ -24,6 +27,14 @@ interface Saved {
   lang: Lang | null; // null = follow the phone's language
   badges: string[];
   daily: { day: string; prog: Record<string, number>; done: string[]; bonus: boolean };
+  /** Ingredient names or E-numbers the person wants flagged (their own preference, local only). */
+  avoidIngredients: string[];
+  /** Barcodes that couldn't be looked up yet (no connection, service down). */
+  pending: { barcode: string; at: number; reason: string }[];
+  /** Product keys already rewarded, so scanning the same thing again gives no XP. */
+  rewarded: string[];
+  /** "Use the internet for lookups" setting. */
+  network: boolean;
 }
 
 const KEY = 'bateekh:v2';
@@ -41,6 +52,10 @@ const initial: Saved = {
   lang: null,
   badges: [],
   daily: { day: '', prog: {}, done: [], bonus: false },
+  avoidIngredients: [],
+  pending: [],
+  rewarded: [],
+  network: true,
 };
 
 interface Store extends Saved {
@@ -76,9 +91,29 @@ interface Store extends Saved {
   setLanguage: (l: Lang | null) => void;
   refreshPro: () => Promise<void>;
   resetLocal: () => void;
+  setAvoidIngredients: (list: string[]) => void;
+  addPending: (barcode: string, reason: string) => void;
+  removePending: (barcode: string) => void;
+  setNetwork: (on: boolean) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
+
+/** The old server column wants one word. Legacy cloud builds only. */
+function legacyStatus(r: ScanRecord): string {
+  const a = assessmentOf(r);
+  if (!a) return 'UNKNOWN';
+  if (a.state === 'flagged' && a.findings.some((f) => f.kind === 'flagged' && f.source === 'halallens')) return 'HARAM';
+  if (a.state === 'needs-check') return 'MUSHBOOH';
+  if (a.state === 'no-flags') return 'HALAL';
+  return 'UNKNOWN';
+}
+
+/** Identity of a product for rewards: barcode, else brand + name. */
+export function productKey(r: ScanRecord): string {
+  if (r.barcode) return 'b:' + r.barcode;
+  return 'n:' + normKey((r.brand ?? '') + ' ' + r.name);
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
@@ -88,7 +123,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [notices, setNotices] = useState<string[]>([]);
   const say = (m: string) => setNotices((q) => (q[q.length - 1] === m ? q : [...q, m]));
   const detected = useRef(detectCurrency()).current;
-  const signedIn = !!session;
+  const signedIn = FLAGS.legacyCloud && !!session;
 
   useEffect(() => {
     (async () => {
@@ -96,7 +131,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const s = await AsyncStorage.getItem(KEY);
         if (s) setState({ ...initial, ...JSON.parse(s) });
       } catch {}
-      setIsPro(await getIsPro());
+      setIsPro(can('all-pals'));
       setReady(true);
     })();
   }, []);
@@ -104,6 +139,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
   }, [state, ready]);
+
+  useEffect(() => setNetworkAllowed(state.network), [state.network]);
 
   // On sign-in, bring back progress from another phone (the higher XP wins).
   useEffect(() => {
@@ -138,7 +175,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         try {
           let serverId = r.serverId;
           if (r.scanPending) {
-            serverId = await saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: halalOf(r), boycott_brand: b?.name ?? null });
+            serverId = await saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: legacyStatus(r), boycott_brand: b?.name ?? null });
           }
           if (r.keptPending && b && r.kept != null) {
             const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -224,7 +261,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     streakNow: liveStreak(state.streak),
     currency,
     scansLeft,
-    canScan: isPro || scansLeft > 0,
+    canScan: true, // scanning and evidence are never locked
     keptTotal: state.history.reduce((a, h) => a + (h.kept ?? 0), 0),
     notice: notices[0] ?? null,
     clearNotice: () => setNotices((q) => q.slice(1)),
@@ -242,17 +279,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     addScan: (r) => {
       setState((s) => {
-        let g = gain(s, XP.scan);
+        // Rewards are for distinct products: scanning the same thing again gives no XP.
+        const key = productKey(r);
+        const isNew = !s.rewarded.includes(key);
+        let g: Saved = isNew ? gain(s, XP.scan) : s;
         const streak = bumpStreak(s.streak);
-        const used = s.scansUsed + 1;
-        g = { ...g, scansUsed: used, streak, history: [r, ...s.history].slice(0, 100) };
-        g = progressIn(g, 'scan3');
-        const h = halalOf(r);
-        if (h === 'HALAL' && !boycottOf(r)) g = progressIn(g, 'halal1');
-        if (h === 'HARAM') g = awardIn(g, 'caught');
-        if (used >= 1) g = awardIn(g, 'first');
-        if (used >= 10) g = awardIn(g, 'ten');
-        if (used >= 50) g = awardIn(g, 'fifty');
+        const used = s.scansUsed + 1; // historical counter only; scanning is never limited
+        const rewarded = isNew ? [key, ...s.rewarded].slice(0, 2000) : s.rewarded;
+        g = { ...g, scansUsed: used, streak, rewarded, history: [r, ...s.history].slice(0, 100), pending: s.pending.filter((p) => p.barcode !== r.barcode) };
+        if (isNew) g = progressIn(g, 'scan3');
+        const a = assessmentOf(r, s.avoidIngredients);
+        if (isNew && a && a.reasons.length === 0) g = progressIn(g, 'halal1');
+        if (a && (a.state === 'flagged' || a.state === 'needs-check')) g = awardIn(g, 'caught');
+        const distinct = rewarded.length;
+        if (distinct >= 1) g = awardIn(g, 'first');
+        if (distinct >= 10) g = awardIn(g, 'ten');
+        if (distinct >= 50) g = awardIn(g, 'fifty');
         if (streak.count >= 3) g = awardIn(g, 'streak3');
         if (streak.count >= 7) g = awardIn(g, 'streak7');
         if (isRamadan()) g = awardIn(g, 'ramadan');
@@ -260,7 +302,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       if (signedIn) {
         const b = boycottOf(r);
-        saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: halalOf(r), boycott_brand: b?.name ?? null })
+        saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: legacyStatus(r), boycott_brand: b?.name ?? null })
           .then((serverId) => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId, scanPending: false } : h)) })))
           .catch(() => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, scanPending: true } : h)) })));
       }
@@ -292,8 +334,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCurrency: (c) => setState((s) => ({ ...s, cur: c })),
     language,
     setLanguage: (l) => setState((s) => ({ ...s, lang: l })),
-    refreshPro: async () => setIsPro(await getIsPro()),
+    refreshPro: async () => setIsPro(can('all-pals')),
     resetLocal: () => setState({ ...initial, onboarded: true }),
+    setAvoidIngredients: (list) => setState((s) => ({ ...s, avoidIngredients: list.map((x) => x.trim()).filter(Boolean).slice(0, 200) })),
+    addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
+    removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),
+    setNetwork: (on) => setState((s) => ({ ...s, network: on })),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

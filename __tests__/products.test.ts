@@ -1,0 +1,60 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cleanBarcode, lookupBarcode, ProductNotFound, productFromOff } from '../src/api/products';
+import { leaves } from '../src/ingredients/parse';
+import { setNetworkAllowed } from '../src/net';
+
+function mockFetch(status: number, body: any) {
+  (global.fetch as jest.Mock) = jest.fn(async () => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => body }) as any);
+}
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  setNetworkAllowed(true);
+});
+
+test('leading zeros in barcodes are kept', () => {
+  expect(cleanBarcode('0049000028911')).toBe('0049000028911');
+  expect(cleanBarcode('abc')).toBeNull();
+});
+
+test('full printed text is parsed, nested items kept, metadata carried', () => {
+  const p = productFromOff('123456789', { product_name: 'Test', lang: 'en', ingredients_text_en: 'Sugar, filling (gelatin, water), salt', countries_tags: ['en:bahrain'] }, 1000, false);
+  expect(leaves(p.ingredients.nodes).map((n) => n.text)).toContain('gelatin');
+  expect(p.ingredients.language).toBe('en');
+  expect(p.ingredients.market).toBe('en:bahrain');
+  expect(p.ingredients.retrievedAt).toBe(1000);
+});
+
+test('Open Food Facts "ingredients to be completed" marks the list incomplete', () => {
+  const p = productFromOff('123456789', { ingredients_text: 'water, salt', states_tags: ['en:ingredients-to-be-completed'] }, 0, false);
+  expect(p.ingredients.complete).toBe(false);
+});
+
+test('missing product vs service failure are different', async () => {
+  mockFetch(200, { status: 0 });
+  await expect(lookupBarcode('12345678')).rejects.toBeInstanceOf(ProductNotFound);
+  mockFetch(503, {});
+  await expect(lookupBarcode('12345679')).rejects.toMatchObject({ kind: 'service' });
+});
+
+test('a failed refresh falls back to the cached copy, marked stale', async () => {
+  await AsyncStorage.setItem('bateekh:off:v1:12345678', JSON.stringify({ p: { product_name: 'Cached', ingredients_text: 'water' }, at: Date.now() - 3 * 864e5 }));
+  mockFetch(503, {});
+  const p = await lookupBarcode('12345678');
+  expect(p.name).toBe('Cached');
+  expect(p.source.stale).toBe(true);
+});
+
+test('network switch off: nothing is requested', async () => {
+  setNetworkAllowed(false);
+  mockFetch(200, {});
+  await expect(lookupBarcode('12345678')).rejects.toMatchObject({ kind: 'disabled' });
+  expect(global.fetch).not.toHaveBeenCalled();
+});
+
+test('a 429 backs off instead of retrying immediately', async () => {
+  (global.fetch as jest.Mock) = jest.fn(async () => ({ ok: false, status: 429, headers: { get: () => '30' }, json: async () => ({}) }) as any);
+  await expect(lookupBarcode('22345678')).rejects.toMatchObject({ kind: 'throttled' });
+  await expect(lookupBarcode('22345679')).rejects.toMatchObject({ kind: 'throttled' });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});

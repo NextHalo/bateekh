@@ -1,9 +1,19 @@
-// Turns a barcode or typed text into a full result: halal check + boycott check + approved community reports.
-import { checkIngredient, checkIngredients, overall, type HalalStatus, type IngredientResult } from './api/halal';
-import { lookupBarcode } from './api/products';
-import { checkBoycott, searchBrands, type BoycottEntry } from './boycott';
+// One scan = the evidence gathered for one product at one moment.
+// Barcode, typed brand, typed ingredient, manual entry (pasted label) and demo samples
+// all produce the same ScanRecord. Assessments are computed from the stored evidence,
+// so older scans are re-read honestly when the rules change.
+import { checkIngredients, type HalalStatus, type IngredientCheck, type IngredientResult } from './api/halal';
+import { lookupBarcode, ProductNotFound, type ProductSource, type ProductType } from './api/products';
+import { assessIngredients, certificationFrom, type CertificationInfo, type IngredientAssessment } from './assess';
+import { matchBoycott, matchName, type BoycottEntry, type BoycottMatch } from './boycott';
 import { communityFor } from './community';
-import { DEMO, demoIngredient, type SampleProduct } from './demo';
+import { FLAGS } from './flags';
+import { leaves, parseIngredientText, type IngredientList, type IngredientNode } from './ingredients/parse';
+import type { SampleProduct } from './demo';
+
+export { ProductNotFound };
+
+export type ScanKind = 'barcode' | 'brand' | 'ingredient' | 'manual' | 'demo';
 
 export interface ScanRecord {
   id: string;
@@ -13,88 +23,212 @@ export interface ScanRecord {
   brand: string | null;
   imageUrl: string | null;
   category: string;
-  halal: HalalStatus;
-  ingredients: IngredientResult[];
-  boycott: BoycottEntry | null;
-  /** Approved community reports: why people flagged it. */
+  /** Approved community reports (legacy cloud only): evidence to read, not a verdict. */
   community: { kinds: ('haram' | 'boycott')[]; reason: string }[];
-  /** Amount (A$) counted when the user put it back. */
+  /** Listed boycott entry at scan time (kept for older screens and shared cards). */
+  boycott: BoycottEntry | null;
+  /** Estimated value (A$) of the product, counted when the user put it back. Not a saving. */
   kept?: number;
   serverId?: string;
-  /** Saved on the phone but not on the server yet (no signal). Sent again when the app is next open. */
   scanPending?: boolean;
   keptPending?: boolean;
+
+  // ---- v2 evidence ----
+  v?: 2;
+  kind?: ScanKind;
+  brands?: string[];
+  owner?: string | null;
+  quantity?: string | null;
+  productType?: ProductType;
+  list?: IngredientList;
+  checks?: IngredientCheck[];
+  labels?: string[];
+  countries?: string[];
+  source?: ProductSource | null;
+  boycottMatch?: BoycottMatch;
+
+  // ---- v1 fields (scans saved before 2.0) ----
+  halal?: HalalStatus;
+  ingredients?: IngredientResult[];
 }
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-export class ProductNotFound extends Error {}
-
-/** Final halal verdict after community reports: an approved "not halal" report wins. */
-export function halalOf(r: ScanRecord): HalalStatus {
-  return r.community.some((c) => c.kinds.includes('haram')) ? 'HARAM' : r.halal;
+async function runChecks(list: IngredientList, signal?: AbortSignal): Promise<IngredientCheck[]> {
+  if (!FLAGS.halalLens) return [];
+  const items = leaves(list.nodes).map((n) => ({ id: n.id, name: n.text }));
+  try {
+    return await checkIngredients(items, { signal });
+  } catch {
+    // Cancelled or failed: every item stays unchecked rather than guessed.
+    return items.map((i) => ({ ...i, outcome: 'ERROR' as const, explanation: null, matchedName: null, source: 'halallens' as const, checkedAt: Date.now() }));
+  }
 }
-/** Boycotted if the dataset lists the brand or an approved community report says so. */
-export function boycottOf(r: ScanRecord): { name: string; entry: BoycottEntry | null } | null {
-  if (r.boycott) return { name: r.boycott.n, entry: r.boycott };
-  return r.community.some((c) => c.kinds.includes('boycott')) ? { name: r.brand || r.name, entry: null } : null;
+
+function community(barcode: string | null, name: string, brand: string | null) {
+  return communityFor({ barcode, name, brand }).map((c) => ({ kinds: c.kinds, reason: c.reason }));
 }
 
-export async function scanBarcode(barcode: string): Promise<ScanRecord> {
-  const product = await lookupBarcode(barcode);
-  if (!product) throw new ProductNotFound('We couldn’t find this product yet.');
-  const ingredients = await checkIngredients(product.ingredients);
-  const brand = product.brands[0] ?? product.owner;
+export async function scanBarcode(barcode: string, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
+  const p = await lookupBarcode(barcode, opts);
+  const checks = await runChecks(p.ingredients, opts.signal);
+  const brand = p.brands[0] ?? null;
+  const boycottMatch = matchBoycott({ brands: p.brands, owner: p.owner });
   return {
     id: newId(),
     at: Date.now(),
-    barcode,
-    name: product.name,
+    v: 2,
+    kind: 'barcode',
+    barcode: p.barcode,
+    name: p.name,
     brand,
-    imageUrl: product.imageUrl,
-    category: product.category,
-    halal: overall(ingredients),
-    ingredients,
-    boycott: checkBoycott([...product.brands, product.owner]),
-    community: communityFor({ barcode, name: product.name, brand }).map((c) => ({ kinds: c.kinds, reason: c.reason })),
+    brands: p.brands,
+    owner: p.owner,
+    quantity: p.quantity,
+    productType: p.productType,
+    imageUrl: p.imageUrl,
+    category: p.category,
+    list: p.ingredients,
+    checks,
+    labels: p.labels,
+    countries: p.countries,
+    source: p.source,
+    boycottMatch,
+    boycott: boycottMatch.state === 'listed' ? boycottMatch.entry! : null,
+    community: community(p.barcode, p.name, brand),
   };
 }
 
-/** Typed search: treat the text as a brand (boycott) and as an ingredient (halal). */
-export async function scanText(text: string): Promise<ScanRecord> {
-  const q = text.trim();
-  const first = searchBrands(q, 1)[0];
-  const brandHit = checkBoycott([q]) ?? (first ? checkBoycott([first.n]) : null);
-  const ingredient = DEMO ? demoIngredient(q) : await checkIngredient(q);
+/** A brand the person typed or picked from suggestions. Checks the boycott lists only. */
+export function scanBrand(name: string): ScanRecord {
+  const q = name.trim();
+  const boycottMatch = matchName(q);
   return {
     id: newId(),
     at: Date.now(),
+    v: 2,
+    kind: 'brand',
     barcode: null,
     name: q,
+    brand: q,
+    brands: [q],
+    imageUrl: null,
+    category: 'other',
+    source: null,
+    boycottMatch,
+    boycott: boycottMatch.state === 'listed' ? boycottMatch.entry! : null,
+    community: [],
+  };
+}
+
+/** One or more ingredients the person typed, e.g. "gelatin" or "E471, E120". */
+export async function scanIngredients(text: string, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
+  const list = parseIngredientText(text, { source: 'manual' });
+  const checks = await runChecks(list, opts.signal);
+  return {
+    id: newId(),
+    at: Date.now(),
+    v: 2,
+    kind: 'ingredient',
+    barcode: null,
+    name: text.trim(),
     brand: null,
     imageUrl: null,
     category: 'other',
-    halal: ingredient.status,
-    ingredients: [ingredient],
-    boycott: brandHit,
-    community: communityFor({ barcode: null, name: q, brand: null }).map((c) => ({ kinds: c.kinds, reason: c.reason })),
+    list,
+    checks,
+    source: null,
+    community: [],
+    boycott: null,
   };
 }
 
-/** Demo mode only: a sample product instead of a camera scan. */
-export function scanSample(p: SampleProduct): ScanRecord {
-  const ingredients = p.ings.map(demoIngredient);
+/** A product typed or pasted by hand, e.g. when the barcode isn't in Open Food Facts yet. */
+export async function manualProduct(m: { name: string; brand?: string; barcode?: string; ingredientsText: string; quantity?: string }, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
+  const list = parseIngredientText(m.ingredientsText, { source: 'manual' });
+  const checks = await runChecks(list, opts.signal);
+  const brand = m.brand?.trim() || null;
+  const boycottMatch = brand ? matchBoycott({ brands: [brand] }) : undefined;
   return {
     id: newId(),
     at: Date.now(),
+    v: 2,
+    kind: 'manual',
+    barcode: m.barcode?.replace(/\D/g, '') || null,
+    name: m.name.trim(),
+    brand,
+    brands: brand ? [brand] : [],
+    quantity: m.quantity?.trim() || null,
+    imageUrl: null,
+    category: 'other',
+    list,
+    checks,
+    source: { name: 'Entered by you', url: '', retrievedAt: Date.now(), stale: false },
+    boycottMatch,
+    boycott: boycottMatch?.state === 'listed' ? boycottMatch.entry! : null,
+    community: [],
+  };
+}
+
+/** Demo mode only: a clearly-labelled sample product. */
+export function scanSample(p: SampleProduct): ScanRecord {
+  const list = parseIngredientText(p.ings.join(', '), { source: 'demo' });
+  const boycottMatch = matchBoycott({ brands: [p.brand] });
+  return {
+    id: newId(),
+    at: Date.now(),
+    v: 2,
+    kind: 'demo',
     barcode: 'demo-' + p.id,
     name: p.name,
     brand: p.brand,
+    brands: [p.brand],
     imageUrl: null,
     category: 'other',
-    halal: p.cert ? 'HALAL' : overall(ingredients), // certified products count as halal
-    ingredients,
-    boycott: checkBoycott([p.brand]),
+    list,
+    checks: [],
+    labels: p.cert ? ['en:halal'] : [],
+    source: { name: 'Demo sample (not a real product record)', url: '', retrievedAt: Date.now(), stale: false },
+    boycottMatch,
+    boycott: boycottMatch.state === 'listed' ? boycottMatch.entry! : null,
     community: [],
   };
+}
+
+// ---------- reading a record ----------
+
+/** Older (v1) scans stored only per-ingredient statuses from HalalLens, possibly cut at 30 items.
+ *  They are re-read as an incomplete check: concerns stay visible, nothing is upgraded to "no flags". */
+function legacyListAndChecks(r: ScanRecord): { list: IngredientList; checks: IngredientCheck[] } {
+  const items = r.ingredients ?? [];
+  const nodes: IngredientNode[] = items.map((x, i) => ({ id: String(i + 1), text: x.name, raw: x.name, percent: null, eNumber: null, children: [] }));
+  const list: IngredientList = { nodes, originalText: items.map((i) => i.name).join(', '), language: null, source: 'off-structured', retrievedAt: r.at, market: null, complete: false, issues: ['truncated'] };
+  const checks: IngredientCheck[] = items.map((x, i) => ({ id: String(i + 1), name: x.name, outcome: x.status, explanation: x.explanation, matchedName: x.name, source: 'halallens', checkedAt: r.at }));
+  return { list, checks };
+}
+
+export function assessmentOf(r: ScanRecord, avoid: string[] = []): IngredientAssessment | null {
+  if (r.kind === 'brand') return null; // brand lookups don't have ingredients
+  if (r.v === 2) return assessIngredients(r.list, r.checks ?? [], avoid);
+  const { list, checks } = legacyListAndChecks(r);
+  const a = assessIngredients(list, checks, avoid);
+  if (!a.reasons.includes('legacy-record')) a.reasons.push('legacy-record');
+  return a;
+}
+
+export function certificationOf(r: ScanRecord): CertificationInfo {
+  return certificationFrom(r.labels, r.kind === 'demo' ? 'Demo sample' : 'Open Food Facts');
+}
+
+/** The boycott answer. Older scans are matched again against the lists loaded now. */
+export function boycottMatchOf(r: ScanRecord): BoycottMatch {
+  if (r.boycottMatch) return r.boycottMatch;
+  return matchBoycott({ brands: [r.brand], owner: null });
+}
+
+/** Listed brand, if any (used by put-back, alternatives and share text). */
+export function boycottOf(r: ScanRecord): { name: string; entry: BoycottEntry | null } | null {
+  const m = boycottMatchOf(r);
+  if (m.state === 'listed' && m.entry) return { name: m.entry.n, entry: m.entry };
+  return null;
 }

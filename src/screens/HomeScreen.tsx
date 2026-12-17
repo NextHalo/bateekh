@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { globalKeptTotal } from '../api/backend';
-import { DEMO, DEMO_GLOBAL_BASE } from '../demo';
+import { DEMO } from '../demo';
+import { FLAGS } from '../flags';
+import { niceError } from '../errors';
+import { scanBarcode } from '../scan';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
-import { Bubble, Btn, Card, PlusMark, Screen, T, Wordmark } from '../components/ui';
+import { Bubble, Btn, Card, Screen, T, Wordmark } from '../components/ui';
 import { charById } from '../game';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
@@ -26,7 +29,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   const mood = homeMood(st);
 
   useEffect(() => {
-    if (!DEMO) globalKeptTotal().then(setGlobal).catch(() => {});
+    if (FLAGS.legacyCloud && !DEMO) globalKeptTotal().then(setGlobal).catch(() => {});
   }, [st.keptTotal]);
 
   const line =
@@ -35,7 +38,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
   return (
     <Screen>
       <View style={s.top}>
-        {st.isPro ? <PlusMark size={28} /> : <Wordmark size={30} />}
+        <Wordmark size={30} />
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <View style={s.streak} accessibilityLabel={`Streak: ${st.streakNow} days`}>
             <Icon name="flame" size={18} color={st.streakNow ? '#F08C00' : '#B9B1A6'} />
@@ -66,14 +69,12 @@ export function HomeScreen({ nav }: { nav: Nav }) {
           label={t("Scan a product")}
           kind="scan"
           left={<Pal size={46} mood="excited" char="melon" />}
-          onPress={() => nav.go({ name: st.canScan ? 'scan' : 'paywall' })}
+          onPress={() => nav.go({ name: 'scan' })}
         />
-        {!st.isPro && (
-          <T v="small" style={{ textAlign: 'center' }}>
-            {st.scansLeft > 0 ? (st.scansLeft === 1 ? t('1 free scan left') : t('{n} free scans left', { n: st.scansLeft })) : t('Free scans used. Get bateekh+ for unlimited scans.')}
-          </T>
-        )}
+        <Btn label={t('Paste a label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} />
       </Card>
+
+      {st.pending.length > 0 && <PendingCard nav={nav} />}
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -91,22 +92,24 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       </Card>
 
       <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'history' })}>
-        <Card tint={colors.red} style={{ transform: [{ rotate: '-1deg' }] }}>
+        <Card tint={colors.red}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Slice size={34} />
-            <T v="label" style={{ color: colors.ink }}>{t("Kept from boycotted brands")}</T>
+            <T v="label" style={{ color: colors.ink }}>{t("Estimated value put back")}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <T v="small" style={{ color: colors.ink }}>{t("You")}</T>
               <T v="h1">{formatMoney(st.keptTotal, st.currency)}</T>
             </View>
-            <View style={{ flex: 1 }}>
-              <T v="small" style={{ color: colors.ink }}>{t("Everyone on bateekh")}</T>
-              <T v="h1">{DEMO ? formatMoney(DEMO_GLOBAL_BASE + st.keptTotal, st.currency) : global == null ? '…' : formatMoney(global, st.currency)}</T>
-            </View>
+            {FLAGS.legacyCloud && global != null && (
+              <View style={{ flex: 1 }}>
+                <T v="small" style={{ color: colors.ink }}>{t("Everyone on bateekh")}</T>
+                <T v="h1">{formatMoney(global, st.currency)}</T>
+              </View>
+            )}
           </View>
-          <T v="small" style={{ color: colors.ink }}>{t("Estimated from shelf prices of products people put back.")}</T>
+          <T v="small" style={{ color: colors.ink }}>{t("From the prices you confirmed when putting products back. Not money saved.")}</T>
         </Card>
       </Pressable>
 
@@ -136,3 +139,36 @@ const s = StyleSheet.create({
   ch: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Barcodes saved when a lookup failed. Retried only when the person taps Retry. */
+function PendingCard({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function retry(code: string) {
+    setBusy(code);
+    setMsg(null);
+    try {
+      const r = await scanBarcode(code);
+      st.addScan(r);
+      nav.go({ name: 'result', id: r.id });
+    } catch (e) {
+      setMsg(niceError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <Card>
+      <T v="h3">{t('Waiting to check')}</T>
+      {st.pending.slice(0, 5).map((p) => (
+        <View key={p.barcode} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T v="bodyBold" style={{ flex: 1 }} selectable>{p.barcode}</T>
+          <Btn label={t('Retry')} small kind="secondary" busy={busy === p.barcode} onPress={() => retry(p.barcode)} />
+          <Btn label={t('Remove')} small kind="secondary" onPress={() => st.removePending(p.barcode)} />
+        </View>
+      ))}
+      {msg && <T v="small">{msg}</T>}
+    </Card>
+  );
+}

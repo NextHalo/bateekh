@@ -130,7 +130,7 @@ export function liveStreak(s: Streak, today = dayKey()) {
 // ---------- Daily challenges: 3 a day, the same 3 for everyone on a given date ----------
 export const CHALLENGES = [
   { id: 'scan3', text: 'Scan 3 products', goal: 3 },
-  { id: 'halal1', text: 'Find a halal product', goal: 1 },
+  { id: 'halal1', text: 'Complete a full ingredient check', goal: 1 }, // id kept for saved progress
   { id: 'share', text: 'Share a result', goal: 1 },
   { id: 'keep1', text: 'Put back a boycotted product', goal: 1 },
   { id: 'ingred', text: 'Read a full ingredient list', goal: 1 },
@@ -154,11 +154,11 @@ export function picksFor(day: string): string[] {
 // ---------- Badges ----------
 export const BADGES = [
   { id: 'first', name: 'First scan', text: 'Scanned your first product' },
-  { id: 'ten', name: 'Label reader', text: 'Scanned 10 products' },
-  { id: 'fifty', name: 'Scan master', text: 'Scanned 50 products' },
-  { id: 'caught', name: 'Sharp eye', text: 'Caught a product that isn’t halal' },
+  { id: 'ten', name: 'Label reader', text: 'Checked 10 different products' },
+  { id: 'fifty', name: 'Scan master', text: 'Checked 50 different products' },
+  { id: 'caught', name: 'Sharp eye', text: 'Spotted an ingredient worth checking' },
   { id: 'kept', name: 'Kept it out', text: 'Put back a boycotted product' },
-  { id: 'kept50', name: 'A$50 club', text: 'Kept about A$50 from boycotted brands' },
+  { id: 'kept50', name: 'A$50 club', text: 'Put back about A$50 of products (your estimates)' },
   { id: 'streak3', name: '3-day streak', text: 'Scanned 3 days in a row' },
   { id: 'streak7', name: '7-day streak', text: 'Scanned 7 days in a row' },
   { id: 'share', name: 'Spreading the word', text: 'Shared a result' },
