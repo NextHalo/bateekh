@@ -127,6 +127,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [ready, session?.user.id]);
 
+  // Anything saved while offline (no signal) is sent once the app is open and signed in again.
+  useEffect(() => {
+    if (!ready || !signedIn) return;
+    const todo = state.history.filter((h) => h.scanPending || h.keptPending).slice(0, 20);
+    if (!todo.length) return;
+    (async () => {
+      for (const r of todo) {
+        const b = boycottOf(r);
+        try {
+          let serverId = r.serverId;
+          if (r.scanPending) {
+            serverId = await saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: halalOf(r), boycott_brand: b?.name ?? null });
+          }
+          if (r.keptPending && b && r.kept != null) {
+            const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+            await serverPutBack({ scan_id: serverId, product_key: key, brand: b.name, amount_aud: r.kept, kept_on: dayKey(new Date(r.at)) });
+          }
+          setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId, scanPending: false, keptPending: false } : h)) }));
+        } catch {
+          break; // still offline: try again next time
+        }
+      }
+    })();
+  }, [ready, signedIn]);
+
   // Keep the server copy of XP, pal and currency up to date (used by the family leaderboard).
   useEffect(() => {
     if (!ready || !signedIn) return;
@@ -236,8 +261,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (signedIn) {
         const b = boycottOf(r);
         saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: halalOf(r), boycott_brand: b?.name ?? null })
-          .then((serverId) => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId } : h)) })))
-          .catch(() => {});
+          .then((serverId) => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId, scanPending: false } : h)) })))
+          .catch(() => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, scanPending: true } : h)) })));
       }
     },
 
@@ -254,7 +279,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       if (signedIn) {
         const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-        await serverPutBack({ scan_id: r.serverId, product_key: key, brand: b.name, amount_aud: amount }).catch(() => {});
+        await serverPutBack({ scan_id: r.serverId, product_key: key, brand: b.name, amount_aud: amount, kept_on: dayKey() })
+          .catch(() => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === id ? { ...h, keptPending: true } : h)) })));
       }
       return true;
     },

@@ -21,6 +21,9 @@ export interface ScanRecord {
   /** Amount (A$) counted when the user put it back. */
   kept?: number;
   serverId?: string;
+  /** Saved on the phone but not on the server yet (no signal). Sent again when the app is next open. */
+  scanPending?: boolean;
+  keptPending?: boolean;
 }
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

@@ -31,7 +31,11 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
   const toggle = (k: Kind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
 
   async function pick(camera: boolean) {
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.4, allowsEditing: true };
+    const opts: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ['images'], quality: 0.4, allowsEditing: true, exif: false,
+      // iPhones save photos as HEIC, which many screens can't show. Ask iOS for a JPEG copy.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    };
     if (camera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) return;

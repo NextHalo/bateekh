@@ -68,7 +68,7 @@ export async function saveScan(s: { product_name: string; brand?: string | null;
   return data.id as string;
 }
 /** Records that the user put a boycotted product back. One per product per day. */
-export async function putBack(p: { scan_id?: string; product_key: string; brand: string; amount_aud: number }) {
+export async function putBack(p: { scan_id?: string; product_key: string; brand: string; amount_aud: number; kept_on?: string }) {
   const { error } = await supabase.from('kept').insert(p);
   if (error && error.code !== '23505') throw error; // 23505 = already counted today
 }
@@ -90,8 +90,15 @@ export async function submitReport(r: { product_name: string; brand: string; bar
   let photo_path: string | null = null;
   if (r.photoUri) {
     const body = await (await fetch(r.photoUri)).arrayBuffer();
-    photo_path = `${uid}/${Date.now()}.jpg`;
-    const up = await supabase.storage.from('submission-photos').upload(photo_path, body, { contentType: 'image/jpeg' });
+    const head = new Uint8Array(body.slice(0, 12));
+    const isJpeg = head[0] === 0xff && head[1] === 0xd8;
+    const isPng = head[0] === 0x89 && head[1] === 0x50;
+    const ext = isPng ? 'png' : 'jpg';
+    photo_path = `${uid}/${Date.now()}.${ext}`;
+    // Only real JPEG/PNG files are uploaded; anything else (e.g. HEIC) is skipped rather than saved as a broken image.
+    const up = isJpeg || isPng
+      ? await supabase.storage.from('submission-photos').upload(photo_path, body, { contentType: isPng ? 'image/png' : 'image/jpeg' })
+      : { error: new Error('unsupported image') };
     if (up.error) photo_path = null;
   }
   const { error } = await supabase.from('submissions').insert({

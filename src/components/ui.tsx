@@ -68,12 +68,20 @@ export function Btn({
   const bg = { primary: colors.ink, danger: colors.haramText, green: colors.green, scan: colors.green, secondary: colors.card }[kind];
   const fg = kind === 'primary' || kind === 'danger' ? colors.cream : colors.ink;
   const h = kind === 'scan' ? 64 : small ? 44 : 52;
+  // A second tap within 0.8s is ignored, so a double tap can't send, pay or count twice.
+  const last = React.useRef(0);
+  const press = () => {
+    const now = Date.now();
+    if (now - last.current < 800) return;
+    last.current = now;
+    onPress();
+  };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled || !!busy }}
-      onPress={onPress}
+      onPress={press}
       disabled={disabled || busy}
       style={({ pressed }) => [
         s.btn,
