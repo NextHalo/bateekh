@@ -1,3 +1,4 @@
+import { activity } from '../activity';
 // Scanner. A scan is never lost: if the lookup fails, the barcode can be retried, saved for
 // later, or the product added by hand. Typed lookups are split into barcode number, brand and
 // ingredient, and brand suggestions are only ever applied when the person picks one.
@@ -69,6 +70,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
 
   /** Bulk mode: each accepted read goes into the tray and is looked up in the background. */
   async function addToTray(code: string) {
+    if (outOfScans()) return;
     if (tray.some((x) => x.code === code)) {
       setMessage(t('{x} is already in your basket.', { x: code }));
       return;
@@ -94,8 +96,12 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function run(job: (signal: AbortSignal) => Promise<ScanRecord>, barcode: string | null, stage: string) {
+  /** Free plan: 10 product checks a month. Brand lookups stay free. */
+  const outOfScans = () => !st.canScan && !gate(nav, 'scan-limit', false);
+
+  async function run(job: (signal: AbortSignal) => Promise<ScanRecord>, barcode: string | null, stage: string, metered = true) {
     if (locked.current) return;
+    if (metered && outOfScans()) return;
     locked.current = true;
     const ctrl = new AbortController();
     abort.current = ctrl;
@@ -106,6 +112,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
       const record = await job(ctrl.signal);
       if (ctrl.signal.aborted) return;
       st.addScan(record);
+      if (record.kind === 'ingredient') activity('label1');
       nav.replace({ name: 'result', id: record.id });
     } catch (e) {
       if (ctrl.signal.aborted || (e instanceof NetError && e.kind === 'cancelled')) {
@@ -155,7 +162,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
     const q = text.trim();
     if (!q) return;
     if (mode === 'barcode') lookup(q);
-    else if (mode === 'brand') run(async () => scanBrand(q), null, t('Checking boycott lists…'));
+    else if (mode === 'brand') run(async () => scanBrand(q), null, t('Checking boycott lists…'), false);
     else run((signal) => scanIngredients(q, { signal }), null, t('Checking ingredients…'));
   };
 
@@ -300,7 +307,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
             <T v="small" style={{ color: '#E8DFD2' }}>{t('Did you mean… (pick one)')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {suggestions.map((e) => (
-                <Pressable key={e.n} accessibilityRole="button" onPress={() => run(async () => scanBrand(e.n), null, t('Checking boycott lists…'))} style={s.chip}>
+                <Pressable key={e.n} accessibilityRole="button" onPress={() => run(async () => scanBrand(e.n), null, t('Checking boycott lists…'), false)} style={s.chip}>
                   <T v="bodyBold">{e.n}</T>
                 </Pressable>
               ))}

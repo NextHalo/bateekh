@@ -1,3 +1,5 @@
+import { gate } from '../gate';
+import { activity } from '../activity';
 // Type or paste a product by hand: for barcodes Open Food Facts doesn't have, for labels
 // whose text was incomplete, or to correct what was read. Shows how the text was understood
 // before anything is checked.
@@ -28,11 +30,13 @@ export function ManualEntryScreen({ nav, barcode, editId }: { nav: Nav; barcode?
   const ok = name.trim().length > 0 && items.length > 0;
 
   async function save() {
+    if (!gate(nav, 'scan-limit', st.canScan)) return;
     setBusy(true);
     setMsg(null);
     try {
       const r = await manualProduct({ name, brand, barcode: code, quantity: qty, ingredientsText: text });
       st.addScan(r);
+      activity('label1');
       nav.replace({ name: 'result', id: r.id });
     } catch (e) {
       setMsg(niceError(e));

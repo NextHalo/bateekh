@@ -1,13 +1,17 @@
+import { onActivity } from './activity';
 // App state kept on the phone (works offline), and copied to the bateekh server when signed in.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { endTravel, expireTravel, startTravel, type Travel } from './travel';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { getProfile, mySubmissions, putBack as serverPutBack, saveScan, updateProfile } from './api/backend';
 import { useAuth } from './auth';
-import { ALL_DONE_XP, BADGES, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, XP, type Streak } from './game';
+import { ALL_DONE_XP, BADGES, BONUS_XP, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, streakBonus, XP, type Streak } from './game';
+
+const FREE_SCANS = 10;
+const monthKey = () => new Date().toISOString().slice(0, 7);
 import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
-import { can, planMode } from './entitlements';
+import { can, planMode, setSubscription } from './entitlements';
 import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
@@ -64,6 +68,10 @@ interface Saved {
   gameWins: string[];
   /** bateekh+ demo subscription (no payment is ever taken; this build has no billing). */
   plusDemo: PlusDemo | null;
+  /** Makes each person's daily challenges different (random, kept on this phone). */
+  challengeSalt: string;
+  /** Free plan: distinct products scanned this calendar month (10 allowed). */
+  scanMonth: { month: string; keys: string[] };
 }
 export interface PlusDemo {
   plan: 'plus' | 'family';
@@ -101,6 +109,8 @@ const initial: Saved = {
   travel: null,
   gameWins: [],
   plusDemo: null,
+  challengeSalt: '',
+  scanMonth: { month: '', keys: [] },
 };
 
 interface Store extends Saved {
@@ -113,11 +123,15 @@ interface Store extends Saved {
   streakNow: number;
   currency: string;
   canScan: boolean;
+  /** Free scans left this month (Infinity with bateekh+). */
+  scansLeft: number;
+  /** Counts as today's activity for the streak (playing the game, finishing a challenge). */
+  markActive: () => void;
   keptTotal: number;
   /** Messages to show after an action (level ups, unlocks, badges), one at a time. */
   notice: string | null;
   /** Today's three challenges with progress. */
-  today: { id: string; text: string; goal: number; prog: number; done: boolean }[];
+  today: { id: string; text: string; goal: number; prog: number; done: boolean; bonus?: boolean }[];
   /** Counts toward a daily challenge (e.g. 'share', 'ingred'). */
   progress: (id: string, n?: number) => void;
   award: (id: string) => void;
@@ -241,6 +255,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const s = await AsyncStorage.getItem(KEY);
         if (s) setState(expireTravel({ ...initial, ...JSON.parse(s) }, Date.now()));
+        setState((x) => (x.challengeSalt ? x : { ...x, challengeSalt: Math.random().toString(36).slice(2, 10) }));
       } catch {}
       // Move 1.x history into the database once (backed up, verified, idempotent), then read it from there.
       const db = await getDb();
@@ -338,7 +353,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, signedIn, state.xp, state.char, state.cur]);
 
   /** Adds XP to the level and to the active pal's bond, and says what was unlocked. */
-  function gain(s: Saved, n: number): Saved {
+  function gain(s: Saved, n0: number): Saved {
+    // Streak bonus: +10% XP per streak day, up to +50%.
+    const n = Math.round(n0 * (1 + streakBonus(liveStreak(s.streak))));
     const before = levelInfo(s.xp).level;
     const b0 = s.bond[s.char] || 0;
     const next = { ...s, xp: s.xp + n, bond: { ...s.bond, [s.char]: b0 + n } };
@@ -364,27 +381,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ...s, badges: [...s.badges, id] };
   }
 
-  /** Moves a daily challenge forward; finishing one gives XP, finishing all three gives a bonus. */
+  /** Moves a daily challenge forward; finishing one gives XP, finishing all three gives a bonus
+   *  and reveals a fourth, bonus challenge. Finishing any challenge counts for the streak. */
   function progressIn(s: Saved, id: string, n = 1): Saved {
     const day = dayKey();
     let d = s.daily.day === day ? s.daily : { day, prog: {}, done: [], bonus: false };
-    if (!picksFor(day).includes(id) || d.done.includes(id)) return s.daily === d ? s : { ...s, daily: d };
+    const picks = picksFor(day, s.challengeSalt);
+    const open = d.done.filter((x) => picks.slice(0, 3).includes(x)).length >= 3 ? picks : picks.slice(0, 3);
+    if (!open.includes(id) || d.done.includes(id)) return s.daily === d ? s : { ...s, daily: d };
     const c = CHALLENGES.find((x) => x.id === id)!;
     const prog = { ...d.prog, [id]: (d.prog[id] || 0) + n };
     d = { ...d, prog };
     let next: Saved = { ...s, daily: d };
     if (prog[id] >= c.goal) {
+      const isBonus = id === picks[3];
       d = { ...d, done: [...d.done, id] };
-      next = gain({ ...next, daily: d }, CHALLENGE_XP);
-      say(t('Challenge done: {x}! +{n} XP', { x: t(c.text), n: CHALLENGE_XP }));
-      if (d.done.length === 3 && !d.bonus) {
+      next = gain({ ...next, daily: d, streak: bumpStreak(next.streak) }, isBonus ? BONUS_XP : CHALLENGE_XP);
+      say(t(isBonus ? 'Bonus challenge done: {x}! +{n} XP' : 'Challenge done: {x}! +{n} XP', { x: t(c.text), n: isBonus ? BONUS_XP : CHALLENGE_XP }));
+      if (!isBonus && d.done.filter((x) => picks.slice(0, 3).includes(x)).length === 3 && !d.bonus) {
         next = gain({ ...next, daily: { ...d, bonus: true } }, ALL_DONE_XP);
         next = awardIn(next, 'daily');
+        say(t('All three done! A bonus challenge is waiting.'));
       }
     }
     return next;
   }
 
+  // Daily challenges move forward from what screens report (see activity.ts).
+  useEffect(() => onActivity((id) => setState((s) => progressIn(s, id))), []);
+  setSubscription(state.plusDemo ? state.plusDemo.plan : 'free'); // plan rules follow the (demo) subscription
   const L = levelInfo(state.xp);
   const currency = state.cur ?? detected;
   const language: Lang = state.lang ?? deviceLang();
@@ -400,16 +425,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     evolved: L.level >= EVOLVE,
     streakNow: liveStreak(state.streak),
     currency,
-    canScan: true, // scanning and evidence are never locked
+    // Free plan: 10 different products a month. bateekh+ (demo for now): unlimited.
+    scansLeft: isPro || state.plusDemo ? Infinity : Math.max(0, FREE_SCANS - (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0)),
+    canScan: !!(isPro || state.plusDemo) || (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0) < FREE_SCANS,
+    markActive: () => setState((s) => ({ ...s, streak: bumpStreak(s.streak) })),
     keptTotal: state.history.reduce((a, h) => a + (h.kept ?? 0), 0),
     notice: notices[0] ?? null,
     clearNotice: () => setNotices((q) => q.slice(1)),
     today: (() => {
       const day = dayKey();
       const d = state.daily.day === day ? state.daily : { prog: {} as Record<string, number>, done: [] as string[] };
-      return picksFor(day).map((id) => {
+      const picks = picksFor(day, state.challengeSalt);
+      const three = picks.slice(0, 3);
+      const show = three.every((id) => d.done.includes(id)) ? picks : three;
+      return show.map((id, i) => {
         const c = CHALLENGES.find((x) => x.id === id)!;
-        return { ...c, prog: Math.min(c.goal, d.prog[id] || 0), done: d.done.includes(id) };
+        return { ...c, prog: Math.min(c.goal, d.prog[id] || 0), done: d.done.includes(id), bonus: i === 3 };
       });
     })(),
     progress: (id, n = 1) => setState((s) => progressIn(s, id, n)),
@@ -434,9 +465,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const isNew = !s.rewarded.includes(key) && counts;
         let g: Saved = isNew ? gain(s, XP.scan) : s;
         const streak = counts ? bumpStreak(s.streak) : s.streak;
-        const used = s.scansUsed + 1; // historical counter only; scanning is never limited
+        const used = s.scansUsed + 1;
+        const m = monthKey();
+        const sm = s.scanMonth.month === m ? s.scanMonth : { month: m, keys: [] };
+        // Free plan: product checks count (barcode, ingredients, typed labels); brand boycott lookups don't.
+        const metered = counts && r.kind !== 'brand';
+        const scanMonth = metered && !sm.keys.includes(key) ? { month: m, keys: [...sm.keys, key] } : sm;
         const rewarded = isNew ? [key, ...s.rewarded].slice(0, 2000) : s.rewarded;
-        g = { ...g, scansUsed: used, streak, rewarded, history: [r, ...s.history].slice(0, 100), pending: s.pending.filter((p) => p.barcode !== r.barcode) };
+        g = { ...g, scansUsed: used, scanMonth, streak, rewarded, history: [r, ...s.history].slice(0, 100), pending: s.pending.filter((p) => p.barcode !== r.barcode) };
         if (isNew) g = progressIn(g, 'scan3');
         const a = assessmentOf(r, s.avoidIngredients);
         if (isNew && a && a.reasons.length === 0) g = progressIn(g, 'halal1');

@@ -301,7 +301,7 @@ export function CompareScreen({ nav, ids }: { nav: Nav; ids: string[] }) {
       <Header title={t('Compare')} onBack={nav.back} right={<RoundBtn icon="chat" label={t('Ask bateekh')} onPress={() => nav.go({ name: 'ask', ids: items.map((r) => r.id) })} />} />
       <Screen>
         <T v="small">{t('Rows that differ are highlighted. Prices per unit are only compared when products are measured the same way.')}</T>
-        {!can('compare-4') && <T v="small">{t('Preview of the Free plan: up to {n} products.', { n: limits().compareProducts })}</T>}
+        {!can('compare-4') && <T v="small">{t('Free plan: compare up to {n} products. bateekh+ compares 4.', { n: limits().compareProducts })}</T>}
         <ScrollView horizontal contentContainerStyle={{ paddingBottom: 8 }}>
           <View style={{ gap: 0, borderWidth: 2.5, borderColor: colors.line, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.card }}>
             <View style={{ flexDirection: 'row' }}>

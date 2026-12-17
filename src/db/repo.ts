@@ -1,3 +1,4 @@
+import { activity } from '../activity';
 // Everything the app stores on the phone, behind typed functions. Parameterised queries only.
 // Product identity (products) is separate from what happened (scan_events), so the pantry and
 // lists keep working when scan history is cleared.
@@ -119,6 +120,7 @@ export interface PantryItem {
 }
 
 export async function addToPantry(db: SqlDriver, productKey: string, profile = GUEST, opts: Partial<Pick<PantryItem, 'quantity' | 'unit' | 'category'>> = {}): Promise<string> {
+  activity('pantry1');
   const existing = await db.first<{ id: string }>('SELECT id FROM pantry WHERE profile_id = ? AND product_key = ?', [profile, productKey]);
   if (existing) {
     await db.run('UPDATE pantry SET deleted_at = NULL, quantity = COALESCE(?, quantity) WHERE id = ?', [opts.quantity ?? null, existing.id]);
@@ -187,6 +189,7 @@ export async function lists(db: SqlDriver, profile = GUEST) {
 }
 
 export async function addListItem(db: SqlDriver, listId: string, item: { label: string; productKey?: string | null; quantity?: number; unit?: string | null }): Promise<string> {
+  activity('list1');
   const id = uid();
   const pos = (await db.first<{ p: number | null }>('SELECT MAX(position) AS p FROM list_items WHERE list_id = ?', [listId]))?.p ?? -1;
   await db.run('INSERT INTO list_items (id, list_id, product_key, label, quantity, unit, position) VALUES (?, ?, ?, ?, ?, ?, ?)', [

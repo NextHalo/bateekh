@@ -1,3 +1,5 @@
+import { gate } from '../gate';
+import { activity } from '../activity';
 // Explore: search what's on this phone (saved products, loaded boycott lists, the ingredient
 // dictionary), plus an explicit online search of Open Food Facts. Real results only: no
 // "trending" or suggested feed.
@@ -85,6 +87,7 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
   }
 
   async function openBarcode(code: string) {
+    if (!gate(nav, 'scan-limit', st.canScan)) return;
     setBusy(code);
     setMsg(null);
     try {
@@ -98,7 +101,10 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
     }
   }
 
-  const remember = () => rememberQuery(q).then(setRecent);
+  const remember = () => {
+    if (q.trim()) activity('explore1');
+    return rememberQuery(q).then(setRecent);
+  };
 
   return (
     <View style={{ flex: 1 }}>

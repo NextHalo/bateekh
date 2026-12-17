@@ -22,15 +22,27 @@ const MODES: { id: PlanMode; label: string }[] = [
 
 // bateekh+ (demo). Real prices and payments will come through the App Store later; this build
 // can't charge anyone. A demo subscription only unlocks the Plus extras on this phone.
-const PERKS: { icon: 'pal' | 'star' | 'heart' | 'users'; text: string }[] = [
-  { icon: 'pal', text: 'Qamar the moon cat, and Fanoos all year round' },
-  { icon: 'star', text: 'The Eid outfit and a bateekh+ crown on your pal' },
+const PERKS: { icon: 'scan' | 'map' | 'box' | 'pal' | 'heart' | 'users'; text: string }[] = [
+  { icon: 'scan', text: 'Unlimited scans (free: 10 a month)' },
+  { icon: 'map', text: 'Travel mode and receipt prices' },
+  { icon: 'box', text: 'Unlimited pantry, lists and watched products, and compare 4 at once' },
+  { icon: 'pal', text: 'Qamar the moon cat, the Eid outfit and Fanoos all year round' },
   { icon: 'heart', text: 'Support bateekh. 10% of profits go to Palestine' },
-  { icon: 'users', text: 'Family: everything in Plus for up to 6 people on one phone' },
+  { icon: 'users', text: 'Family: everything in Plus for the whole household' },
 ];
+/** Why bateekh+ opened, when a free limit was reached. */
+const REASON: Record<string, string> = {
+  'scan-limit': 'You’ve used your 10 free scans this month. bateekh+ scans without limits.',
+  'travel-packs': 'Travel mode is part of bateekh+.',
+  receipts: 'Receipt prices are part of bateekh+.',
+  'pantry-limit': 'The free plan keeps up to 10 products in your pantry.',
+  'watch-limit': 'The free plan watches up to 3 products.',
+  'list-limit': 'The free plan has one shopping list.',
+  'compare-limit': 'The free plan compares two products at a time.',
+};
 const AUD: Record<'plus' | 'family', Record<'monthly' | 'yearly', number>> = { plus: { monthly: 5.99, yearly: 39.99 }, family: { monthly: 9.99, yearly: 69.99 } };
 
-export function PaywallScreen({ nav }: { nav: Nav }) {
+export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
   const st = useStore();
   const [mode, setMode] = useState(planMode());
   const [plan, setPlan] = useState<'plus' | 'family'>('plus');
@@ -54,6 +66,11 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
           <T style={s.heroText}>{active ? t('You’re on bateekh+. Thank you!') : t('Unlock the extras and support bateekh.')}</T>
         </View>
 
+        {reason && REASON[reason] && !active && (
+          <Card tint="#FFF3C4">
+            <T v="bodyBold">{t(REASON[reason])}</T>
+          </Card>
+        )}
         <Card style={{ gap: 10 }}>
           {PERKS.map((p) => (
             <View key={p.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -61,7 +78,7 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
               <T style={{ flex: 1 }}>{t(p.text)}</T>
             </View>
           ))}
-          <T v="small" style={{ color: colors.muted }}>{t('Scanning, halal and boycott checks and all the evidence stay free for everyone.')}</T>
+          <T v="small" style={{ color: colors.muted }}>{t('Every result shows the full halal and boycott evidence, on every plan.')}</T>
         </Card>
 
         {active ? (
@@ -116,7 +133,7 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
             <T v="h2">{t('bateekh+ {plan}', { plan: t(plan === 'plus' ? 'Plus' : 'Family') })}</T>
             <T>{period === 'yearly' ? t('{x} a year', { x: price('yearly') }) : t('{x} a month', { x: price('monthly') })}</T>
             <Card tint={colors.doubtBg}>
-              <T v="small">{t('This is a demo. No payment is taken and nothing is charged to your Apple ID. It unlocks the Plus extras on this phone so you can try them.')}</T>
+              <T v="small">{t('This is a demo. No payment is taken and nothing is charged to your Apple ID. It unlocks bateekh+ on this phone so you can try it.')}</T>
             </Card>
             <Btn
               label={t('Start demo subscription')}

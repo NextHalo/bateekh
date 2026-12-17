@@ -2,7 +2,11 @@
 
 export const XP = { scan: 10, putBack: 5, report: 15, listDone: 10, pantry: 5, swap: 5 };
 export const EVOLVE = 12;
-const NEED = (L: number) => 40 + 20 * (L - 1);
+// Levels take real time: about a week of daily play to reach level 3, months to reach 10.
+const NEED = (L: number) => Math.round(150 + 100 * Math.pow(L - 1, 1.5));
+
+/** Streak bonus: +10% XP for each day of your streak, up to +50% at 5 days. */
+export const streakBonus = (streak: number) => Math.min(Math.max(streak, 0), 5) * 0.1;
 
 export function levelInfo(xp: number) {
   let L = 1;
@@ -136,28 +140,86 @@ export function liveStreak(s: Streak, today = dayKey()) {
   return 0;
 }
 
-// ---------- Daily challenges: 3 a day, the same 3 for everyone on a given date ----------
-export const CHALLENGES = [
-  { id: 'scan3', text: 'Scan 3 products', goal: 3 },
-  { id: 'halal1', text: 'Complete a full ingredient check', goal: 1 }, // id kept for saved progress
-  { id: 'share', text: 'Share a result', goal: 1 },
-  { id: 'keep1', text: 'Put back a boycotted product', goal: 1 },
-  { id: 'ingred', text: 'Read a full ingredient list', goal: 1 },
+// ---------- Daily challenges ----------
+// Three new challenges every day, different for each person (a salt kept on the phone), never
+// the same as yesterday's, with at most one that uses up a scan (free plans have 10 a month).
+// Finishing all three reveals a bonus fourth. Nothing here needs bateekh+.
+export type ChallengeKind = 'scan' | 'learn' | 'play' | 'organise' | 'social';
+export interface Challenge {
+  id: string;
+  text: string;
+  goal: number;
+  kind: ChallengeKind;
+}
+export const CHALLENGES: Challenge[] = [
+  { id: 'scan3', text: 'Scan a product', goal: 1, kind: 'scan' }, // id kept for saved progress
+  { id: 'halal1', text: 'Complete a full ingredient check', goal: 1, kind: 'scan' },
+  { id: 'label1', text: 'Check a label by typing its ingredients', goal: 1, kind: 'scan' },
+  { id: 'ingred', text: 'Read a full ingredient list', goal: 1, kind: 'learn' },
+  { id: 'learn1', text: 'Look up an ingredient', goal: 1, kind: 'learn' },
+  { id: 'owner1', text: 'Find out who owns a brand', goal: 1, kind: 'learn' },
+  { id: 'explore1', text: 'Search for a brand or ingredient', goal: 1, kind: 'learn' },
+  { id: 'ask1', text: 'Ask bateekh a question', goal: 1, kind: 'learn' },
+  { id: 'game1', text: 'Play a round of Catch the Halal', goal: 1, kind: 'play' },
+  { id: 'game200', text: 'Score 200 or more in Catch the Halal', goal: 1, kind: 'play' },
+  { id: 'game3', text: 'Play Catch the Halal 3 times', goal: 3, kind: 'play' },
+  { id: 'pal1', text: 'Visit your pal', goal: 1, kind: 'play' },
+  { id: 'pantry1', text: 'Save a product to your pantry', goal: 1, kind: 'organise' },
+  { id: 'list1', text: 'Add something to a shopping list', goal: 1, kind: 'organise' },
+  { id: 'share', text: 'Share a result', goal: 1, kind: 'social' },
+  { id: 'keep1', text: 'Put back a boycotted product', goal: 1, kind: 'social' },
 ];
 export const CHALLENGE_XP = 10;
 export const ALL_DONE_XP = 20;
+export const BONUS_XP = 15;
 
-export function picksFor(day: string): string[] {
-  let h = 0;
-  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const ids = CHALLENGES.map((c) => c.id).filter((id) => id !== 'scan3');
-  const out = ['scan3'];
-  while (out.length < 3) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    const id = ids[h % ids.length];
-    if (!out.includes(id)) out.push(id);
+function rng(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return () => {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    return h / 2 ** 32;
+  };
+}
+const shift = (day: string, n: number) => {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const prevDay = (day: string) => shift(day, -1);
+const nextDay = (day: string) => shift(day, 1);
+
+/** The day's four challenges: three to do, then a bonus. The first three avoid `avoid`. */
+function pick(day: string, salt: string, avoid: string[]): string[] {
+  const r = rng(day + '|' + salt);
+  const pool = [...CHALLENGES];
+  const out: Challenge[] = [];
+  while (out.length < 4 && pool.length) {
+    const c = pool.splice(Math.floor(r() * pool.length), 1)[0];
+    if (out.length < 3 && avoid.includes(c.id)) continue; // not yesterday's again
+    if (c.kind === 'scan' && out.some((o) => o.kind === 'scan')) continue; // at most one scan
+    if (out.filter((o) => o.kind === c.kind).length >= 2) continue; // keep it varied
+    out.push(c);
   }
-  return out;
+  return out.map((c) => c.id);
+}
+const cache = new Map<string, string[]>();
+export function picksFor(day: string, salt = ''): string[] {
+  const k = day + '|' + salt;
+  const hit = cache.get(k);
+  if (hit) return hit;
+  // Walk forward from two weeks back so each day can avoid the day before it, and every
+  // phone works out the same list for the same day without storing anything.
+  let d = day;
+  for (let i = 0; i < 14; i++) d = prevDay(d);
+  let prev: string[] = [];
+  for (let i = 0; i <= 14; i++) {
+    prev = pick(d, salt, prev.slice(0, 3));
+    if (i < 14) d = nextDay(d);
+  }
+  if (cache.size > 50) cache.clear();
+  cache.set(k, prev);
+  return prev;
 }
 
 // ---------- Badges ----------

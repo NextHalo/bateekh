@@ -1,3 +1,4 @@
+import { activity } from '../activity';
 // Catch the Halal: the pal catches halal food, dodges the rest and The Fake Peacekeeper.
 // The monthly leaderboard lives on bateekh's server (no sign-in, a guest player ID on this phone).
 import * as Haptics from 'expo-haptics';
@@ -167,6 +168,10 @@ export function GameScreen({ nav }: { nav: Nav }) {
     const day = B.today();
     const before = l0.xpDay === day ? l0.xpToday : 0;
     const xp = xpForGame(game.score, before);
+    activity('game1');
+    activity('game3');
+    if (game.score >= 200) activity('game200');
+    st.markActive(); // playing counts for the streak
     if (xp) st.addXP(xp);
     const l: B.LocalGame = { ...l0, best: Math.max(l0.best, game.score), xpDay: day, xpToday: before + xp };
     setLocal(l);

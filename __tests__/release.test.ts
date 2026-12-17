@@ -7,14 +7,23 @@ const root = path.join(__dirname, '..');
 const releaseFlags = { FLAGS: { devTools: false, legacyCloud: false, halalLens: true } };
 
 describe('release build', () => {
-  test('no plan switch: preview modes are ignored and everything stays unlocked', () => {
+  test('no plan switch: preview modes are ignored; the live plans follow the (demo) subscription', () => {
     jest.isolateModules(() => {
       jest.doMock('../src/flags', () => releaseFlags);
       const ent = require('../src/entitlements');
       expect(ent.canSwitchPlans()).toBe(false);
       ent.setPreviewMode('free');
       expect(ent.planMode()).toBe('local-full');
-      for (const f of ['pantry-unlimited', 'assistant', 'receipts', 'travel-packs', 'compare-4']) expect(ent.can(f)).toBe(true);
+      // Free: evidence, Ask bateekh, bulk scan and household stay open; Travel, Receipts and bigger limits are bateekh+.
+      ent.setSubscription('free');
+      for (const f of ['scan', 'evidence', 'assistant', 'bulk-scan', 'household-profiles']) expect(ent.can(f)).toBe(true);
+      for (const f of ['receipts', 'travel-packs', 'pantry-unlimited', 'compare-4']) expect(ent.can(f)).toBe(false);
+      expect(ent.limits()).toMatchObject({ pantryProducts: 10, watchedProducts: 3, lists: 1, compareProducts: 2 });
+      for (const plan of ['plus', 'family']) {
+        ent.setSubscription(plan);
+        for (const f of ['pantry-unlimited', 'assistant', 'receipts', 'travel-packs', 'compare-4']) expect(ent.can(f)).toBe(true);
+        expect(ent.limits().compareProducts).toBe(4);
+      }
     });
   });
 

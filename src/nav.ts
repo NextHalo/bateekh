@@ -20,7 +20,7 @@ export type Route =
   | { name: 'share'; id: string }
   | { name: 'pal' }
   | { name: 'history' }
-  | { name: 'paywall' }
+  | { name: 'paywall'; reason?: string }
   | { name: 'settings' }
   | { name: 'signin'; then?: Route }
   | { name: 'report'; id?: string }

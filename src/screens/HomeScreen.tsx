@@ -1,16 +1,16 @@
+import { gate } from '../gate';
 // Home: one clear job, scanning, with what needs your attention right under it. Pal progress,
 // challenges and impact come after shopping tasks. Empty sections are hidden.
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { lists as allLists, listPantry } from '../db/repo';
 import { niceError } from '../errors';
-import { scanBarcode, scanSample, assessmentOf, isNonFood } from '../scan';
+import { scanBarcode, scanSample } from '../scan';
 import { SAMPLES } from '../demo';
-import { halalOf } from '../halal/verdict';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
 import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
-import { charById } from '../game';
+import { BONUS_XP, CHALLENGE_XP, charById, streakBonus } from '../game';
 import { formatMoney } from '../money';
 import { marketName } from '../markets';
 import { MysteryPal } from '../catch/Mystery';
@@ -41,15 +41,8 @@ export function HomeScreen({ nav }: { nav: Nav }) {
 
   const real = st.history.filter((h) => h.kind !== 'demo');
   const fresh = real.length === 0;
-  // Products to look at again: the latest scans whose ingredient check found something or couldn't finish.
-  const review = st.history
-    .filter((h) => h.kind !== 'demo' && !isNonFood(h))
-    .slice(0, 30)
-    .filter((h) => {
-      const v = halalOf(h).verdict;
-      return v === 'not-halal' || v === 'doubtful' || v === 'unknown' || assessmentOf(h, st.avoidAll)?.state === 'flagged';
-    })
-    .slice(0, 3);
+  // Streak bonus: +10% XP per streak day, up to +50%.
+  const bonusPct = Math.round(streakBonus(st.streakNow) * 100);
 
   const line = fresh ? t('Salaam! Scan something and I’ll tell you if it’s halal.') : mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
 
@@ -59,10 +52,15 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         <Wordmark size={30} />
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           {st.streakNow > 0 && (
-            <View style={s.streak} accessibilityLabel={t('Streak: {n} days', { n: st.streakNow })}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Streak: {n} days', { n: st.streakNow }) + ', ' + t('+{n}% XP', { n: bonusPct })}
+              onPress={() => st.say(st.streakNow >= 5 ? t('{n}-day streak: +50% XP on everything. That’s the most there is!', { n: st.streakNow }) : t('{n}-day streak: +{p}% XP on everything. Each day adds 10%, up to 50%.', { n: st.streakNow, p: bonusPct }))}
+              style={s.streak}
+            >
               <Icon name="flame" size={18} color="#F08C00" />
               <T v="bodyBold">{st.streakNow}</T>
-            </View>
+            </Pressable>
           )}
           <Pressable accessibilityRole="button" accessibilityLabel={st.plusDemo ? t('bateekh+ is active') : t('Get bateekh+')} onPress={() => nav.go({ name: 'paywall' })} style={s.plusChip}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -87,6 +85,13 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       </View>
 
       <Btn label={t('Scan for halal')} kind="scan" icon="scan" onPress={() => nav.go({ name: 'scan' })} />
+      {Number.isFinite(st.scansLeft) && (
+        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall', reason: st.scansLeft === 0 ? 'scan-limit' : undefined })} style={{ marginTop: -12, alignSelf: 'center', minHeight: 32, justifyContent: 'center' }}>
+          <T v="small" style={{ color: st.scansLeft === 0 ? colors.red : colors.muted, textAlign: 'center' }}>
+            {st.scansLeft === 0 ? t('No free scans left this month · Get bateekh+') : t('{n} of 10 free scans left this month', { n: st.scansLeft })}
+          </T>
+        </Pressable>
+      )}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}><Btn label={t('Search')} icon="search" kind="secondary" small onPress={() => nav.go({ name: 'explore' })} /></View>
         <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>
@@ -103,6 +108,32 @@ export function HomeScreen({ nav }: { nav: Nav }) {
           <Icon name="chevron" size={18} color={colors.muted} />
         </Card>
       </Pressable>
+
+      {/* Today's challenges: new ones every day, different for everyone. */}
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <T v="h3" style={{ flexShrink: 1 }}>{t("Today's challenges")}</T>
+          <T v="small">{st.today.filter((c) => c.done && !c.bonus).length}/3 · {t('+{n} XP each', { n: CHALLENGE_XP })}</T>
+        </View>
+        {st.today.map((c) => (
+          <View key={c.id} style={[s.ch, c.bonus && s.bonusRow]} accessibilityLabel={`${c.bonus ? t('Bonus') + ': ' : ''}${t(c.text)}, ${c.done ? t('done') : `${c.prog}/${c.goal}`}`}>
+            <View style={[s.tick, c.done && { backgroundColor: colors.green }]}>{c.done ? <Icon name="check" size={14} color={colors.ink} stroke={3} /> : c.bonus ? <Icon name="star" size={13} color={colors.ink} /> : null}</View>
+            <T v="bodyBold" style={{ flex: 1, textDecorationLine: c.done ? 'line-through' : 'none', color: c.done ? colors.muted : colors.ink }}>{t(c.text)}</T>
+            {c.bonus && !c.done ? <T v="small">{t('Bonus · +{n} XP', { n: BONUS_XP })}</T> : c.goal > 1 && !c.done ? <T v="small">{c.prog}/{c.goal}</T> : null}
+          </View>
+        ))}
+        <T v="small" style={{ color: colors.muted }}>{st.today.every((c) => c.done) ? t('All done for today. New challenges tomorrow.') : t('New challenges every day. Finish all three for a bonus one.')}</T>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <T v="small" style={{ flexShrink: 1 }}>{ch.name} · {t('Level {n}', { n: st.level })}</T>
+            <T v="small">{'\u2066' + `${st.levelInto} / ${st.levelNeed} XP` + '\u2069'}</T>
+          </View>
+          <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.levelNeed, now: st.levelInto }}>
+            <View style={[s.fill, { width: `${Math.round((st.levelInto / st.levelNeed) * 100)}%` }]} />
+          </View>
+          {bonusPct > 0 && <T v="small" style={{ color: colors.muted }}>{t('Streak bonus: +{n}% XP on everything today', { n: bonusPct })}</T>}
+        </View>
+      </Card>
 
       {st.travel && (
         <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'travel' })}>
@@ -147,12 +178,6 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </Card>
       )}
 
-      {review.length > 0 && (
-        <Section title={t('Worth another look')} action={t('See all')} onAction={() => nav.go({ name: 'pantry', segment: 'history' })}>
-          {review.map((h) => <ScanRow key={h.id} r={h} onPress={() => nav.go({ name: 'result', id: h.id })} />)}
-        </Section>
-      )}
-
       {activeList && (
         <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'list', id: activeList.id })}>
           <Card>
@@ -185,30 +210,6 @@ export function HomeScreen({ nav }: { nav: Nav }) {
           ))}
         </Section>
       )}
-
-      {/* Progress and fun, after the shopping tasks. */}
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T v="h3">{t("Today's challenges")}</T>
-          <T v="small">{st.today.filter((c) => c.done).length}/3 · {t('+10 XP each')}</T>
-        </View>
-        {st.today.map((c) => (
-          <View key={c.id} style={s.ch} accessibilityLabel={`${t(c.text)}, ${c.done ? t('done') : `${c.prog}/${c.goal}`}`}>
-            <View style={[s.tick, c.done && { backgroundColor: colors.green }]}>{c.done ? <Icon name="check" size={14} color={colors.ink} stroke={3} /> : null}</View>
-            <T v="bodyBold" style={{ flex: 1, textDecorationLine: c.done ? 'line-through' : 'none', color: c.done ? colors.muted : colors.ink }}>{t(c.text)}</T>
-            {c.goal > 1 && !c.done ? <T v="small">{c.prog}/{c.goal}</T> : null}
-          </View>
-        ))}
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T v="small">{ch.name} · {t('Level {n}', { n: st.level })}</T>
-            <T v="small">{'\u2066' + `${st.levelInto} / ${st.levelNeed} XP` + '\u2069'}</T>
-          </View>
-          <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.levelNeed, now: st.levelInto }}>
-            <View style={[s.fill, { width: `${Math.round((st.levelInto / st.levelNeed) * 100)}%` }]} />
-          </View>
-        </View>
-      </Card>
 
       {st.keptTotal > 0 && (
         <Card tint={colors.red}>
@@ -248,6 +249,7 @@ const s = StyleSheet.create({
   badge: { position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: colors.redText, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.soft, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.green },
+  bonusRow: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 },
   ch: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });
@@ -258,6 +260,7 @@ function PendingCard({ nav }: { nav: Nav }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   async function retry(code: string) {
+    if (!gate(nav, 'scan-limit', st.canScan)) return;
     setBusy(code);
     setMsg(null);
     try {

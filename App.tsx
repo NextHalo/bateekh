@@ -1,3 +1,5 @@
+import { can } from './src/entitlements';
+import { activity } from './src/activity';
 import { Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, BalooBhaijaan2_800ExtraBold } from '@expo-google-fonts/baloo-bhaijaan-2';
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
@@ -68,7 +70,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'result': return <ResultScreen nav={nav} id={route.id} />;
     case 'share': return <ShareScreen nav={nav} id={route.id} />;
     case 'pal': return <PalScreen nav={nav} />;
-    case 'paywall': return <PaywallScreen nav={nav} />;
+    case 'paywall': return <PaywallScreen nav={nav} reason={route.reason} />;
     case 'currency': return <CurrencyScreen nav={nav} />;
     case 'language': return <LanguageScreen nav={nav} />;
     case 'avoid': return <AvoidScreen nav={nav} />;
@@ -160,6 +162,13 @@ function Main() {
   };
   const nav: Nav = {
     go: (r) => {
+      // bateekh+ (demo for now): Travel mode and Receipts. Free plans see why, on the bateekh+ page.
+      if ((r.name === 'travel' && !can('travel-packs')) || ((r.name === 'receipts' || r.name === 'receipt') && !can('receipts'))) {
+        r = { name: 'paywall', reason: r.name === 'travel' ? 'travel-packs' : 'receipts' };
+      }
+      if (r.name === 'ingredient') activity('learn1');
+      if (r.name === 'owner' || r.name === 'brand') activity('owner1');
+      if (r.name === 'pal') activity('pal1');
       const root = TAB_ROOT[r.name];
       if (root) return switchTab(root, r.name === 'history' ? { name: 'pantry', segment: 'history' } : r.name === 'settings' ? ROOT.profile : r);
       // The slide-in starts once the new screen has mounted (see the effect below), so the

@@ -1,3 +1,4 @@
+import { activity } from '../activity';
 // Ask bateekh. Mode: "Guided answers" (no AI model): questions are matched to answers built
 // from your own records, with the evidence for each. Conversations stay on this phone.
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -80,6 +81,7 @@ export function AskScreen({ nav, id, ids }: { nav: Nav; id?: string; ids?: strin
   const busy = msgs.some((m) => m.shown != null);
 
   function ask(question: string, productOverride?: ScanRecord | null) {
+    if (question.trim()) activity('ask1');
     const text = question.trim();
     if (!text || !data || busy) return;
     setQ('');
