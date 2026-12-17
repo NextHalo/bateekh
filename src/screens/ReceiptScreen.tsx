@@ -1,3 +1,4 @@
+import { can } from '../entitlements';
 // Receipts: paste the text, check what bateekh read, and keep the prices you confirm.
 // Everything stays on this phone. Card, payment and loyalty lines are dropped when reading.
 import * as Clipboard from 'expo-clipboard';
@@ -34,7 +35,7 @@ export function ReceiptsScreen({ nav }: { nav: Nav }) {
       <Header title={t('Receipts')} onBack={nav.back} />
       <Screen style={{ paddingTop: 4 }}>
         <T>{t('Paste a receipt to keep real prices for products you buy. Receipts stay on this phone and are never uploaded.')}</T>
-        <Btn label={t('Add a receipt')} icon="plus" onPress={() => nav.go({ name: 'receipt' })} />
+        <Btn label={can('receipts') ? t('Add a receipt') : t('Add a receipt (bateekh+)')} icon={can('receipts') ? 'plus' : 'star'} onPress={() => nav.go({ name: 'receipt' })} />
         {rows?.length === 0 && <Empty title={t('No receipts yet.')} text={t('Card numbers, payment details and loyalty numbers are left out. Nothing leaves your phone.')} />}
         {rows && rows.length > 0 && (
           <Card style={{ padding: 0, gap: 0 }}>

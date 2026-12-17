@@ -5,7 +5,7 @@ import { endTravel, expireTravel, startTravel, type Travel } from './travel';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { getProfile, mySubmissions, putBack as serverPutBack, saveScan, updateProfile } from './api/backend';
 import { useAuth } from './auth';
-import { ALL_DONE_XP, BADGES, BONUS_XP, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, streakBonus, XP, type Streak } from './game';
+import { ALL_DONE_XP, BADGES, BONUS_XP, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, migrateXp, picksFor, streakBonus, XP, type Streak } from './game';
 
 const FREE_SCANS = 10;
 const monthKey = () => new Date().toISOString().slice(0, 7);
@@ -70,6 +70,8 @@ interface Saved {
   plusDemo: PlusDemo | null;
   /** Makes each person's daily challenges different (random, kept on this phone). */
   challengeSalt: string;
+  /** Which level curve `xp` is measured on (2 = Dec 2026). */
+  xpCurve: number;
   /** Free plan: distinct products scanned this calendar month (10 allowed). */
   scanMonth: { month: string; keys: string[] };
 }
@@ -110,6 +112,7 @@ const initial: Saved = {
   gameWins: [],
   plusDemo: null,
   challengeSalt: '',
+  xpCurve: 2,
   scanMonth: { month: '', keys: [] },
 };
 
@@ -254,7 +257,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const s = await AsyncStorage.getItem(KEY);
-        if (s) setState(expireTravel({ ...initial, ...JSON.parse(s) }, Date.now()));
+        if (s) {
+          const saved = JSON.parse(s);
+          // Levels got slower on 17 Dec 2026; existing XP is converted once so nobody loses a level.
+          if (saved.xpCurve !== 2) saved.xp = migrateXp(saved.xp ?? 0);
+          setState(expireTravel({ ...initial, ...saved, xpCurve: 2 }, Date.now()));
+        }
         setState((x) => (x.challengeSalt ? x : { ...x, challengeSalt: Math.random().toString(36).slice(2, 10) }));
       } catch {}
       // Move 1.x history into the database once (backed up, verified, idempotent), then read it from there.
@@ -549,7 +557,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     endTravel: () => setState((s) => ({ ...s, ...endTravel(s) })),
     // Returns the months that are new, so the game can celebrate them once.
     startPlusDemo: (plan, period) => setState((s) => ({ ...s, plusDemo: { plan, period, since: Date.now() } })),
-    endPlusDemo: () => setState((s) => ({ ...s, plusDemo: null, char: s.char === 'cat' || (s.char === 'lamp' && !isRamadan()) ? 'melon' : s.char, worn: s.worn === 'eid' ? null : s.worn })),
+    endPlusDemo: () => setState((s) => ({ ...s, ...(s.travel ? endTravel(s) : {}), plusDemo: null, char: s.char === 'cat' || (s.char === 'lamp' && !isRamadan()) ? 'melon' : s.char, worn: s.worn === 'eid' ? null : s.worn })),
     addGameWins: (months) => {
       const fresh = months.filter((m) => /^\d{4}-\d{2}$/.test(m) && !state.gameWins.includes(m));
       if (fresh.length) setState((s) => ({ ...s, gameWins: [...new Set([...s.gameWins, ...fresh])].sort() }));

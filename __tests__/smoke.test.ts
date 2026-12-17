@@ -32,3 +32,12 @@ test('streak bonus: +10% a day up to +50%', () => {
   expect(streakBonus(3)).toBeCloseTo(0.3);
   expect(streakBonus(9)).toBeCloseTo(0.5);
 });
+
+import { migrateXp, xpFor } from '../src/game';
+test('XP saved on the old curve keeps its level', () => {
+  // Old curve: level 5 started at 40+60+80+100 = 280 XP.
+  expect(levelInfo(migrateXp(280)).level).toBe(5);
+  expect(levelInfo(migrateXp(279)).level).toBe(4);
+  expect(migrateXp(0)).toBe(0);
+  expect(migrateXp(280)).toBe(xpFor(5));
+});

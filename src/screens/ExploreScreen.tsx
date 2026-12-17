@@ -39,6 +39,12 @@ const safeOpen = (u: string | null | undefined) => u && /^https:\/\//.test(u) &&
 export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
   const st = useStore();
   const [q, setQ] = useState(initial ?? '');
+  // Daily challenge: a real search counts once the person has paused typing.
+  useEffect(() => {
+    if (q.trim().length < 3) return;
+    const id = setTimeout(() => activity('explore1'), 1200);
+    return () => clearTimeout(id);
+  }, [q]);
   const [filter, setFilter] = useState<Filter>('all');
   const [res, setRes] = useState<SearchResults | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -101,10 +107,7 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
     }
   }
 
-  const remember = () => {
-    if (q.trim()) activity('explore1');
-    return rememberQuery(q).then(setRecent);
-  };
+  const remember = () => rememberQuery(q).then(setRecent);
 
   return (
     <View style={{ flex: 1 }}>

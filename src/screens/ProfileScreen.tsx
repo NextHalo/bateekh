@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 // Profile: everything about you and this phone. Preferences, household, your data, sources and
 // your pal. Nothing here needs an account.
 import React, { useEffect, useState } from 'react';
@@ -59,7 +60,7 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Pal size={58} mood="excited" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
         <View style={{ flex: 1, gap: 4 }}>
           <PlusMark size={20} />
-          <T v="small">{st.plusDemo ? t('bateekh+ is active (demo). Tap to manage.') : t('Unlock Qamar, the Eid outfit and more, and support bateekh.')}</T>
+          <T v="small">{st.plusDemo ? t('bateekh+ is active (demo). Tap to manage.') : t('Unlimited scans, Travel mode, receipts, Qamar and more.')}</T>
         </View>
         {!st.plusDemo && <View style={ui.plusCta}><T v="bodyBold" style={{ color: colors.cream }}>{t('Get it')}</T></View>}
       </Pressable>
@@ -88,9 +89,9 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Divider />
         <Row icon="inbox" title={t('Watched products')} detail={st.unread ? t('{n} new changes', { n: st.unread }) : undefined} onPress={() => nav.go({ name: 'inbox' })} />
         <Divider />
-        <Row icon="map" title={t('Travel mode')} detail={st.travel ? marketName(st.travel.dest) ?? undefined : undefined} onPress={() => nav.go({ name: 'travel' })} />
+        <Row icon="map" title={t('Travel mode')} detail={st.travel ? marketName(st.travel.dest) ?? undefined : undefined} right={!can('travel-packs') ? <PlusBadge /> : undefined} onPress={() => nav.go({ name: 'travel' })} />
         <Divider />
-        <Row icon="list" title={t('Receipts')} onPress={() => nav.go({ name: 'receipts' })} />
+        <Row icon="list" title={t('Receipts')} right={!can('receipts') ? <PlusBadge /> : undefined} onPress={() => nav.go({ name: 'receipts' })} />
         <Divider />
         <Row icon="edit" title={t('My suggestions')} onPress={() => nav.go({ name: 'drafts' })} />
       </Card>
@@ -413,6 +414,16 @@ export function HouseholdScreen({ nav }: { nav: Nav }) {
           </Card>
         )}
       </Screen>
+    </View>
+  );
+}
+
+/** Marks a bateekh+ feature on the free plan. */
+function PlusBadge() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: '#FFE08A', borderWidth: 1.5, borderColor: colors.line }}>
+      <Icon name="star" size={12} />
+      <T v="small" style={{ fontSize: 12, color: colors.ink }}>bateekh+</T>
     </View>
   );
 }

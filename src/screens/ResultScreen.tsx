@@ -177,7 +177,7 @@ function WhyBoycotted({ m, nav }: { m: BoycottMatch; nav: Nav }) {
           <T v="bodyBold">{t('Try instead')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {e.a.slice(0, 8).map((x) => (
-              <Pressable key={x} accessibilityRole="button" accessibilityHint={t('Search for this brand')} onPress={() => nav.go({ name: 'explore', q: x })} hitSlop={6}>
+              <Pressable key={x} accessibilityRole="button" accessibilityHint={t('Search for this brand')} onPress={() => nav.go({ name: 'explore', q: x })} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Pill label={x} bg={colors.halalBg} fg={colors.halalText} />
               </Pressable>
             ))}

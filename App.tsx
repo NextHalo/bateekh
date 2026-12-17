@@ -164,7 +164,8 @@ function Main() {
     go: (r) => {
       // bateekh+ (demo for now): Receipts open the bateekh+ page with the reason.
       // (Travel mode shows its own preview on the free plan.)
-      if ((r.name === 'receipts' || r.name === 'receipt') && !can('receipts')) r = { name: 'paywall', reason: 'receipts' };
+      // Receipts already saved stay readable on the free plan; adding a new one needs bateekh+.
+      if (r.name === 'receipt' && !r.id && !can('receipts')) r = { name: 'paywall', reason: 'receipts' };
       if (r.name === 'ingredient') activity('learn1');
       if (r.name === 'owner' || r.name === 'brand') activity('owner1');
       if (r.name === 'pal') activity('pal1');
@@ -339,7 +340,12 @@ export default function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <StoreProvider>
-          <Main />
+          {/* On iPad and other wide screens the app is a centred phone-width column. */}
+          <View style={s.page}>
+            <View style={s.column}>
+              <Main />
+            </View>
+          </View>
         </StoreProvider>
       </AuthProvider>
     </SafeAreaProvider>
@@ -348,6 +354,8 @@ export default function App() {
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.ground },
+  page: { flex: 1, backgroundColor: colors.ground, alignItems: 'center' },
+  column: { flex: 1, width: '100%', maxWidth: 600 },
   center: { alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 2.5, borderTopColor: colors.line, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingBottom: 8, minHeight: 56 },

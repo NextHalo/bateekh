@@ -70,7 +70,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
 
   /** Bulk mode: each accepted read goes into the tray and is looked up in the background. */
   async function addToTray(code: string) {
-    if (outOfScans()) return;
+    if (outOfScans(code)) return;
     if (tray.some((x) => x.code === code)) {
       setMessage(t('{x} is already in your basket.', { x: code }));
       return;
@@ -97,11 +97,13 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
   useEffect(() => () => abort.current?.abort(), []);
 
   /** Free plan: 10 product checks a month. Brand lookups stay free. */
-  const outOfScans = () => !st.canScan && !gate(nav, 'scan-limit', false);
+  // Scanning something you already checked this month again doesn't use a scan, so it's never blocked.
+  const seen = (code: string | null) => !!code && st.history.some((h) => h.barcode === code);
+  const outOfScans = (code: string | null = null) => !st.canScan && !seen(code) && !gate(nav, 'scan-limit', false);
 
   async function run(job: (signal: AbortSignal) => Promise<ScanRecord>, barcode: string | null, stage: string, metered = true) {
     if (locked.current) return;
-    if (metered && outOfScans()) return;
+    if (metered && outOfScans(barcode)) return;
     locked.current = true;
     const ctrl = new AbortController();
     abort.current = ctrl;

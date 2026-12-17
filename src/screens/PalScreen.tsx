@@ -28,7 +28,7 @@ export function PalScreen({ nav }: { nav: Nav }) {
         <T v="small">{t('the {k}', { k: t(ch.kind) })} · {t('Level {n}', { n: st.level })}</T>
         <T style={{ textAlign: 'center' }}>{t(ch.about)}</T>
         <T v="small" style={{ textAlign: 'center' }}>
-          {st.evolved ? t('Your pal has evolved and glows with pride.') : t('Evolves at level {l}: {n} XP to go.', { l: EVOLVE, n: Math.max(0, xpFor(EVOLVE) - st.xp) })}
+          {st.evolved ? t('Your pal has evolved and glows with pride.') : t('Evolves at level {l}: {n} XP to go.', { l: EVOLVE, n: Math.max(0, xpFor(EVOLVE) - st.xp).toLocaleString() })}
         </T>
       </Card>
 

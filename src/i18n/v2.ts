@@ -1153,6 +1153,8 @@ const R: Record<string, Row> = {
   "About the halal label": { ar: "عن شعار الحلال", ur: "حلال لیبل کے بارے میں", ms: "Tentang label halal", id: "Tentang label halal", tr: "Helal etiketi hakkında" },
   "Why it looks halal": { ar: "لماذا يبدو حلالًا", ur: "یہ حلال کیوں لگتا ہے", ms: "Kenapa ia nampak halal", id: "Mengapa terlihat halal", tr: "Neden helal görünüyor" },
   "Why bateekh isn’t sure": { ar: "لماذا bateekh غير متأكد", ur: "bateekh کو یقین کیوں نہیں", ms: "Kenapa bateekh tidak pasti", id: "Mengapa bateekh tidak yakin", tr: "bateekh neden emin değil" },
+  "Unlimited scans, Travel mode, receipts, Qamar and more.": { ar: "مسح غير محدود، ووضع السفر، والإيصالات، وقمر، والمزيد.", ur: "لامحدود اسکین، سفر موڈ، رسیدیں، قمر اور مزید۔", ms: "Imbasan tanpa had, mod perjalanan, resit, Qamar dan banyak lagi.", id: "Pindaian tanpa batas, mode perjalanan, struk, Qamar, dan lainnya.", tr: "Sınırsız tarama, seyahat modu, fişler, Qamar ve dahası." },
+  "Add a receipt (bateekh+)": { ar: "أضف إيصالًا (bateekh+)", ur: "رسید شامل کریں (bateekh+)", ms: "Tambah resit (bateekh+)", id: "Tambah struk (bateekh+)", tr: "Fiş ekle (bateekh+)" },
 };
 
 export const V2: Record<string, Record<string, string>> = { ar: {}, ur: {}, ms: {}, id: {}, tr: {} };

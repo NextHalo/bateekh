@@ -17,6 +17,18 @@ export function levelInfo(xp: number) {
   }
   return { level: L, into: rest, need: NEED(L) };
 }
+/** XP saved before 17 Dec 2026 used a much flatter curve. Convert it so people keep the level
+ *  they had (and how far into it they were) instead of dropping levels. */
+const OLD_NEED = (L: number) => 40 + 20 * (L - 1);
+export function migrateXp(xp: number): number {
+  let L = 1;
+  let rest = xp;
+  while (rest >= OLD_NEED(L)) {
+    rest -= OLD_NEED(L);
+    L++;
+  }
+  return Math.round(xpFor(L) + (rest / OLD_NEED(L)) * NEED(L));
+}
 export function xpFor(L: number) {
   let n = 0;
   for (let i = 1; i < L; i++) n += NEED(i);

@@ -86,7 +86,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
 
       <Btn label={t('Scan for halal')} kind="scan" icon="scan" onPress={() => nav.go({ name: 'scan' })} />
       {Number.isFinite(st.scansLeft) && (
-        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall', reason: st.scansLeft === 0 ? 'scan-limit' : undefined })} style={{ marginTop: -12, alignSelf: 'center', minHeight: 32, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'paywall', reason: st.scansLeft === 0 ? 'scan-limit' : undefined })} style={{ marginTop: -18, marginBottom: -6, alignSelf: 'center', minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
           <T v="small" style={{ color: st.scansLeft === 0 ? colors.red : colors.muted, textAlign: 'center' }}>
             {st.scansLeft === 0 ? t('No free scans left this month · Get bateekh+') : t('{n} of 10 free scans left this month', { n: st.scansLeft })}
           </T>

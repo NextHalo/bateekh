@@ -14,6 +14,8 @@ import { Chip } from './ExploreScreen';
 import { DIETARY } from './ProfileScreen';
 
 const STEPS = 4;
+/** Two columns: English | العربية, اردو | Türkçe, Bahasa Melayu | Bahasa Indonesia. */
+const LANG_ORDER = ['en', 'ar', 'ur', 'tr', 'ms', 'id'] as const;
 const QUICK_MARKETS = ['en:australia', 'en:bahrain', 'en:saudi-arabia', 'en:united-arab-emirates', 'en:malaysia', 'en:indonesia', 'en:turkey', 'en:pakistan', 'en:united-kingdom', 'en:united-states'];
 
 export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explore') => void }) {
@@ -58,12 +60,15 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
         >
           {step === 0 && (
             <>
+              {/* A fixed grid that keeps the same order in every language (it doesn't flip for
+                  Arabic or Urdu), so the buttons never move when you pick one. */}
               <View style={s.langs} accessibilityRole="radiogroup" accessibilityLabel={t('Language')}>
-                {LANGS.map((l) => {
+                {LANG_ORDER.map((code) => {
+                  const l = LANGS.find((x) => x.code === code)!;
                   const on = st.language === l.code;
                   return (
                     <Pressable key={l.code} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => st.setLanguage(l.code)} style={[s.lang, on && s.langOn]}>
-                      <T v="bodyBold" style={{ fontSize: 14, color: on ? colors.cream : colors.ink }}>{l.name}</T>
+                      <T v="bodyBold" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} style={{ fontSize: 14, textAlign: 'center', writingDirection: l.code === 'ar' || l.code === 'ur' ? 'rtl' : 'ltr', color: on ? colors.cream : colors.ink }}>{l.name}</T>
                     </Pressable>
                   );
                 })}
@@ -161,8 +166,8 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D8CFC2' },
   body: { flexGrow: 1, justifyContent: 'center', gap: 16, paddingVertical: 8 },
-  langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  lang: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
+  langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, direction: 'ltr' },
+  lang: { width: '48.5%', minHeight: 44, paddingHorizontal: 10, borderRadius: 22, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' },
   langOn: { backgroundColor: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   skip: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
