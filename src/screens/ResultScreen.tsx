@@ -91,7 +91,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
           <Tile
             title={t('Halal')}
-            value={a && hv.verdict !== 'not-food' ? t(VERDICT_WORD[hv.verdict]) : hv.verdict === 'not-food' ? t('Not food') : t('Not checked')}
+            value={a && hv.verdict !== 'not-food' ? (hv.verdict === 'certified' ? t('Halal label') : t(VERDICT_WORD[hv.verdict])) : hv.verdict === 'not-food' ? t('Not food') : t('Not checked')}
             bg={a && hv.verdict !== 'not-food' ? VERDICT_LOOK[hv.verdict].bg : colors.unknownBg}
             fg={a && hv.verdict !== 'not-food' ? VERDICT_LOOK[hv.verdict].fg : colors.unknownText}
             tilt={-2.5}
@@ -290,7 +290,8 @@ function HalalCard({ r, h, listed, lens, onRetry, nav, details }: { r: ScanRecor
           </View>
         </View>
       )}
-      <T>{sub}</T>
+      {/* The banner above already says this in the original look; only repeat it on the standalone card. */}
+      {(!details || h.reasons.length === 0) && <T>{sub}</T>}
       {h.verdict === 'unknown' && h.unsure === 'no-ingredients' && r.kind !== 'demo' && (
         <Btn small icon="edit" label={t('Add the ingredients')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />
       )}

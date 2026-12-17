@@ -89,3 +89,12 @@ describe('release build', () => {
     net.setNetworkAllowed(true);
   });
 });
+
+describe('hostile input never crashes the parsers', () => {
+  test('thousands of nested brackets are read as text, not a stack overflow', () => {
+    const { parseIngredientText } = require('../src/ingredients/parse');
+    const r = parseIngredientText('('.repeat(5000) + 'sugar' + ')'.repeat(5000));
+    expect(r.issues).toContain('unbalanced-brackets');
+    expect(r.complete).toBe(false);
+  });
+});

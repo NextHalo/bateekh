@@ -176,12 +176,12 @@ export async function importList(json: string): Promise<ImportResult> {
       o: typeof e.owner === 'string' ? e.owner.slice(0, 120) : null,
       d: typeof e.description === 'string' ? e.description.slice(0, 400) : '',
       u: typeof e.evidence_url === 'string' && /^https:\/\//.test(e.evidence_url) ? e.evidence_url : null,
-      a: Array.isArray(e.alternatives) ? e.alternatives.filter((x: unknown) => typeof x === 'string').slice(0, 12) : [],
-      aliases: Array.isArray(e.aliases) ? e.aliases.filter((x: unknown) => typeof x === 'string').slice(0, 20) : [],
+      a: Array.isArray(e.alternatives) ? e.alternatives.filter((x: unknown) => typeof x === 'string').slice(0, 12).map((x: string) => x.slice(0, 60)) : [],
+      aliases: Array.isArray(e.aliases) ? e.aliases.filter((x: unknown) => typeof x === 'string').slice(0, 20).map((x: string) => x.slice(0, 120)) : [],
     });
   }
   if (!entries.length) return { ok: false, error: 'empty' };
-  const meta: ListMeta = { id: 'import:' + normKey(doc.name).slice(0, 40), name: doc.name.slice(0, 80), date, url: doc.source, kind: 'imported' };
+  const meta: ListMeta = { id: 'import:' + normKey(doc.name).slice(0, 40), name: doc.name.slice(0, 80), date, url: typeof doc.source === 'string' && /^https:\/\/[^\s]+$/.test(doc.source) ? doc.source.slice(0, 300) : null, kind: 'imported' };
   setList(meta, entries);
   try {
     const prev = JSON.parse((await AsyncStorage.getItem(IMPORTED)) ?? '[]') as { meta: ListMeta }[];

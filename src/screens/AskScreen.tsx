@@ -233,6 +233,7 @@ export function AskScreen({ nav, id, ids }: { nav: Nav; id?: string; ids?: strin
       )}
       <View style={s.bar}>
         <TextInput
+          maxLength={300}
           value={q}
           onChangeText={setQ}
           placeholder={t('Ask a question')}

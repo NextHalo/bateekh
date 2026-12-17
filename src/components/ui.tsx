@@ -244,7 +244,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label?: stri
   return (
     <View style={{ gap: 6 }}>
       {label && <T v="bodyBold">{label}</T>}
-      <TextInput placeholderTextColor="#9A8F7E" maxFontSizeMultiplier={1.6} {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
+      <TextInput placeholderTextColor="#9A8F7E" maxFontSizeMultiplier={1.6} maxLength={rest.multiline ? 20000 : 300} {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
     </View>
   );
 }

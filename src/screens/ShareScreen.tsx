@@ -107,7 +107,7 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
           <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 2 }}>
             <View style={[s.tile, { backgroundColor: a && hv !== 'not-food' ? hs.bg : colors.unknownBg, transform: [{ rotate: '-3deg' }] }]}>
               <T style={[s.tileLabel, { color: a ? hs.fg : colors.unknownText }]}>{t('HALAL')}</T>
-              <T style={[s.tileValue, { color: a ? hs.fg : colors.unknownText }]} numberOfLines={2}>{hv === 'not-food' ? t('Not food') : a ? t(VERDICT_WORD[hv]) : t('Not checked')}</T>
+              <T style={[s.tileValue, { color: a ? hs.fg : colors.unknownText }]} numberOfLines={2}>{hv === 'not-food' ? t('Not food') : a ? (hv === 'certified' ? t('Halal label') : t(VERDICT_WORD[hv])) : t('Not checked')}</T>
             </View>
             <View style={[s.tile, { backgroundColor: listed ? colors.ink : colors.card, transform: [{ rotate: '3deg' }] }]}>
               <T style={[s.tileLabel, { color: listed ? colors.cream : colors.ink }]}>{t('BOYCOTT')}</T>

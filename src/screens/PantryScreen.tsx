@@ -436,6 +436,7 @@ function ImportList({ listId, onDone }: { listId?: string; onDone: (id?: string)
       const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
       if (r.canceled || !r.assets?.[0]) return;
       const a = r.assets[0];
+      if ((a.size ?? 0) > 1_000_000) return setErr(t(IMPORT_MSG['too-big']));
       const v = a.file ? await a.file.text() : await (await fetch(a.uri)).text();
       setText(v.slice(0, 2000));
       read(v);

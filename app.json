@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.getbateekh.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes and photograph labels for reports.",
-        "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a report.",
+        "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes.",
+        "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a suggestion you write. The photo stays on your phone unless you share it.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "usesAppleSignIn": true
@@ -44,8 +44,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "bateekh lets you attach a photo of a product label to a report.",
-          "cameraPermission": "bateekh uses the camera to photograph product labels for reports."
+          "photosPermission": "bateekh lets you attach a photo of a product label to a suggestion you write. The photo stays on your phone unless you share it.",
+          "cameraPermission": "bateekh uses the camera to scan product barcodes and, if you choose, to photograph a label for a suggestion."
         }
       ],
       "expo-font",

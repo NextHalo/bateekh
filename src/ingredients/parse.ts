@@ -62,7 +62,11 @@ interface Cursor {
   s: string;
   i: number;
   unbalanced: boolean;
+  /** How many brackets deep we are. Real labels go 3 or 4 deep. */
+  depth: number;
 }
+/** Deeper brackets than this are read as plain text, so a broken or hostile label can't overflow the stack. */
+const MAX_DEPTH = 12;
 
 function parseLevel(c: Cursor, path: string, closer: string | null): IngredientNode[] {
   const out: IngredientNode[] = [];
@@ -107,10 +111,19 @@ function parseLevel(c: Cursor, path: string, closer: string | null): IngredientN
       continue;
     }
     const o = OPEN.indexOf(ch);
+    if (o >= 0 && c.depth >= MAX_DEPTH) {
+      c.unbalanced = true; // far deeper than any real label: keep it as text
+      buf += ch;
+      raw += ch;
+      c.i++;
+      continue;
+    }
     if (o >= 0) {
       c.i++;
       const start = c.i;
+      c.depth++;
       const inner = parseLevel(c, 'tmp', CLOSE[o]);
+      c.depth--;
       childRaw += OPEN[o] + c.s.slice(start, c.i);
       // A bracket that only holds a percentage or a note, e.g. "milk (12%)", stays with the parent text.
       if (inner.length === 1 && inner[0].children.length === 0 && /^\s*\d+(?:[.,٫]\d+)?\s*[%٪]\s*$/.test(asciiDigits(inner[0].raw))) {
@@ -151,7 +164,7 @@ export function parseIngredientText(
   const original = text ?? '';
   // A trailing full stop ends the list; full stops between decimals are kept.
   const body = original.trim().replace(/[.。]\s*$/, '');
-  const c: Cursor = { s: body, i: 0, unbalanced: false };
+  const c: Cursor = { s: body, i: 0, unbalanced: false, depth: 0 };
   const nodes = body ? parseLevel(c, '', null) : [];
   const issues: ParseIssue[] = [];
   if (!body) issues.push('no-text');

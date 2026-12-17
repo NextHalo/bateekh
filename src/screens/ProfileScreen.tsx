@@ -231,7 +231,7 @@ export function SourcesScreen({ nav }: { nav: Nav }) {
   const d = dictionaryInfo();
   const ls = listsInfo();
   const link = (label: string, url: string) => (
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} style={{ minHeight: 44, justifyContent: 'center' }}>
+    <Pressable accessibilityRole="link" onPress={() => { if (/^https:\/\//.test(url)) Linking.openURL(url); }} style={{ minHeight: 44, justifyContent: 'center' }}>
       <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{label}</T>
     </Pressable>
   );
