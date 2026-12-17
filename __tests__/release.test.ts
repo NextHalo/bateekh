@@ -1,0 +1,75 @@
+// Regression case 7: a release build can't take money, fake a purchase, switch plans or claim sync,
+// and starts without credentials or requests to legacy hosts.
+import fs from 'fs';
+import path from 'path';
+
+const root = path.join(__dirname, '..');
+const releaseFlags = { FLAGS: { devTools: false, legacyCloud: false, halalLens: true } };
+
+describe('release build', () => {
+  test('no plan switch: preview modes are ignored and everything stays unlocked', () => {
+    jest.isolateModules(() => {
+      jest.doMock('../src/flags', () => releaseFlags);
+      const ent = require('../src/entitlements');
+      expect(ent.canSwitchPlans()).toBe(false);
+      ent.setPreviewMode('free');
+      expect(ent.planMode()).toBe('local-full');
+      for (const f of ['pantry-unlimited', 'assistant', 'receipts', 'travel-packs', 'compare-4']) expect(ent.can(f)).toBe(true);
+    });
+  });
+
+  test('nothing can be bought, charged or restored, and nothing reports success', async () => {
+    const p = require('../src/purchases');
+    expect(p.BILLING_AVAILABLE).toBe(false);
+    await expect(p.purchase('plus-yearly')).rejects.toThrow('Billing is not available');
+    await expect(p.restore()).resolves.toBe(false);
+  });
+
+  test('no billing, analytics or crash-reporting SDKs are installed', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    expect(deps.filter((d) => /purchases|revenuecat|analytics|firebase|sentry|amplitude|mixpanel|segment|posthog|appsflyer|adjust|mlkit/i.test(d))).toEqual([]);
+  });
+
+  test('no screen claims cross-device sync', () => {
+    const files: string[] = [];
+    const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? e.name !== 'data' && walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && files.push(path.join(d, e.name))));
+    walk(path.join(root, 'src'));
+    const claims: string[] = [];
+    for (const f of files) {
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(/t\('([^']*sync[^']*)'/gi)) {
+        if (!/\b(no|not|nothing|never|doesn’t|don’t|isn’t|without)\b/i.test(m[1])) claims.push(`${path.basename(f)}: ${m[1]}`);
+      }
+    }
+    expect(claims).toEqual([]);
+  });
+
+  test('startup makes no network requests and restores no session', async () => {
+    const calls: string[] = [];
+    const orig = global.fetch;
+    global.fetch = jest.fn(async (u: any) => {
+      calls.push(String(u));
+      throw new Error('offline');
+    }) as any;
+    try {
+      await jest.isolateModulesAsync(async () => {
+        jest.doMock('../src/flags', () => releaseFlags);
+        require('../src/lib/supabase');
+        require('../src/community').refreshCommunity();
+        await new Promise((r) => setTimeout(r, 50));
+      });
+    } finally {
+      global.fetch = orig;
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('the network switch blocks every lookup, including HalalLens', async () => {
+    const net = require('../src/net');
+    net.setNetworkAllowed(false);
+    await expect(net.getJson('https://world.openfoodfacts.org/api/v2/product/1')).rejects.toMatchObject({ kind: 'disabled' });
+    await expect(net.getJson('https://halallens.no/api')).rejects.toMatchObject({ kind: 'disabled' });
+    net.setNetworkAllowed(true);
+    await expect(net.getJson('https://bqmzvpmnlnpoppbknkcb.supabase.co/rest/v1/x')).rejects.toMatchObject({ kind: 'disabled' }); // legacy host refused
+  });
+});

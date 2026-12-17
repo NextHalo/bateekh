@@ -117,15 +117,15 @@ Tests: recommend (7: conflicts, verification, duplicates, avoid, rescaling, pric
 | Community drafts | ✅ | Local mode: "Suggest a change" on every result (legacy cloud keeps "Report"). Correction / Source / Alternative / Photo drafts saved on the phone only (`community_drafts`, migration 3); photo from the library stays on the phone; links validated. My suggestions (Profile) lists them; selected drafts are shared through the share sheet as JSON that says "not reviewed by anyone", photos mentioned but never attached; status becomes "Shared by you". The app never says submitted, approved or verified. |
 | Also fixed | ✅ | Text matching folds œ/æ/ß (so "bœuf" matches "boeuf"); text in another script keeps its own direction inside Arabic/Urdu screens. |
 
-### Milestone 6 — prove it works · 🟡
-Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the later milestones.
+### Milestone 6 — prove it works · ✅ done in the web preview; real-device run pending
+All seven regression cases covered (see `docs/DELIVERY_REPORT.md`): 1, 2, 4, 5, 7 automated in Jest; 3 and 6 run in a browser against the web export (guest journey; 88-screen layout sweep in English/Arabic, two sizes, 130% text). Fixed during M6: badge message blocked taps underneath; English text inside Arabic screens now keeps left-to-right reading; RTL input placeholders. Not possible here: native builds, expo install --check, device tests.
 
 ## Tests (latest run)
 
 ```
-Tests:       157 passed, 157 total
+Tests:       171 passed, 171 total (20 files)
 tsc --noEmit: 0 errors
-i18n: 0 missing in ar/ur/ms/id/tr (1051 keys), 0 placeholder mismatches
+i18n: 0 missing in ar/ur/ms/id/tr (1087 keys), 0 placeholder mismatches
 ```
 
 Added in M5 (part 2): receipt reading (BHD receipt end to end, private lines never kept, VAT/subtotal not items, mismatch reported, $ ambiguity, amounts per currency, date ambiguity, barcodes not prices, duplicate fingerprint, receipt text treated as data), receipt storage (only confirmed matches become prices, unit price, confirm once, duplicates), community drafts (stay drafts, export says unreviewed, no photo path), travel (start/end/expiry/home market, every watch word flagged, lookups, questions in all question languages, bilingual display). Web walkthrough: suggestion draft from a result, receipt paste → review → confirm → price saved → duplicate warning, travel start → Arabic words and questions → Home banner → end trip, Arabic screen with Turkish questions.
@@ -176,4 +176,4 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 1. **Ask the owner before pushing** — Milestones 1–3 are committed locally; pushing to `main` starts a TestFlight build.
 2. ML Kit decided (kept). Gallery barcode scanning via expo-camera `scanFromURLAsync` is now allowed and can be added.
 4. Milestone 5 done except OCR (native work listed above). Owner chose guided answers over on-device AI for now (2026-12-17).
-5. Milestone 6: regression cases 3, 5, 6, 7 end to end; "no startup requests to legacy hosts" test; delivery report.
+5. Milestone 6 done. Next: owner approves a push → TestFlight build → real-device check (see delivery report).

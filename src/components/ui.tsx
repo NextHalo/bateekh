@@ -2,7 +2,7 @@
 // hard 4px offset shadows (no blur), pill buttons and chips, Fredoka titles, Nunito text.
 import React, { useEffect } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import type { HalalStatus } from '../api/halal';
@@ -30,7 +30,25 @@ export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
   if (!isRTL()) return <Text {...rest} style={flat} />;
   // Arabic script: the brand's Arabic font, a little more line height, right-to-left reading.
   const lh = flat.lineHeight ? flat.lineHeight + 4 : undefined;
-  return <Text {...rest} style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: flat.writingDirection ?? 'rtl', letterSpacing: 0 }]} />;
+  // Product names and brands are often in English: they keep left-to-right reading (so a cut-off
+  // name loses its end, not its start) but stay aligned with the right-to-left layout.
+  const ltr = !flat.writingDirection && isLatinOnly(rest.children);
+  const dir = flat.writingDirection ?? (ltr ? 'ltr' : 'rtl');
+  return (
+    <Text
+      {...rest}
+      {...(Platform.OS === 'web' ? ({ dir } as object) : null)}
+      style={[flat, { fontFamily: fontFor(flat.fontFamily), lineHeight: lh, writingDirection: dir, letterSpacing: 0 }, ltr && !flat.textAlign ? { textAlign: 'right' } : null]}
+    />
+  );
+}
+
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+function isLatinOnly(children: React.ReactNode): boolean {
+  const parts = Array.isArray(children) ? children : [children];
+  if (!parts.every((c) => typeof c === 'string' || typeof c === 'number' || c == null || c === false)) return false;
+  const text = parts.filter((c) => typeof c === 'string' || typeof c === 'number').join('');
+  return /[A-Za-z]/.test(text) && !ARABIC_SCRIPT.test(text);
 }
 
 /** The lowercase wordmark. The brand name is always "bateekh", never capitalised. */
@@ -176,7 +194,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label?: stri
   return (
     <View style={{ gap: 6 }}>
       {label && <T v="bodyBold">{label}</T>}
-      <TextInput placeholderTextColor="#9A8F7E" {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right' }, style]} />
+      <TextInput placeholderTextColor="#9A8F7E" {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
     </View>
   );
 }
@@ -211,9 +229,10 @@ export function Toast({ text, onDone }: { text: string | null; onDone: () => voi
   }, [text]);
   if (!text) return null;
   return (
-    <Pressable onPress={onDone} style={[s.toast, { boxShadow: `${SHADOW}px ${SHADOW}px 0px 0px ${colors.green}` }]} accessibilityLiveRegion="polite">
+    // A message only: taps go straight through to whatever is underneath, and it fades by itself.
+    <View pointerEvents="none" style={[s.toast, { boxShadow: `${SHADOW}px ${SHADOW}px 0px 0px ${colors.green}` }]} accessibilityLiveRegion="polite">
       <T v="bodyBold" style={{ color: colors.cream }}>{text}</T>
-    </Pressable>
+    </View>
   );
 }
 
