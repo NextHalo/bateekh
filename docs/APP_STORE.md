@@ -100,7 +100,7 @@ Capture them from a TestFlight build on a real iPhone, not from the web preview.
 
 ## Still to do (owner)
 
-- [ ] Put the privacy and support page live at getbateekh.com/privacy and /support (written; fill in the business name and country first)
+- [ ] Put the privacy and support page live at getbateekh.com/privacy and /support (written for Next Halo, Bahrain)
 - [ ] Decide: real In-App Purchase, or ship without bateekh+ for v1
 - [ ] Decide: iPad on or off
 - [ ] Choose the charity name (shown when set in `src/config.ts`)
