@@ -14,7 +14,7 @@ const friendly = (e: any) => {
   if (/provider is not enabled|Unsupported provider/i.test(m)) return t('This sign-in option is not switched on yet. Please use email for now.');
   if (/Invalid login credentials/i.test(m)) return t('That email and password don’t match.');
   if (/Email not confirmed/i.test(m)) return t('Please tap the link in the email we sent you first.');
-  if (/already registered/i.test(m)) return t('That email already has an account. Sign in instead.');
+  if (/already registered/i.test(m)) return t('Check your inbox and tap the link to confirm your email, then sign in here.');
   if (/Password should be/i.test(m)) return t('Use a password of at least 6 characters.');
   if (/network|fetch/i.test(m)) return t('No connection. Check your internet and try again.');
   return m;

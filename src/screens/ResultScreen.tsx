@@ -164,7 +164,7 @@ function BoycottCard({ r }: { r: ScanRecord }) {
         </View>
       )}
       {e.u ? (
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.u!)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="link" onPress={() => { if (/^https?:\/\//i.test(e.u!)) Linking.openURL(e.u!); }} style={{ minHeight: 44, justifyContent: 'center' }}>
           <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("Read the source")}</T>
         </Pressable>
       ) : null}
