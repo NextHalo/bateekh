@@ -1,0 +1,22 @@
+# Every update saved to the main branch on GitHub builds the iPhone app on Expo
+# and sends it to TestFlight. Each run uses one iOS build from your Expo plan.
+name: Build and send to TestFlight
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  build_ios:
+    name: Build iOS app
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  testflight:
+    name: Send to TestFlight
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
