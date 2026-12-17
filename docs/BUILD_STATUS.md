@@ -7,7 +7,7 @@ Single source of truth for picking this work up in a new session. Update it at t
 ```bash
 cd bateekh                     # GitHub: NextHalo/bateekh
 npm ci
-npm test                       # Jest (jest-expo), 48 tests
+npm test                       # Jest (jest-expo), 61 tests
 npm run typecheck              # tsc --noEmit
 npm run i18n:check             # missing translation keys / placeholder mismatches
 npx expo start                 # local build: no account, no cloud, no HalalLens
@@ -52,8 +52,20 @@ Also done early because they block the M1 journey or regression tests:
 - XP only for distinct products; "Find a halal product" challenge became "Complete a full ingredient check"; "Sharp eye" badge no longer implies a ruling.
 - Translations: 436 keys in code, 0 missing, 0 placeholder mismatches in ar/ur/ms/id/tr (`tools/check_i18n.js`). New strings in `src/i18n/v2.ts` are machine-assisted — **need native-speaker review**.
 
-### Milestone 2 — local storage and open data · ⏸ next
-expo-sqlite (~58.0.19) with migrations; AsyncStorage → SQLite migration (backup, idempotent, verify counts); products / versions / scan events / pantry / lists / price observations; typed providers; Open Beauty Facts & Open Products Facts adapters; Wikidata ownership (P749/P127); Open Prices read-only + user-confirmed prices in minor units; list import UI; watchlist inbox.
+### Milestone 2 — local storage and open data · 🟡 in progress
+
+| Item | Status | Notes |
+|---|---|---|
+| SQLite storage | ✅ | `src/db/`: expo-sqlite 58.0.19 on phones (`open.native.ts`); sql.js 1.17.0 (same SQLite, WebAssembly) for the web preview and tests (`open.ts`), persisted to local storage. SQL only in `src/db/repo.ts`; parameterised queries; re-entrant transactions; numbered migrations (`schema.ts`). |
+| Schema | ✅ | profiles (guest), products (key = barcode\|market\|variant, barcode TEXT), product_versions (hash of evidence), scan_events, pantry (survives clearing history, soft delete/undo), lists + list_items (position), price_observations (integer minor units, currency, pack size/unit, place, date, source, confirmed), watch_events, achievements (idempotent), receipt_drafts. Indexes on dates, barcodes and normalised name/brand keys. |
+| AsyncStorage migration | ✅ | `migrateLegacy.ts`: backup copy first, idempotent by scan id, verifies every id arrived before marking done, retries next launch on failure, unreadable data left untouched. XP, pals, outfits, settings and language stay in AsyncStorage unchanged. Badges copied to achievements. Store reads history from the database and stops duplicating it in the settings blob only after a successful migration; if the database can't open, the old storage keeps working. |
+| Local search | 🟡 | `searchProducts` (barcode first, then Unicode-normalised name/brand keys). FTS5 not used: sql.js doesn't include it, and one code path is kept. No UI yet (Explore is Milestone 3). |
+| Export / delete | ✅ (data layer) | `exportData`, `deleteAllData`. Profile buttons come with Milestone 3. |
+| Typed providers | ⏸ | OFF done (M1). Open Beauty Facts, Open Products Facts, Wikidata P749/P127, Open Prices provider in minor units — next. |
+| Boycott list import | 🟡 | Import/validation done (M1); file picker UI next. |
+| Watchlist + inbox | ⏸ | Table exists; change detection next. |
+
+Verified end to end in the web build (headless Chromium): a 1.x saved history moved into the database, backup created, XP unchanged, history survives reloads, a new scan survives reload, no page errors. Android bundle: expo-sqlite included, sql.js not included. **Not yet run on a phone** — expo-sqlite native behaviour is untested here.
 
 ### Milestone 3 — UI/UX · ⏸
 Tabs Home | Explore | Scan | My Pantry | Profile; onboarding choices; Explore search; scanner modes/bulk/torch/gallery; results sticky actions and alternatives; pantry & lists; profile (avoid lists, import, export/delete, sources, credits).
@@ -70,13 +82,13 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 ## Tests (latest run)
 
 ```
-Test Suites: 6 passed, 6 total
-Tests:       48 passed, 48 total
+Test Suites: 7 passed, 7 total
+Tests:       61 passed, 61 total
 tsc --noEmit: 0 errors
 i18n: 0 missing in ar/ur/ms/id/tr, 0 placeholder mismatches
 ```
 
-Covered: parser (nesting, decimals, Arabic, E-numbers, truncation, long text), normalisation, assessment (31st flagged item, gelatin in filling, missing/empty/NOT_FOOD/ERROR/truncated never positive, avoid list, dictionary by E-number and Arabic name, agreeing vs conflicting duplicate entries), HalalLens reconciliation (no truncation, singles fallback, no first-result guess, conflicts, cancellation), boycott/community matching ("co" suggests only, Arabic alias evidence, unavailable ≠ clear, ambiguity, owner match, personal list, bad files), product lookup (leading zeros, not-found vs service error, stale cache, network off, 429 back-off).
+Covered: database (migrations once, leading zeros, product vs scan identity, evidence versions, pantry survives history clear, undo, lists reorder, price validation, idempotent achievements, Unicode search, export/delete, legacy migration twice / lost marker / unreadable data / fresh install), parser (nesting, decimals, Arabic, E-numbers, truncation, long text), normalisation, assessment (31st flagged item, gelatin in filling, missing/empty/NOT_FOOD/ERROR/truncated never positive, avoid list, dictionary by E-number and Arabic name, agreeing vs conflicting duplicate entries), HalalLens reconciliation (no truncation, singles fallback, no first-result guess, conflicts, cancellation), boycott/community matching ("co" suggests only, Arabic alias evidence, unavailable ≠ clear, ambiguity, owner match, personal list, bad files), product lookup (leading zeros, not-found vs service error, stale cache, network off, 429 back-off).
 
 Visual check (web export of the demo, headless Chromium, 390×844 and 360×740): onboarding, Home, Scan, Results in English and Arabic (RTL). Not tested on a physical device, camera or native build in this session.
 

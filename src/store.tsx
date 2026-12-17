@@ -12,6 +12,9 @@ import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
 import { setNetworkAllowed } from './net';
+import { getDb, type SqlDriver } from './db';
+import { migrateLegacy } from './db/migrateLegacy';
+import { deleteAllData, recentScans, saveScan as saveScanLocal, setKept, updateScan } from './db/repo';
 
 interface Saved {
   onboarded: boolean;
@@ -125,20 +128,47 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const detected = useRef(detectCurrency()).current;
   const signedIn = FLAGS.legacyCloud && !!session;
 
+  // The on-phone database holds scan history. Settings, XP and pals stay in AsyncStorage.
+  const dbRef = useRef<SqlDriver | null>(null);
+  const [dbOk, setDbOk] = useState(false);
+
   useEffect(() => {
     (async () => {
       try {
         const s = await AsyncStorage.getItem(KEY);
         if (s) setState({ ...initial, ...JSON.parse(s) });
       } catch {}
+      // Move 1.x history into the database once (backed up, verified, idempotent), then read it from there.
+      const db = await getDb();
+      if (db) {
+        try {
+          await migrateLegacy(db, AsyncStorage);
+          const history = await recentScans(db);
+          dbRef.current = db;
+          setState((s) => ({ ...s, history }));
+          setDbOk(true);
+        } catch {
+          // Keep using the AsyncStorage copy; the migration retries next launch.
+        }
+      }
       setIsPro(can('all-pals'));
       setReady(true);
     })();
   }, []);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
-  }, [state, ready]);
+    // Once history lives in the database it isn't duplicated in the settings blob.
+    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(dbOk ? { ...state, history: [] } : state)).catch(() => {});
+  }, [state, ready, dbOk]);
+
+  /** Changes one saved scan in memory and in the database. */
+  const patchRecord = (id: string, patch: Partial<ScanRecord>) =>
+    setState((s) => {
+      const history = s.history.map((h) => (h.id === id ? { ...h, ...patch } : h));
+      const r = history.find((h) => h.id === id);
+      if (r && dbRef.current) updateScan(dbRef.current, r).catch(() => {});
+      return { ...s, history };
+    });
 
   useEffect(() => setNetworkAllowed(state.network), [state.network]);
 
@@ -181,7 +211,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
             await serverPutBack({ scan_id: serverId, product_key: key, brand: b.name, amount_aud: r.kept, kept_on: dayKey(new Date(r.at)) });
           }
-          setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId, scanPending: false, keptPending: false } : h)) }));
+          patchRecord(r.id, { serverId, scanPending: false, keptPending: false });
         } catch {
           break; // still offline: try again next time
         }
@@ -300,11 +330,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (isRamadan()) g = awardIn(g, 'ramadan');
         return g;
       });
+      if (dbRef.current) saveScanLocal(dbRef.current, r).catch(() => {});
       if (signedIn) {
         const b = boycottOf(r);
         saveScan({ product_name: r.name, brand: r.brand, barcode: r.barcode, halal_status: legacyStatus(r), boycott_brand: b?.name ?? null })
-          .then((serverId) => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, serverId, scanPending: false } : h)) })))
-          .catch(() => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === r.id ? { ...h, scanPending: true } : h)) })));
+          .then((serverId) => patchRecord(r.id, { serverId, scanPending: false }))
+          .catch(() => patchRecord(r.id, { scanPending: true }));
       }
     },
 
@@ -319,10 +350,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (g.history.reduce((a, h) => a + (h.kept ?? 0), 0) >= 50) g = awardIn(g, 'kept50');
         return g;
       });
+      if (dbRef.current) setKept(dbRef.current, id, amount).catch(() => {});
       if (signedIn) {
         const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
         await serverPutBack({ scan_id: r.serverId, product_key: key, brand: b.name, amount_aud: amount, kept_on: dayKey() })
-          .catch(() => setState((s) => ({ ...s, history: s.history.map((h) => (h.id === id ? { ...h, keptPending: true } : h)) })));
+          .catch(() => patchRecord(id, { keptPending: true }));
       }
       return true;
     },
@@ -335,7 +367,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     language,
     setLanguage: (l) => setState((s) => ({ ...s, lang: l })),
     refreshPro: async () => setIsPro(can('all-pals')),
-    resetLocal: () => setState({ ...initial, onboarded: true }),
+    resetLocal: () => {
+      if (dbRef.current) deleteAllData(dbRef.current).catch(() => {});
+      setState({ ...initial, onboarded: true });
+    },
     setAvoidIngredients: (list) => setState((s) => ({ ...s, avoidIngredients: list.map((x) => x.trim()).filter(Boolean).slice(0, 200) })),
     addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
     removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),

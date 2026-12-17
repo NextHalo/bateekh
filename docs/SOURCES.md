@@ -54,7 +54,10 @@ Lists without an https source or a date are rejected. Imported lists stay on the
 | @types/jest | 30.0.0 | MIT | Test types (dev only) |
 | @react-native/jest-preset | 0.88.2 | MIT | Required peer of jest-expo 58 (dev only) |
 
-No runtime dependencies were added in Milestone 1.
+| expo-sqlite | 58.0.19 | MIT | On-phone database (Milestone 2) |
+| sql.js | 1.17.0 | MIT | Same SQLite engine as WebAssembly, for the web preview and tests only (not in phone bundles) |
+
+No other runtime dependencies were added.
 
 ## Exclusions and open permissions
 
