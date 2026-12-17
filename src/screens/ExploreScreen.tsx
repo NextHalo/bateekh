@@ -162,7 +162,7 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
               </View>
             )}
             <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'guide' })}>
-              <Card tint="#E6F3E1" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Card tint={colors.greenBg} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Icon name="book" size={26} />
                 <View style={{ flex: 1 }}>
                   <T v="bodyBold">{t('Ingredient guide')}</T>

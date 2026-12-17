@@ -1,4 +1,5 @@
 import { Glass } from '../components/Glass';
+import { ALLERGEN_NAME, NOVA_TEXT, type Health } from '../health';
 // One product's evidence. Ingredient screening and boycott listing are separate cards,
 // each with its own source and date. Concerns are listed first, then unchecked items,
 // then routine ones. Nothing here is a religious ruling.
@@ -12,7 +13,7 @@ import { Icon } from '../components/Icon';
 import { Pal, Slice } from '../components/Pal';
 import { Btn, Card, Header, Pill, RoundBtn, Row, s as ui, Screen, T, Tile } from '../components/ui';
 import { FLAGS } from '../flags';
-import { CONCERN_TEXT, dictionaryInfo } from '../ingredients/dictionary';
+import { CONCERN_TEXT, dictionaryInfo, entryByE } from '../ingredients/dictionary';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
 import { assessmentOf, boycottMatchOf, boycottOf, certificationOf, isNonFood, type ScanRecord } from '../scan';
@@ -96,7 +97,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
             fg={a && hv.verdict !== 'not-food' ? VERDICT_LOOK[hv.verdict].fg : colors.unknownText}
             tilt={-2.5}
           />
-          <Tile title={t('Boycott')} value={TILE_BOYCOTT[b.state]()} bg={b.state === 'listed' ? colors.ink : colors.card} fg={b.state === 'listed' ? colors.cream : colors.ink} tilt={2.5}>
+          <Tile title={t('Boycott')} value={TILE_BOYCOTT[b.state]()} bg={b.state === 'listed' ? colors.boycott : colors.card} fg={b.state === 'listed' ? colors.paper : colors.ink} tilt={2.5}>
             {b.state === 'listed' ? <Slice size={36} /> : null}
           </Tile>
         </View>
@@ -107,6 +108,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {boycottOf(r) && <PutBackCard r={r} />}
         {hv.verdict !== 'not-food' && hv.unsure !== 'brand-only' && <HalalCard r={r} h={hv} listed={false} lens={lens} onRetry={retryLens} nav={nav} details />}
         {a && <IngredientCard r={r} a={a} nav={nav} />}
+        {r.health && <HealthCard h={r.health} nav={nav} />}
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
         {b.state !== 'listed' && <BoycottCard m={b} />}
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
@@ -647,6 +649,70 @@ function CommunityCard({ r }: { r: ScanRecord }) {
   );
 }
 
+const NUTRI_BG: Record<string, string> = { a: '#1E8F4E', b: '#85BB2F', c: '#F7C531', d: '#EE8100', e: '#E63E11' };
+const NOVA_BG: Record<number, string> = { 1: '#1E8F4E', 2: '#F7C531', 3: '#EE8100', 4: '#E63E11' };
+
+/** Health facts from Open Food Facts, next to (never mixed with) the halal and boycott answers. */
+function HealthCard({ h, nav }: { h: Health; nav: Nav }) {
+  const names = (xs: string[]) => xs.map((x) => (ALLERGEN_NAME[x] ? t(ALLERGEN_NAME[x]) : x.replace(/^en:/, '').replace(/-/g, ' '))).join(', ');
+  return (
+    <Card>
+      <T v="label">{t('Health and allergens')}</T>
+      {(h.nutri || h.nova) && (
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          {h.nutri && (
+            <View style={s.score} accessible accessibilityLabel={t('Nutri-Score {x}', { x: h.nutri.toUpperCase() })}>
+              <T v="small" style={{ color: colors.muted }}>Nutri-Score</T>
+              <View style={{ flexDirection: 'row', gap: 3, direction: 'ltr' }}>
+                {(['a', 'b', 'c', 'd', 'e'] as const).map((g) => (
+                  <View key={g} style={[s.grade, { backgroundColor: NUTRI_BG[g], opacity: g === h.nutri ? 1 : 0.3 }, g === h.nutri && s.gradeOn]}>
+                    <T v="bodyBold" style={{ color: '#fff', fontSize: g === h.nutri ? 17 : 13 }}>{g.toUpperCase()}</T>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+          {h.nova && (
+            <View style={[s.score, { flexDirection: 'row', alignItems: 'center', gap: 8 }]} accessible accessibilityLabel={`NOVA ${h.nova}: ${t(NOVA_TEXT[h.nova])}`}>
+              <View style={[s.grade, s.gradeOn, { backgroundColor: NOVA_BG[h.nova] }]}><T v="bodyBold" style={{ color: '#fff' }}>{h.nova}</T></View>
+              <View style={{ flexShrink: 1 }}>
+                <T v="small" style={{ color: colors.muted }}>NOVA</T>
+                <T v="bodyBold" style={{ fontSize: 14 }}>{t(NOVA_TEXT[h.nova])}</T>
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+      {h.allergens.length > 0 && (
+        <View style={s.row}>
+          <Icon name="flag" size={18} color={colors.haramText} />
+          <T style={{ flex: 1 }}><T v="bodyBold">{t('Allergens')}: </T>{names(h.allergens)}</T>
+        </View>
+      )}
+      {h.traces.length > 0 && <T v="small">{t('May contain: {x}', { x: names(h.traces) })}</T>}
+      {h.allergens.length === 0 && h.traces.length === 0 && <T v="small">{t('No allergens are listed for this product. Always check the pack.')}</T>}
+      {h.additives.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <T v="bodyBold">{t('{n} additives', { n: h.additives.length })}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {h.additives.map((e) => {
+              const m = entryByE(e);
+              return (
+                <Pressable key={e} accessibilityRole={m ? 'button' : undefined} disabled={!m} onPress={() => m && nav.go({ name: 'ingredient', key: m.entry.id })} style={{ minHeight: 36, justifyContent: 'center' }}>
+                  <Pill label={e} shadow={false} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+      {h.palmOil === 'yes' && <T v="small">{t('Contains palm oil.')}</T>}
+      {h.madeIn && <T v="small">{t('Made in: {x}', { x: h.madeIn })}</T>}
+      <T v="small" style={{ color: colors.muted }}>{t('From Open Food Facts. For allergies, the pack in your hand is what counts.')}</T>
+    </Card>
+  );
+}
+
 /** A row in "More about this product" that opens in place. */
 function Fold({ icon, title, children }: { icon: 'type' | 'shield'; title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -748,6 +814,9 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 
 const s = StyleSheet.create({
   alt: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1.5, borderColor: colors.hairline, backgroundColor: colors.card, flexWrap: 'wrap' },
+  score: { flexGrow: 1, gap: 4, padding: 10, borderRadius: 14, backgroundColor: colors.soft },
+  grade: { width: 26, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  gradeOn: { width: 32, height: 36, borderWidth: 2, borderColor: colors.line },
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   reason: { gap: 2, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: 'rgba(28,28,28,0.15)' },

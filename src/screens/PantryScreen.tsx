@@ -214,7 +214,7 @@ function PantryRow({ item, attention, selected, onPress }: { item: PantryItem; a
       onPress={onPress}
       style={({ pressed }) => [s.row, pressed && { transform: [{ translateY: 2 }] }]}
     >
-      {selected !== undefined && <View style={[s.box, selected && { backgroundColor: colors.green }]}>{selected && <Icon name="check" size={16} color={colors.ink} stroke={3} />}</View>}
+      {selected !== undefined && <View style={[s.box, selected && { backgroundColor: colors.green }]}>{selected && <Icon name="check" size={16} color={colors.onFill} stroke={3} />}</View>}
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {!!item.favourite && <Icon name="star" size={16} color={colors.ink} />}
@@ -577,7 +577,7 @@ export function ListScreen({ nav, id }: { nav: Nav; id: string }) {
           <View key={i.id} style={s.item}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!i.checked }} accessibilityLabel={i.label} onPress={() => toggle(i)} style={s.checkHit}>
-                <View style={[s.box, !!i.checked && { backgroundColor: colors.green }]}>{!!i.checked && <Icon name="check" size={16} color={colors.ink} stroke={3} />}</View>
+                <View style={[s.box, !!i.checked && { backgroundColor: colors.green }]}>{!!i.checked && <Icon name="check" size={16} color={colors.onFill} stroke={3} />}</View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityHint={t('Shows quantity, order and more')} accessibilityState={{ expanded: openId === i.id }} onPress={() => setOpen(openId === i.id ? null : i.id)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                 <T v="bodyBold" style={{ textDecorationLine: i.checked ? 'line-through' : 'none', color: i.checked ? colors.muted : colors.ink }}>{i.label}</T>

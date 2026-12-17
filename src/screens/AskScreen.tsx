@@ -237,7 +237,7 @@ export function AskScreen({ nav, id, ids }: { nav: Nav; id?: string; ids?: strin
           value={q}
           onChangeText={setQ}
           placeholder={t('Ask a question')}
-          placeholderTextColor="#9A8F7E"
+          placeholderTextColor={colors.placeholder}
           onSubmitEditing={() => ask(q)}
           returnKeyType="send"
           accessibilityLabel={t('Ask a question')}

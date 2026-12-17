@@ -1,3 +1,4 @@
+import { healthFromOff, type Health } from '../health';
 // Barcode → product, from the Open Food Facts family of open databases (ODbL; attribution shown in the app):
 // Open Food Facts first, then Open Beauty Facts and Open Products Facts when the barcode isn't food.
 // Keeps the full printed ingredient text and parses it locally, so nothing is dropped.
@@ -33,6 +34,8 @@ export interface Product {
   categoryTags: string[];
   productType: ProductType;
   source: ProductSource;
+  /** Nutri-Score, processing, allergens and more, when Open Food Facts has them. */
+  health: Health | null;
 }
 
 export class ProductNotFound extends Error {
@@ -46,6 +49,7 @@ export const FIELDS = [
   'code', 'product_name', 'product_name_en', 'brands', 'brand_owner', 'quantity', 'lang',
   'ingredients_text', 'ingredients_text_en', 'ingredients_text_ar', 'ingredients_text_fr', 'ingredients_text_ms', 'ingredients_text_id', 'ingredients_text_tr',
   'labels_tags', 'countries_tags', 'states_tags', 'image_front_small_url', 'categories_tags', 'product_type',
+  'nutriscore_grade', 'nova_group', 'allergens_tags', 'traces_tags', 'additives_tags', 'ingredients_analysis_tags', 'manufacturing_places', 'origins',
 ].join(',');
 
 export interface OpenSource {
@@ -106,6 +110,7 @@ export function productFromOff(barcode: string, p: Record<string, any>, retrieve
     categoryTags: Array.isArray(p.categories_tags) ? p.categories_tags.filter((x: unknown) => typeof x === 'string').slice(-12) : [],
     productType: ['food', 'beauty', 'product', 'petfood'].includes(type) ? type : source.defaultType,
     source: { name: source.name, url: `https://${source.host}/product/${barcode}`, retrievedAt, stale },
+    health: source.id === 'off' ? healthFromOff(p) : null,
   };
 }
 

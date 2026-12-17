@@ -15,7 +15,7 @@ import { colors, font, OUTLINE, radius, SHADOW, SHADOW_SM } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 /** The brand's hard offset shadow. Pressed elements drop it and move 4px down-right. */
-export const chunky = (n = SHADOW): ViewStyle => ({ boxShadow: `${n}px ${n}px 0px 0px ${colors.ink}` });
+export const chunky = (n = SHADOW): ViewStyle => ({ boxShadow: `${n}px ${n}px 0px 0px ${colors.shadow}` });
 const pressedLook: ViewStyle = { boxShadow: 'none', transform: [{ translateX: SHADOW }, { translateY: SHADOW }] };
 
 type Variant = 'hero' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyBold' | 'small' | 'label';
@@ -91,7 +91,7 @@ export function Btn({
   icon?: IconName; disabled?: boolean; busy?: boolean; small?: boolean; style?: ViewStyle; left?: React.ReactNode;
 }) {
   const bg = { primary: colors.ink, danger: colors.haramText, green: colors.green, scan: colors.green, secondary: colors.card }[kind];
-  const fg = kind === 'primary' || kind === 'danger' ? colors.cream : colors.ink;
+  const fg = kind === 'primary' || kind === 'danger' ? colors.cream : kind === 'green' || kind === 'scan' ? colors.onFill : colors.ink;
   const h = kind === 'scan' ? 64 : small ? 44 : 52;
   // A second tap within 0.8s is ignored, so a double tap can't send, pay or count twice.
   const last = React.useRef(0);
@@ -244,7 +244,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label?: stri
   return (
     <View style={{ gap: 6 }}>
       {label && <T v="bodyBold">{label}</T>}
-      <TextInput placeholderTextColor="#9A8F7E" maxFontSizeMultiplier={1.6} maxLength={rest.multiline ? 20000 : 300} {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
+      <TextInput placeholderTextColor={colors.placeholder} maxFontSizeMultiplier={1.6} maxLength={rest.multiline ? 20000 : 300} {...rest} style={[s.field, rest.multiline && { height: 104, paddingTop: 12, textAlignVertical: 'top' }, isRTL() && { fontFamily: fontFor(font.body), textAlign: 'right', writingDirection: 'rtl' }, style]} />
     </View>
   );
 }
@@ -352,7 +352,7 @@ export const s = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   field: { height: 52, borderRadius: radius.sm, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, fontFamily: font.body, fontSize: 16, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
-  plusCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: '#FFE08A' },
+  plusCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.plusBg },
   plusCta: { backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
   track: { width: 50, height: 30, borderRadius: 15, borderWidth: 2.5, borderColor: colors.line, backgroundColor: '#E6DCCB', justifyContent: 'center' },
   knob: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: colors.card, borderWidth: 2.5, borderColor: colors.line },

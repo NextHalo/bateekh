@@ -133,6 +133,9 @@ export function entryName(e: DictEntry, lang = 'en'): string {
   return e.names[lang]?.[0] ?? e.names.en?.[0] ?? e.id.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ');
 }
 
+/** The dictionary entry for an E-number, e.g. "E471". */
+export const entryByE = (e: string) => byE.get(e.toUpperCase()) ?? null;
+
 /** Every entry in the loaded dictionaries (for the browsable guide). */
 export function allEntries(): DictEntry[] {
   return dictionaries.flatMap((d) => d.entries);

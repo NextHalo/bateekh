@@ -50,7 +50,7 @@ import { AvoidScreen } from './src/screens/AvoidScreen';
 import { supabase } from './src/lib/supabase';
 import { FLAGS } from './src/flags';
 import { StoreProvider, useStore } from './src/store';
-import { colors, font } from './src/theme';
+import { colors, font, isDark } from './src/theme';
 import { isRTL, t } from './src/i18n';
 
 const TABS: { tab: Tab | 'scan'; label: string; icon: IconName }[] = [
@@ -83,7 +83,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'avoid': return <AvoidScreen nav={nav} />;
     case 'inbox': return <InboxScreen nav={nav} />;
     case 'owner': return <OwnerScreen nav={nav} query={route.query} />;
-    case 'manual': return <ManualEntryScreen nav={nav} barcode={route.barcode} editId={route.editId} />;
+    case 'manual': return <ManualEntryScreen nav={nav} barcode={route.barcode} editId={route.editId} photo={route.photo} />;
     case 'brand': return <BrandScreen nav={nav} brand={route.brand} />;
     case 'ingredient': return <IngredientScreen nav={nav} k={route.key} />;
     case 'list': return <ListScreen nav={nav} id={route.id} />;
@@ -290,7 +290,7 @@ function Main() {
   if (!st.onboarded) {
     return (
       <SafeAreaView key={st.language} style={[s.fill, dir]} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? "light" : "dark"} />
         <OnboardingScreen onDone={(first) => first === 'scan' ? nav.go({ name: 'scan' }) : first === 'explore' ? switchTab('explore') : undefined} />
       </SafeAreaView>
     );
@@ -301,7 +301,7 @@ function Main() {
 
   return (
     <SafeAreaView key={st.language} style={[s.fill, dir, dark && { backgroundColor: colors.dark }]} edges={showTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={dark || isDark ? 'light' : 'dark'} />
       <View style={s.fill}>
         {(Object.keys(stacks) as Tab[]).filter((k) => visited.has(k)).map((k) =>
           stacks[k].map((r, i) => {
@@ -331,7 +331,7 @@ function Main() {
               return (
                 <Pressable key="scan" accessibilityRole="button" accessibilityLabel={t('Scan a product')} style={s.tab} onPress={() => nav.go({ name: 'scan' })}>
                   <View style={[s.scanBtn, glass && s.scanBtnGlass]}>
-                    <Icon name="scan" color={colors.ink} size={28} />
+                    <Icon name="scan" color={colors.onFill} size={28} />
                   </View>
                 </Pressable>
               );
@@ -414,5 +414,5 @@ const s = StyleSheet.create({
   edgeShadow: { boxShadow: '-6px 0px 16px 0px rgba(0,0,0,0.12)' },
   dot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.red, borderWidth: 1.5, borderColor: colors.line },
   underline: { position: 'absolute', bottom: 2, width: 18, height: 3, borderRadius: 2, backgroundColor: colors.ink },
-  scanBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.green, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: -24, boxShadow: `3px 3px 0px 0px ${colors.ink}` },
+  scanBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.green, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginTop: -24, boxShadow: `3px 3px 0px 0px ${colors.shadow}` },
 });

@@ -49,7 +49,7 @@ export function HistoryScreen({ nav }: { nav: Nav }) {
   return (
     <Screen>
       <T v="h1" accessibilityRole="header">{t("Your scans")}</T>
-      <Card tint={colors.red}>
+      <Card tint={colors.redCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Slice size={34} />
           <T v="h3">{t("Estimated value put back")}</T>
@@ -68,6 +68,6 @@ export function HistoryScreen({ nav }: { nav: Nav }) {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   thumb: { width: 52, height: 52, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.soft },
 });

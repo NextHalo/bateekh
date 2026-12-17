@@ -109,10 +109,10 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
               <T style={[s.tileLabel, { color: a ? hs.fg : colors.unknownText }]}>{t('HALAL')}</T>
               <T style={[s.tileValue, { color: a ? hs.fg : colors.unknownText }]} numberOfLines={2}>{hv === 'not-food' ? t('Not food') : a ? (hv === 'certified' ? t('Halal label') : t(VERDICT_WORD[hv])) : t('Not checked')}</T>
             </View>
-            <View style={[s.tile, { backgroundColor: listed ? colors.ink : colors.card, transform: [{ rotate: '3deg' }] }]}>
-              <T style={[s.tileLabel, { color: listed ? colors.cream : colors.ink }]}>{t('BOYCOTT')}</T>
+            <View style={[s.tile, { backgroundColor: listed ? colors.boycott : colors.card, transform: [{ rotate: '3deg' }] }]}>
+              <T style={[s.tileLabel, { color: listed ? colors.paper : colors.ink }]}>{t('BOYCOTT')}</T>
               {listed ? <Slice size={22} /> : null}
-              <T style={[s.tileValue, { color: listed ? colors.cream : colors.ink }]} numberOfLines={2}>{listed ? t('Boycotted') : m.state === 'no-match' ? t('Not listed') : boycottWord(m)}</T>
+              <T style={[s.tileValue, { color: listed ? colors.paper : colors.ink }]} numberOfLines={2}>{listed ? t('Boycotted') : m.state === 'no-match' ? t('Not listed') : boycottWord(m)}</T>
             </View>
           </View>
           <T style={s.alt} numberOfLines={3}>
@@ -153,7 +153,7 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
 
 const s = StyleSheet.create({
   toggle: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
-  opt: { flex: 1, minHeight: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  opt: { flex: 1, minHeight: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   card: { backgroundColor: colors.cream, borderRadius: 24, borderWidth: 3, borderColor: colors.line, padding: 18, justifyContent: 'space-between', overflow: 'hidden' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
   logo: { fontFamily: font.display, fontSize: 22, color: colors.ink },
@@ -161,7 +161,7 @@ const s = StyleSheet.create({
   verdict: { fontFamily: font.display, color: colors.ink, textAlign: 'center', lineHeight: 28 },
   banner: { alignSelf: 'stretch', borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, paddingVertical: 8, paddingHorizontal: 10, gap: 2 },
   sub: { fontFamily: font.bodyMed, fontSize: 13, color: colors.ink, textAlign: 'center' },
-  tile: { flex: 1, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, padding: 10, gap: 4, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  tile: { flex: 1, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, padding: 10, gap: 4, boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   tileLabel: { fontFamily: font.bodyBold, fontSize: 10, letterSpacing: 0.8 },
   tileValue: { fontFamily: font.display, fontSize: 17 },
   alt: { fontFamily: font.bodyMed, fontSize: 13, color: colors.ink, textAlign: 'center' },
@@ -198,8 +198,8 @@ export function RecapShareScreen({ nav }: { nav: Nav }) {
   const tiles: [string, string, string, string][] = [
     [String(w.scans), t('products checked'), colors.card, colors.ink],
     [String(w.caught), t('not halal or doubtful caught'), colors.doubtBg, colors.doubtText],
-    [String(w.putBack), t('boycotted products put back'), colors.ink, colors.cream],
-    [String(st.streakNow), t('day streak'), '#FFF3C4', colors.ink],
+    [String(w.putBack), t('boycotted products put back'), colors.boycott, colors.paper],
+    [String(st.streakNow), t('day streak'), colors.goldBg, colors.ink],
   ];
   const text = [
     t('My week with bateekh 🍉'),

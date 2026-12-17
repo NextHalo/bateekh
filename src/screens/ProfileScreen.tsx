@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { APPEARANCE_KEY, type Appearance } from '../theme';
 import * as WebBrowser from 'expo-web-browser';
 import { PRIVACY_URL, SUPPORT_URL } from '../config';
 import * as Game from '../catch/board';
@@ -142,6 +144,9 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         </>
       )}
 
+      <T v="label">{t('Appearance')}</T>
+      <AppearancePicker />
+
       <T v="label">{t('Accessibility')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
         <Row icon="bolt" title={t('Vibrate when a scan is read')} toggle={{ value: st.haptics, onChange: st.setHaptics }} />
@@ -172,7 +177,7 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <T v="small">{t('From the prices you confirmed when putting products back. An estimate, not money saved.')}</T>
         <T v="small">{t('Price differences from swaps aren’t tracked yet.')}</T>
       </Card>
-      <Card tint={colors.red}>
+      <Card tint={colors.redCard}>
         <T v="h3">{t('{p}% to Palestine', { p: DONATION_PERCENT })}</T>
         <T>{CHARITY_NAME ? t("{p}% of bateekh's profits are donated to Palestine through {c}. We'll share each donation here.", { p: DONATION_PERCENT, c: CHARITY_NAME }) : t("{p}% of bateekh's profits are donated to Palestine. We'll share each donation here.", { p: DONATION_PERCENT })}</T>
         <T v="small" style={{ color: colors.ink }}>{t('No donations have been reported in the app yet.')}</T>
@@ -463,7 +468,7 @@ export function HouseholdScreen({ nav }: { nav: Nav }) {
 /** Marks a bateekh+ feature on the free plan. */
 function PlusBadge() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: '#FFE08A', borderWidth: 1.5, borderColor: colors.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: colors.plusBg, borderWidth: 1.5, borderColor: colors.line }}>
       <Icon name="star" size={12} />
       <T v="small" style={{ fontSize: 12, color: colors.ink }}>bateekh+</T>
     </View>
@@ -473,4 +478,28 @@ function PlusBadge() {
 /** One line for the Profile row, e.g. "Standard" or "Strict · Fish only". */
 function halalSummary(x: { level: string; seafood: string; insects: string }) {
   return [x.level === 'strict' ? t('Strict') : t('Standard'), x.seafood === 'fish-only' ? t('Only fish') : null, x.insects === 'accept' ? t('Insects halal') : x.insects === 'avoid' ? t('No insects') : null].filter(Boolean).join(' · ');
+}
+
+/** Follow the phone, or always light or dark. Saved apart from the rest so it can be read before
+ *  any screen loads; the change shows the next time bateekh opens. */
+function AppearancePicker() {
+  const [pref, setPref] = React.useState<Appearance | null>(null);
+  const [changed, setChanged] = React.useState(false);
+  React.useEffect(() => {
+    AsyncStorage.getItem(APPEARANCE_KEY).then((v) => setPref(v === 'light' || v === 'dark' ? v : 'system')).catch(() => setPref('system'));
+  }, []);
+  const choose = (v: Appearance) => {
+    setPref(v);
+    setChanged(true);
+    AsyncStorage.setItem(APPEARANCE_KEY, v).catch(() => {});
+  };
+  const opts: [Appearance, string][] = [['system', t('Follow my phone')], ['light', t('Light')], ['dark', t('Dark')]];
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
+        {opts.map(([v, label]) => <Chip key={v} label={label} on={pref === v} onPress={() => choose(v)} />)}
+      </View>
+      <T v="small">{changed ? t('Saved. bateekh switches the next time you open it.') : t('Dark mode is easier on the eyes at night.')}</T>
+    </Card>
+  );
 }

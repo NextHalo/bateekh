@@ -102,7 +102,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'game' })}>
-        <Card tint="#FFF3C4" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Card tint={colors.goldBg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <MysteryPal size={44} label={t('This month’s 1-of-1 golden pal')} />
           <View style={{ flex: 1 }}>
             <T v="bodyBold">{t('Catch the Halal')}</T>
@@ -120,7 +120,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </View>
         {st.today.map((c) => (
           <View key={c.id} style={[s.ch, c.bonus && s.bonusRow]} accessibilityLabel={`${c.bonus ? t('Bonus') + ': ' : ''}${t(c.text)}, ${c.done ? t('done') : `${c.prog}/${c.goal}`}`}>
-            <View style={[s.tick, c.done && { backgroundColor: colors.green }]}>{c.done ? <Icon name="check" size={14} color={colors.ink} stroke={3} /> : c.bonus ? <Icon name="star" size={13} color={colors.ink} /> : null}</View>
+            <View style={[s.tick, c.done && { backgroundColor: colors.green }]}>{c.done ? <Icon name="check" size={14} color={colors.onFill} stroke={3} /> : c.bonus ? <Icon name="star" size={13} color={colors.ink} /> : null}</View>
             <T v="bodyBold" style={{ flex: 1, textDecorationLine: c.done ? 'line-through' : 'none', color: c.done ? colors.muted : colors.ink }}>{t(c.text)}</T>
             {c.bonus && !c.done ? <T v="small">{t('Bonus · +{n} XP', { n: BONUS_XP })}</T> : c.goal > 1 && !c.done ? <T v="small">{c.prog}/{c.goal}</T> : null}
           </View>
@@ -161,7 +161,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
             <Stat n={String(week.scans)} label={t('products checked')} />
             <Stat n={String(week.caught)} label={t('not halal or doubtful caught')} tint={colors.doubtBg} />
             <Stat n={String(week.putBack)} label={t('boycotted products put back')} tint={colors.haramBg} />
-            <Stat n={String(st.streakNow)} label={t('day streak')} tint="#FFF3C4" />
+            <Stat n={String(st.streakNow)} label={t('day streak')} tint={colors.goldBg} />
           </View>
           {week.kept > 0 && <T v="small">{t('Estimated value put back this week: {x}', { x: formatMoney(week.kept, st.currency) })}</T>}
         </Card>
@@ -244,7 +244,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       )}
 
       {st.keptTotal > 0 && (
-        <Card tint={colors.red}>
+        <Card tint={colors.redCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Slice size={30} />
             <T v="label" style={{ color: colors.ink }}>{t('Estimated value put back')}</T>
@@ -283,7 +283,7 @@ function Section({ title, action, onAction, children }: { title: string; action?
 }
 
 const s = StyleSheet.create({
-  plusChip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 2.5, borderColor: colors.line, backgroundColor: '#FFE08A', justifyContent: 'center' },
+  plusChip: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.plusBg, justifyContent: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },

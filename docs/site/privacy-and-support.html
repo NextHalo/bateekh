@@ -103,7 +103,7 @@ th{background:var(--soft);font-weight:800}
       <li>suggestions and photos you draft. They are only shared if you share them yourself.</li>
       <li>your pal, XP, streak, badges and settings</li>
     </ul>
-    <p>The camera reads barcodes on the device. Camera images are not saved or sent.</p>
+    <p>The camera reads barcodes on the device. Camera images are not saved or sent. When you read an ingredient label from a photo, the text is read on your phone (Apple’s or Google’s on-device text recognition); the photo isn’t sent anywhere, and bateekh doesn’t keep it.</p>
     <p>If your phone backs up apps to iCloud or Google, that backup includes bateekh’s data. It is held in your own account under Apple’s or Google’s terms, and we can’t see it.</p>
 
     <h3>What leaves your phone, and why</h3>
@@ -213,7 +213,8 @@ const faq = [
   ['How do streaks, XP and challenges work?', 'Scanning, playing Catch the Halal or finishing a challenge keeps your streak going. Each streak day adds 10% XP, up to 50%. There are three new challenges every day; finish all three for a bonus one.'],
   ['How do I turn reminders on or off?', 'Profile → Reminders. They’re set on your phone, and there are at most two a day.'],
   ['How do I delete my data?', 'Profile → Your data → Delete everything. It removes everything bateekh saved on your phone, and your name and scores from the Catch the Halal leaderboard. Deleting the app also removes everything on the phone.'],
-  ['Does bateekh work offline?', 'Yes for the halal rules, the boycott list, the ingredient guide, Travel mode, your pantry and lists. Looking up a new barcode needs the internet.'],
+  ['Does bateekh work offline?', 'Yes for the halal rules, the boycott list, the ingredient guide, reading a label from a photo, Travel mode, your pantry and lists. Looking up a new barcode needs the internet.'],
+  ['Can I choose how strict the halal check is?', 'Yes: Profile → Halal settings. Choose Standard or Strict, whether all seafood or only fish is halal for you, and how to treat insect-based ingredients like carmine (E120) and shellac (E904). Every result updates straight away.'],
   ['Who is bateekh for?', 'Anyone who wants to know what’s in their food: Muslims checking halal, people who boycott, and anyone who reads labels. It’s available in English, Arabic, Urdu, Malay, Indonesian and Turkish.'],
 ];
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

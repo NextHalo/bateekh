@@ -43,3 +43,38 @@ describe('ingredient guide', () => {
     expect(plainName(all.find((x) => x.e === 'E120')!)).toBe('Cochineal');
   });
 });
+
+import { healthFromOff } from '../src/health';
+describe('health facts from Open Food Facts', () => {
+  test('reads grades, allergens, additives and origin, and drops anything odd', () => {
+    const h = healthFromOff({
+      nutriscore_grade: 'D', nova_group: '4', allergens_tags: ['en:milk', 'en:milk', 'javascript:x', 5],
+      traces_tags: ['en:nuts'], additives_tags: ['en:e471', 'en:e322i', 'evil'], ingredients_analysis_tags: ['en:palm-oil'],
+      manufacturing_places: '  Poland   ' + 'x'.repeat(200),
+    })!;
+    expect(h.nutri).toBe('d');
+    expect(h.nova).toBe(4);
+    expect(h.allergens).toEqual(['en:milk']);
+    expect(h.additives).toEqual(['E471', 'E322i']);
+    expect(h.palmOil).toBe('yes');
+    expect(h.madeIn!.length).toBeLessThanOrEqual(80);
+    expect(h.madeIn!.startsWith('Poland')).toBe(true);
+  });
+  test('nothing useful means no health card', () => {
+    expect(healthFromOff({ nutriscore_grade: 'unknown', nova_group: 9 })).toBeNull();
+  });
+});
+
+import { ingredientsFromLines } from '../src/ocr';
+describe('reading the ingredients from label text', () => {
+  test('takes the paragraph after "Ingredients" and stops at nutrition', () => {
+    const r = ingredientsFromLines(['CHOCO WAFER', 'Ingredients: Sugar, wheat flour, palm', 'fat, emul-', 'sifier (E471), cocoa.', 'Nutrition per 100 g', 'Energy 2100 kJ']);
+    expect(r.found).toBe(true);
+    expect(r.text).toBe('Sugar, wheat flour, palm fat, emulsifier (E471), cocoa.');
+  });
+  test('works for other languages and without a heading', () => {
+    expect(ingredientsFromLines(['المكونات: سكر، دقيق القمح، جيلاتين', 'القيمة الغذائية']).text).toBe('سكر، دقيق القمح، جيلاتين');
+    expect(ingredientsFromLines(['Bahan-bahan: gula, tepung']).text).toBe('gula, tepung');
+    expect(ingredientsFromLines(['Sugar, salt']).found).toBe(false);
+  });
+});

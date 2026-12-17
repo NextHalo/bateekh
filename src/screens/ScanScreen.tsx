@@ -1,4 +1,5 @@
 import { activity } from '../activity';
+import { ocrSupported } from '../ocr';
 // Scanner. A scan is never lost: if the lookup fails, the barcode can be retried, saved for
 // later, or the product added by hand. Typed lookups are split into barcode number, brand and
 // ingredient, and brand suggestions are only ever applied when the person picks one.
@@ -256,7 +257,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
 
         {!DEMO && (
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: bulk }} onPress={() => { if (!bulk && !gate(nav, 'bulk-scan', can('bulk-scan'))) return; setBulk(!bulk); setReview(false); }} style={s.bulkRow}>
-            <View style={[s.toggle, bulk && { backgroundColor: colors.green }]}>{bulk && <T v="bodyBold">✓</T>}</View>
+            <View style={[s.toggle, bulk && { backgroundColor: colors.green }]}>{bulk && <T v="bodyBold" style={{ color: colors.onFill }}>✓</T>}</View>
             <View style={{ flex: 1 }}>
               <T v="bodyBold" style={{ color: colors.cream }}>{t('Scan several in a row')}</T>
               <T v="small" style={{ color: '#CFC6B8' }}>{t('Builds a basket instead of opening each result.')}</T>
@@ -320,6 +321,9 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
               ))}
             </View>
           </View>
+        )}
+        {ocrSupported() && (
+          <Btn icon="camera" kind="secondary" label={t('No barcode? Photo of the ingredients')} onPress={() => { if (!st.canScan && !gate(nav, 'scan-limit', false)) return; nav.replace({ name: 'manual', photo: true }); }} />
         )}
         <Pressable accessibilityRole="button" onPress={() => nav.replace({ name: 'manual' })} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
           <T v="bodyBold" style={{ color: colors.cream, textDecorationLine: 'underline' }}>{t('Paste a label instead')}</T>

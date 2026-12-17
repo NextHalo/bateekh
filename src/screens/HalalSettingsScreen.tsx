@@ -65,6 +65,6 @@ export function HalalSettingsScreen({ nav }: { nav: Nav }) {
 
 const s = StyleSheet.create({
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  on: { backgroundColor: '#E6F3E1' },
+  on: { backgroundColor: colors.greenBg },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });

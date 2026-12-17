@@ -1,3 +1,4 @@
+import type { Health } from './health';
 // Demo mode: used only for the playable web preview inside Claude, which can't reach outside servers.
 // Turned on at build time with EXPO_PUBLIC_DEMO=1. The phone app never uses this file.
 import type { HalalStatus } from './api/halal';
@@ -6,9 +7,11 @@ export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
 export interface SampleProduct { id: string; name: string; brand: string; price: number; ings: string[]; cert: string | null }
 /** Made-up categories and pack sizes for the demo samples, so alternatives and compare can be tried. */
-export const SAMPLE_META: Record<string, { tags: string[]; qty: string }> = {
-  gum: { tags: ['en:confectioneries', 'en:candies'], qty: '200 g' },
-  kk: { tags: ['en:biscuits-and-cakes', 'en:chocolate-biscuits'], qty: '41.5 g' },
+// Health facts on a few samples so the demo shows the health card (made-up values, like the samples).
+const H = (nutri: Health['nutri'], nova: Health['nova'], allergens: string[], additives: string[], extra: Partial<Health> = {}): Health => ({ nutri, nova, allergens, traces: [], additives, palmOil: null, madeIn: null, ...extra });
+export const SAMPLE_META: Record<string, { tags: string[]; qty: string; health?: Health }> = {
+  gum: { tags: ['en:confectioneries', 'en:candies'], qty: '200 g', health: H('e', 4, [], ['E330', 'E441', 'E120']) },
+  kk: { tags: ['en:biscuits-and-cakes', 'en:chocolate-biscuits'], qty: '41.5 g', health: H('e', 4, ['en:milk', 'en:gluten', 'en:soybeans'], ['E322', 'E476'], { traces: ['en:nuts'], palmOil: 'yes', madeIn: 'United Kingdom' }) },
   oat: { tags: ['en:biscuits-and-cakes', 'en:biscuits'], qty: '250 g' },
   oreo: { tags: ['en:biscuits-and-cakes', 'en:biscuits', 'en:chocolate-biscuits'], qty: '154 g' },
   cup: { tags: ['en:biscuits-and-cakes', 'en:cakes'], qty: '300 g' },
@@ -16,7 +19,7 @@ export const SAMPLE_META: Record<string, { tags: string[]; qty: string }> = {
   prawn: { tags: ['en:appetizers', 'en:crackers'], qty: '60 g' },
   mm: { tags: ['en:sweetened-beverages', 'en:juices'], qty: '1 L' },
   cc: { tags: ['en:sweetened-beverages', 'en:sodas'], qty: '1.25 L' },
-  dat: { tags: ['en:dried-fruits'], qty: '500 g' },
+  dat: { tags: ['en:dried-fruits'], qty: '500 g', health: H('c', 1, [], [], { palmOil: 'no', madeIn: 'Palestine' }) },
   saus: { tags: ['en:sausages'], qty: '500 g' },
   chz: { tags: ['en:cheeses'], qty: '250 g' },
 };

@@ -234,6 +234,6 @@ function AdminItem({ sub, onDone }: { sub: Submission; onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 24, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 24, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   photo: { width: '100%', height: 220, borderRadius: 16, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.soft },
 });

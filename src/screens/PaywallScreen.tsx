@@ -67,7 +67,7 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
         </View>
 
         {reason && REASON[reason] && !active && (
-          <Card tint="#FFF3C4">
+          <Card tint={colors.goldBg}>
             <T v="bodyBold">{t(REASON[reason])}</T>
             {reason === 'scan-limit' && <T v="small">{t('Your free scans come back on {d}.', { d: scansResetOn() })}</T>}
           </Card>
@@ -161,18 +161,18 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
 
 const s = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-end' },
-  perkIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFF3C4', borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  perkIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.goldBg, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', borderWidth: OUTLINE, borderColor: colors.line, borderRadius: 999, overflow: 'hidden', backgroundColor: colors.card },
   segBtn: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: colors.ink },
   planCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.card, borderWidth: OUTLINE, borderColor: colors.line, backgroundColor: colors.card },
-  planOn: { backgroundColor: '#FFF3C4' },
+  planOn: { backgroundColor: colors.goldBg },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: colors.green },
   radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
   sheetWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(28,28,28,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, paddingBottom: 32, gap: 12 },
-  hero: { backgroundColor: colors.green, borderRadius: radius.lg, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, alignItems: 'center', gap: 12 },
+  hero: { backgroundColor: colors.greenCard, borderRadius: radius.lg, borderWidth: OUTLINE, borderColor: colors.line, padding: 20, alignItems: 'center', gap: 12 },
   circle: { width: 170, height: 170, borderRadius: 85, backgroundColor: colors.cream, borderWidth: OUTLINE, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   heroText: { fontFamily: font.displayMed, fontSize: 20, lineHeight: 26, textAlign: 'center', color: colors.ink },
   tr: { flexDirection: 'row', borderTopWidth: 1.5, borderTopColor: colors.hairline },

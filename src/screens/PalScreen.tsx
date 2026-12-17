@@ -156,9 +156,9 @@ export function PalScreen({ nav }: { nav: Nav }) {
 
 const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
-  cellOn: { backgroundColor: colors.green },
+  cell: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
+  cellOn: { backgroundColor: colors.greenCard },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  badge: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
+  badge: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   medal: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
 });

@@ -83,11 +83,11 @@ export function OnboardingScreen({ onDone }: { onDone?: (first: 'scan' | 'explor
           {step === 1 && (
             <>
               <T v="h1" style={{ textAlign: 'center' }}>{t('Three things, every scan')}</T>
-              <Card tint={colors.green}>
+              <Card tint={colors.greenCard}>
                 <T v="h3">{t('Halal check')}</T>
                 <T>{t('Halal, Not halal or Doubtful, with the ingredient behind it, including E-numbers and anything in brackets. Works offline; HalalLens adds its view when you’re online.')}</T>
               </Card>
-              <Card tint={colors.red}>
+              <Card tint={colors.redCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Slice size={26} />
                   <T v="h3">{t('Boycott check')}</T>

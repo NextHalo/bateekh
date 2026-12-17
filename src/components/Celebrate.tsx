@@ -94,5 +94,5 @@ const s = StyleSheet.create({
   dim: { backgroundColor: 'rgba(31,29,27,0.55)' },
   bit: { position: 'absolute', top: 0, borderRadius: 2 },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 360, backgroundColor: colors.ground, borderRadius: 28, borderWidth: 3, borderColor: colors.line, padding: 22, gap: 12, alignItems: 'center', boxShadow: `4px 4px 0px 0px ${colors.ink}` },
+  card: { width: '100%', maxWidth: 360, backgroundColor: colors.ground, borderRadius: 28, borderWidth: 3, borderColor: colors.line, padding: 22, gap: 12, alignItems: 'center', boxShadow: `4px 4px 0px 0px ${colors.shadow}` },
 });

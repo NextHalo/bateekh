@@ -66,8 +66,9 @@ describe('travel mode', () => {
 
 import { RULE_ASK, RULE_TEXT } from '../src/halal/rules';
 import { MARKETS } from '../src/markets';
-test('rule texts, language names and market names are translated', () => {
-  const keys = [...Object.values(RULE_TEXT).map((r) => r.why), ...Object.values(RULE_ASK).flat(), ...Object.values(LANG_NAME), ...MARKETS.map((m) => m.name)];
+import { ALLERGEN_NAME, NOVA_TEXT } from '../src/health';
+test('rule texts, language names, market names, allergens and processing levels are translated', () => {
+  const keys = [...Object.values(RULE_TEXT).map((r) => r.why), ...Object.values(RULE_ASK).flat(), ...Object.values(LANG_NAME), ...MARKETS.map((m) => m.name), ...Object.values(ALLERGEN_NAME), ...Object.values(NOVA_TEXT)];
   for (const lang of ['ar', 'ur', 'ms', 'id', 'tr'] as const) for (const k of keys) expect({ lang, k, ok: hasIn(lang, k) }).toEqual({ lang, k, ok: true });
 });
 

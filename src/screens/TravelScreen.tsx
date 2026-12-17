@@ -58,7 +58,7 @@ function TravelTeaser({ nav }: { nav: Nav }) {
     <View style={{ flex: 1 }}>
       <Header title={t('Travel mode')} onBack={nav.back} />
       <Screen style={{ paddingTop: 4 }}>
-        <Card tint="#FFF3C4" style={{ gap: 8 }}>
+        <Card tint={colors.goldBg} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pill label={t('Preview')} shadow={false} />
             <T v="bodyBold" style={{ flex: 1 }}>{t('Travel mode is part of bateekh+')}</T>

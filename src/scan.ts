@@ -1,3 +1,4 @@
+import type { Health } from './health';
 // One scan = the evidence gathered for one product at one moment.
 // Barcode, typed brand, typed ingredient, manual entry (pasted label) and demo samples
 // all produce the same ScanRecord. Assessments are computed from the stored evidence,
@@ -49,6 +50,8 @@ export interface ScanRecord {
 
   /** Open Food Facts category tags, for finding alternatives in the same category. */
   categoryTags?: string[];
+  /** Nutri-Score, processing, allergens, additives and origin (Open Food Facts). */
+  health?: Health | null;
   /** When HalalLens was asked about this product, and how it went. */
   lens?: { at: number; state: 'done' | 'failed' };
   // ---- v1 fields (scans saved before 2.0) ----
@@ -111,6 +114,7 @@ export function recordFromProduct(p: Product): ScanRecord {
     checks,
     labels: p.labels,
     countries: p.countries,
+    health: p.health,
     source: p.source,
     boycottMatch,
     boycott: boycottMatch.state === 'listed' ? boycottMatch.entry! : null,
@@ -206,6 +210,7 @@ export function scanSample(p: SampleProduct): ScanRecord {
     category: 'other',
     categoryTags: SAMPLE_META[p.id]?.tags ?? [],
     quantity: SAMPLE_META[p.id]?.qty ?? null,
+    health: SAMPLE_META[p.id]?.health ?? null,
     list,
     checks: [],
     labels: p.cert ? ['en:halal'] : [],
