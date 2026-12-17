@@ -17,6 +17,8 @@ import { useStore } from '../store';
 import { colors, font } from '../theme';
 import { addListItem, addToPantry, createList, lists as allLists, productKeyOf } from '../db/repo';
 import { XP } from '../game';
+import { gate } from '../gate';
+import { can } from '../entitlements';
 import { halalOf, VERDICT_MARK, VERDICT_WORD } from '../halal/verdict';
 import { t } from '../i18n';
 
@@ -239,7 +241,7 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
         )}
 
         {!DEMO && (
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: bulk }} onPress={() => { setBulk(!bulk); setReview(false); }} style={s.bulkRow}>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: bulk }} onPress={() => { if (!bulk && !gate(nav, 'bulk-scan', can('bulk-scan'))) return; setBulk(!bulk); setReview(false); }} style={s.bulkRow}>
             <View style={[s.toggle, bulk && { backgroundColor: colors.green }]}>{bulk && <T v="bodyBold">✓</T>}</View>
             <View style={{ flex: 1 }}>
               <T v="bodyBold" style={{ color: colors.cream }}>{t('Scan several in a row')}</T>

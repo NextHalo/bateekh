@@ -88,8 +88,20 @@ Verified in the web build (headless Chromium, demo + old saved scan): watch togg
 
 Verified in the web build (headless Chromium, 360×740; tab bar at 320×640 in all six languages): onboarding → Explore first; local ingredient and brand search; ingredient and brand pages; example result (Demo, avoid-list flag); list create / add / tick / expand row; tab state kept (Explore query, Pantry segment); Home list progress; household combined view; Arabic RTL on Home and Profile; no page errors. **Not tested:** a physical phone, the real camera, torch, haptics, the share sheet, document picker, native expo-sqlite, dynamic type at large sizes, screen readers.
 
-### Milestone 4 — recommendations, compare, plan previews · 🟡
-Entitlement policy and billing-unavailable done. Recommendation engine, compare, plan comparison screens not started.
+### Milestone 4 — Recommendations, comparison, plan previews · ✅ done (web preview checked; not on a phone)
+
+| Item | Status | Notes |
+|---|---|---|
+| Recommendation engine | ✅ | `src/recommend.ts` (pure, tested). Candidates: same kind (shared specific Open Food Facts category tag, or same named category), from your scans plus Open Food Facts category results fetched only on tap (`src/api/alternatives.ts`). Excludes the original and duplicates (barcode with or without leading zeros, or brand+name). Hard conflicts removed before ranking: Not halal, boycott-listed, avoid-list ingredient, non-food. Doubtful / Not sure → "Needs verification". Weights 25/25/20/15/10/5; missing factors left out and rescaled; gaps shown ("not seen in your shops yet", "no comparable price"). Availability = you scanned, saved or priced it (a country tag is never stock evidence). Community = only genuine notes (none in local build → omitted). Preferences = prefer halal label, vegetarian/vegan labels. |
+| Units and savings | ✅ | `src/units.ts`: pack sizes ("6 x 330 ml", "1,5 L", Arabic units); unit price per 100 g / 100 ml / each; compared only within the same dimension and currency. `savingFor` only for equivalent quantities (±2%); otherwise "price difference unknown". |
+| Alternatives screen | ✅ | "Find a halal alternative" (main action when Not halal, Doubtful, boycott-listed or avoid hit) / "Find alternatives". One-line reason per suggestion, gaps, Open, Compare, Save swap (pantry preferred swap, undo), Add to list (undo), Needs verification section, excluded counts, Search Open Food Facts (category, market), Scan a substitute. |
+| Compare | ✅ | 2–4 products, aligned rows: halal check, why, boycott, avoid list, owner, pack size, price per unit, halal label, source/date. Differing rows highlighted. Fits two columns on a phone. |
+| List swaps | ✅ | "Check this list for swaps": problem items, top suggestion, one-tap swap preserving quantity; price difference only for the same amount; "Partial" when not all known. |
+| Plan previews | ✅ | `src/gate.ts`: release (`local-full`) never blocks. Dev-only preview modes gate pantry (10), watched (3), lists (1), compare (2), bulk scan, household profiles → dismissible Plan preview ("Not now" returns). Plan table lists only working capabilities, illustrative prices, same-device note. Billing unavailable. Assistant/receipts/travel not listed until they work (M5). |
+| Rewards | ✅ | Save a swap: +5 XP once per product, "Swapper" badge. |
+| Translations | ✅ | 0 missing (≈870 keys). |
+
+Tests: recommend (7: conflicts, verification, duplicates, avoid, rescaling, price/availability ranking, units never mixed, certified preference), units and savings (regression 5), gates (3). Web preview: KitKat → Oat Biscuits / Red Velvet suggested with reasons, Oreo left out (boycott), compare with unit prices.
 
 ### Milestone 5 — Ask bateekh, OCR, travel · ⏸
 Deterministic "Guided answers" first. llama.rn + Qwen3-0.6B-GGUF only after licence/size/hash verification (huggingface.co is not reachable from this workspace, so hashes can't be verified here yet). PaddleOCR evaluation.
@@ -101,7 +113,7 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 
 ```
 Test Suites: 12 passed, 12 total
-Tests:       100 passed, 100 total
+Tests:       110 passed, 110 total
 tsc --noEmit: 0 errors
 i18n: 0 missing in ar/ur/ms/id/tr (769 keys), 0 placeholder mismatches
 ```
@@ -150,6 +162,5 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 
 1. **Ask the owner before pushing** — Milestones 1–3 are committed locally; pushing to `main` starts a TestFlight build.
 2. ML Kit decided (kept). Gallery barcode scanning via expo-camera `scanFromURLAsync` is now allowed and can be added.
-3. Milestone 4: recommendation engine (weights 25/25/20/15/10/5, hard conflicts override similarity, incompatible units never produce a saving), Compare, "Find alternatives" on results, plan comparison screens with illustrative prices.
 4. Milestone 5: Guided answers (deterministic) and the Ask quick action; llama.rn + Qwen only after licence/size/hash verification; OCR evaluation; receipts; travel mode.
 5. Milestone 6: regression cases 3, 5, 6, 7 end to end; "no startup requests to legacy hosts" test; delivery report.

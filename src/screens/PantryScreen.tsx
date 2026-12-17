@@ -20,6 +20,12 @@ import { useStore } from '../store';
 import { colors } from '../theme';
 import { isWatched, unwatch, watch } from '../watch';
 import { XP } from '../game';
+import { gate, underLimit } from '../gate';
+import { halalOf } from '../halal/verdict';
+import { recommend, savingFor, type Suggestion } from '../recommend';
+import { assessmentOf, boycottMatchOf } from '../scan';
+import { parseQuantity } from '../units';
+import { productKeyOf } from '../db/repo';
 import { ScanRow } from './HistoryScreen';
 import { Chip } from './ExploreScreen';
 
@@ -366,6 +372,7 @@ function ListsSegment({ nav }: { nav: Nav }) {
           label={t('Create list')}
           disabled={!name.trim()}
           onPress={async () => {
+            if (!gate(nav, 'list-limit', await underLimit(st.db!, 'lists'))) return;
             const id = await createList(st.db!, name);
             setName('');
             st.bumpData();
@@ -604,6 +611,7 @@ export function ListScreen({ nav, id }: { nav: Nav; id: string }) {
           <Btn small kind="danger" icon="trash" label={t('Delete list')} onPress={() => confirm(t('Delete "{x}"?', { x: list.name }), async () => { await archiveList(st.db!, id); st.bumpData(); nav.back(); })} />
         </View>
         {importing && <ImportList listId={id} onDone={() => (setImporting(false), load())} />}
+        <BasketCheck items={items} onChanged={load} nav={nav} />
         <T v="small">{t('Sharing sends a copy. Changes on another phone don’t come back here.')}</T>
       </Screen>
       {toast && (
@@ -627,6 +635,80 @@ function Mini({ label, a11y, onPress, disabled }: { label: string; a11y: string;
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={[s.mini, disabled && { opacity: 0.35 }]}>
       <T v="bodyBold">{label}</T>
     </Pressable>
+  );
+}
+
+/** Suggests halal swaps for items on a list. Each swap needs a tap, and keeps the quantity. */
+function BasketCheck({ items, onChanged, nav }: { items: ListItem[]; onChanged: () => void; nav: Nav }) {
+  const st = useStore();
+  const [rows, setRows] = useState<{ item: ListItem; problem: string; s: Suggestion | null; saving: number | null; currency: string | null }[] | null>(null);
+  const [done, setDone] = useState<Set<string>>(new Set());
+  async function check() {
+    if (!st.db) return;
+    const byKey = new Map(st.history.map((h) => [productKeyOf(h), h]));
+    const pr = await latestPrices(st.db, st.history.map(productKeyOf));
+    const prices = new Map([...pr].map(([k, v]) => [k, { minor: v.amount_minor, currency: v.currency }]));
+    const out: NonNullable<typeof rows> = [];
+    for (const item of items.filter((i) => !i.checked && i.product_key)) {
+      const r = byKey.get(item.product_key!);
+      if (!r) continue;
+      const v = halalOf(r).verdict;
+      const listed = boycottMatchOf(r).state === 'listed';
+      const avoid = assessmentOf(r, st.avoidAll)?.findings.some((f) => f.source === 'avoid-list');
+      const problem = v === 'not-halal' ? t('Not halal') : listed ? t('On a boycott list') : avoid ? t('Has an ingredient you avoid') : v === 'doubtful' ? t('Doubtful') : null;
+      if (!problem) continue;
+      const rec = recommend(r, st.history, { avoid: st.avoidAll, preferCertified: st.preferCertified, dietary: st.dietary, prices, seen: new Set(byKey.keys()) });
+      const sg = rec.suggestions[0] ?? null;
+      const saving = sg ? savingFor({ price: prices.get(item.product_key!) ?? null, qty: parseQuantity(r.quantity) }, { price: prices.get(sg.key) ?? null, qty: parseQuantity(sg.r.quantity) }) : null;
+      out.push({ item, problem, s: sg, saving: saving != null ? saving * item.quantity : null, currency: prices.get(item.product_key!)?.currency ?? null });
+    }
+    setRows(out);
+    setDone(new Set());
+  }
+  if (!st.db) return null;
+  const known = rows?.filter((x) => x.saving != null) ?? [];
+  return (
+    <Card tint={colors.soft}>
+      <T v="bodyBold">{t('Check this list for swaps')}</T>
+      <T v="small">{t('Looks for items that are not halal, doubtful, on a boycott list or on your avoid list, and suggests a swap from products you’ve scanned.')}</T>
+      <Btn small kind="secondary" icon="refresh" label={rows ? t('Check again') : t('Check this list')} onPress={check} />
+      {rows && rows.length === 0 && <T v="small">{t('Nothing to swap on this list.')}</T>}
+      {rows?.map(({ item, problem, s, saving, currency }) => (
+        <View key={item.id} style={{ gap: 4, paddingTop: 8, borderTopWidth: 1.5, borderTopColor: colors.hairline }}>
+          <T v="bodyBold">{item.label} · {problem}</T>
+          {s ? (
+            <>
+              <T v="small">{t('Swap for {x} (× {n}, same quantity)', { x: [s.r.brand, s.r.name].filter(Boolean).join(' '), n: item.quantity })}</T>
+              <T v="small">{saving != null && currency ? (saving >= 0 ? t('Costs {x} less for the same amount', { x: formatMinor(saving, currency) }) : t('Costs {x} more for the same amount', { x: formatMinor(-saving, currency) })) : t('Price difference unknown: no prices for the same amount.')}</T>
+              {done.has(item.id) ? (
+                <T v="small">✓ {t('Swapped')}</T>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Btn
+                    small
+                    label={t('Swap it')}
+                    onPress={async () => {
+                      await updateListItem(st.db!, item.id, { label: [s.r.brand, s.r.name].filter(Boolean).join(' ').slice(0, 120), product_key: s.key });
+                      setDone(new Set([...done, item.id]));
+                      st.bumpData();
+                      onChanged();
+                    }}
+                  />
+                  <Btn small kind="secondary" label={t('See options')} onPress={() => { const r = st.history.find((h) => productKeyOf(h) === item.product_key); if (r) nav.go({ name: 'swaps', id: r.id }); }} />
+                </View>
+              )}
+            </>
+          ) : (
+            <T v="small">{t('No swap from your scans yet. Open it to search for alternatives.')}</T>
+          )}
+        </View>
+      ))}
+      {rows && rows.length > 0 && (
+        <T v="small" style={{ color: colors.muted }}>
+          {known.length === rows.length ? '' : t('Partial: prices for the same amount are known for {a} of {b} items.', { a: known.length, b: rows.length })}
+        </T>
+      )}
+    </Card>
   );
 }
 

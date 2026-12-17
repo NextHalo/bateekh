@@ -21,6 +21,8 @@ import { useStore } from '../store';
 import { normWords } from '../text/normalize';
 import { colors } from '../theme';
 import { Chip } from './ExploreScreen';
+import { gate } from '../gate';
+import { can, limits } from '../entitlements';
 
 const Divider = () => <View style={ui.divider} />;
 export const DIETARY = ['Vegetarian', 'Vegan', 'No alcohol', 'No pork-derived ingredients', 'No insect-derived colours'];
@@ -344,7 +346,7 @@ export function HouseholdScreen({ nav }: { nav: Nav }) {
             </React.Fragment>
           ))}
         </Card>
-        {!edit && <Btn small kind="secondary" icon="users" label={t('Add a person')} onPress={() => setEdit({ name: '', avoid: '', dietary: [] })} />}
+        {!edit && <Btn small kind="secondary" icon="users" label={t('Add a person')} onPress={() => gate(nav, 'household-profiles', can('household-profiles') && people.length < limits().profiles) && setEdit({ name: '', avoid: '', dietary: [] })} />}
         {edit && (
           <Card>
             <Field label={t('Name')} value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} />

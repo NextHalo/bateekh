@@ -19,7 +19,7 @@ import { FamilyScreen } from './src/screens/FamilyScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { PalScreen } from './src/screens/PalScreen';
-import { PaywallScreen } from './src/screens/PaywallScreen';
+import { PaywallScreen, PlanPreviewScreen } from './src/screens/PaywallScreen';
 import { AdminScreen, MyReportsScreen, ReportScreen } from './src/screens/ReportScreens';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
@@ -33,6 +33,7 @@ import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
 import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { OwnerScreen } from './src/screens/OwnerScreen';
 import { InboxScreen } from './src/screens/InboxScreen';
+import { SwapsScreen, CompareScreen } from './src/screens/SwapsScreen';
 import { AvoidScreen } from './src/screens/AvoidScreen';
 import { supabase } from './src/lib/supabase';
 import { FLAGS } from './src/flags';
@@ -76,6 +77,9 @@ function screenFor(route: Route, nav: Nav) {
     case 'data': return <DataScreen nav={nav} />;
     case 'household': return <HouseholdScreen nav={nav} />;
     case 'market': return <MarketScreen nav={nav} />;
+    case 'swaps': return <SwapsScreen nav={nav} id={route.id} />;
+    case 'compare': return <CompareScreen nav={nav} ids={route.ids} />;
+    case 'planPreview': return <PlanPreviewScreen nav={nav} feature={route.feature} />;
     // Legacy cloud screens: only reachable when EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1.
     case 'signin': return FLAGS.legacyCloud ? <SignInScreen nav={nav} then={route.then} /> : null;
     case 'report': return FLAGS.legacyCloud ? <ReportScreen nav={nav} id={route.id} /> : null;

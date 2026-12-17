@@ -5,6 +5,22 @@ import type { HalalStatus } from './api/halal';
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
 export interface SampleProduct { id: string; name: string; brand: string; price: number; ings: string[]; cert: string | null }
+/** Made-up categories and pack sizes for the demo samples, so alternatives and compare can be tried. */
+export const SAMPLE_META: Record<string, { tags: string[]; qty: string }> = {
+  gum: { tags: ['en:confectioneries', 'en:candies'], qty: '200 g' },
+  kk: { tags: ['en:biscuits-and-cakes', 'en:chocolate-biscuits'], qty: '41.5 g' },
+  oat: { tags: ['en:biscuits-and-cakes', 'en:biscuits'], qty: '250 g' },
+  oreo: { tags: ['en:biscuits-and-cakes', 'en:biscuits', 'en:chocolate-biscuits'], qty: '154 g' },
+  cup: { tags: ['en:biscuits-and-cakes', 'en:cakes'], qty: '300 g' },
+  puf: { tags: ['en:appetizers', 'en:crackers'], qty: '150 g' },
+  prawn: { tags: ['en:appetizers', 'en:crackers'], qty: '60 g' },
+  mm: { tags: ['en:sweetened-beverages', 'en:juices'], qty: '1 L' },
+  cc: { tags: ['en:sweetened-beverages', 'en:sodas'], qty: '1.25 L' },
+  dat: { tags: ['en:dried-fruits'], qty: '500 g' },
+  saus: { tags: ['en:sausages'], qty: '500 g' },
+  chz: { tags: ['en:cheeses'], qty: '250 g' },
+};
+
 export const SAMPLES: SampleProduct[] = [
  {
   "id": "gum",

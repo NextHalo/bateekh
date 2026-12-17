@@ -18,6 +18,7 @@ import { assessmentOf, boycottMatchOf, boycottOf, certificationOf, isNonFood, ty
 import { leaves } from '../ingredients/parse';
 import { addListItem, addToPantry, createList, lists as allLists, pantryItemFor, productKeyOf, removeFromPantry } from '../db/repo';
 import { XP } from '../game';
+import { gate, underLimit } from '../gate';
 import { isWatched, unwatch, watch } from '../watch';
 import { useStore } from '../store';
 import { halalOf, reasonWhy, VERDICT_MARK, VERDICT_WORD, type HalalResult } from '../halal/verdict';
@@ -75,7 +76,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
             {r.source?.stale && <Pill label={t('Saved copy, may be out of date')} bg={colors.doubtBg} fg={colors.doubtText} />}
             <T v="small">{t('Last checked {d}', { d: when(r.source?.retrievedAt ?? r.at) })}</T>
           </View>
-          {st.db && r.kind !== 'demo' && <SaveButton r={r} />}
+          {st.db && r.kind !== 'demo' && <SaveButton r={r} nav={nav} />}
         </View>
 
         {hv.verdict === 'not-food' || hv.unsure === 'brand-only' ? (
@@ -95,7 +96,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {a && <IngredientCard r={r} a={a} nav={nav} />}
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
         <BoycottCard m={b} />
-        {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} />}
+        {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
         {(r.owner || r.brand) && (
           <Btn small kind="secondary" icon="search" label={t('Who owns this?')} onPress={() => nav.go({ name: 'owner', query: (r.owner || r.brand || '').split(',')[0].trim() })} />
         )}
@@ -358,7 +359,7 @@ function NonFoodCard({ r }: { r: ScanRecord }) {
 }
 
 /** Saved-to-pantry toggle in the top section. */
-function SaveButton({ r }: { r: ScanRecord }) {
+function SaveButton({ r, nav }: { r: ScanRecord; nav: Nav }) {
   const st = useStore();
   const key = productKeyOf(r);
   const [itemId, setItemId] = useState<string | null | undefined>(undefined);
@@ -374,6 +375,7 @@ function SaveButton({ r }: { r: ScanRecord }) {
         if (!st.db) return;
         if (itemId) await removeFromPantry(st.db, itemId);
         else {
+          if (!gate(nav, 'pantry-limit', await underLimit(st.db, 'pantry'))) return;
           await addToPantry(st.db, key);
           st.rewardOnce('pantry-first', XP.pantry, 'pantry');
           st.say(t('Saved to your pantry.'));
@@ -402,9 +404,15 @@ function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof asse
     st.bumpData();
     st.say(t('Added to "{x}"', { x: ls[0]?.name ?? t('Shopping list') }));
   }
-  if (!incomplete && (!st.db || r.kind === 'demo')) return null;
+  const v = halalOf(r).verdict;
+  const needsSwap = v === 'not-halal' || v === 'doubtful' || boycottMatchOf(r).state === 'listed' || !!a?.findings.some((f) => f.source === 'avoid-list');
+  const swapBtn = v !== 'not-food' && r.kind !== 'brand' && (
+    <Btn small={!needsSwap} kind={needsSwap ? 'primary' : 'secondary'} icon="refresh" label={needsSwap ? t('Find a halal alternative') : t('Find alternatives')} onPress={() => nav.go({ name: 'swaps', id: r.id })} />
+  );
+  if (!incomplete && (!st.db || r.kind === 'demo')) return <View style={{ gap: 8 }}>{swapBtn}</View>;
   return (
     <View style={{ gap: 8 }}>
+      {needsSwap && swapBtn}
       {incomplete && <Btn icon="edit" label={t('Complete the check')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />}
       {st.db && r.kind !== 'demo' && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -416,6 +424,7 @@ function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof asse
                 icon="box"
                 label={t('Save to pantry')}
                 onPress={async () => {
+                  if (!gate(nav, 'pantry-limit', await underLimit(st.db!, 'pantry'))) return;
                   await addToPantry(st.db!, key);
                   st.rewardOnce('pantry-first', XP.pantry, 'pantry');
                   st.bumpData();
@@ -427,11 +436,12 @@ function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof asse
           <View style={{ flex: 1 }}><Btn small kind="secondary" icon="list" label={t('Add to list')} onPress={addToList} /></View>
         </View>
       )}
+      {!needsSwap && swapBtn}
     </View>
   );
 }
 
-function WatchToggle({ r }: { r: ScanRecord }) {
+function WatchToggle({ r, nav }: { r: ScanRecord; nav: Nav }) {
   const st = useStore();
   const key = productKeyOf(r);
   const [on, setOn] = useState<boolean | null>(null);
@@ -448,7 +458,10 @@ function WatchToggle({ r }: { r: ScanRecord }) {
       onPress={async () => {
         if (!st.db) return;
         if (on) await unwatch(st.db, key);
-        else await watch(st.db, r);
+        else {
+          if (!gate(nav, 'watch-limit', await underLimit(st.db, 'watch'))) return;
+          await watch(st.db, r);
+        }
         setOn(!on);
       }}
     />

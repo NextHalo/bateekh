@@ -11,6 +11,9 @@ export type Route =
   | { name: 'data' }
   | { name: 'household' }
   | { name: 'market' }
+  | { name: 'swaps'; id: string }
+  | { name: 'compare'; ids: string[] }
+  | { name: 'planPreview'; feature: string }
   | { name: 'scan'; mode?: 'barcode' | 'brand' | 'ingredient'; bulk?: boolean }
   | { name: 'result'; id: string }
   | { name: 'share'; id: string }

@@ -3,13 +3,13 @@
 // all produce the same ScanRecord. Assessments are computed from the stored evidence,
 // so older scans are re-read honestly when the rules change.
 import { checkIngredients, type HalalStatus, type IngredientCheck, type IngredientResult } from './api/halal';
-import { lookupBarcode, ProductNotFound, type ProductSource, type ProductType } from './api/products';
+import { lookupBarcode, ProductNotFound, type Product, type ProductSource, type ProductType } from './api/products';
 import { assessIngredients, certificationFrom, type CertificationInfo, type IngredientAssessment } from './assess';
 import { matchBoycott, matchName, type BoycottEntry, type BoycottMatch } from './boycott';
 import { communityFor } from './community';
 import { FLAGS } from './flags';
 import { leaves, parseIngredientText, type IngredientList, type IngredientNode } from './ingredients/parse';
-import type { SampleProduct } from './demo';
+import { SAMPLE_META, type SampleProduct } from './demo';
 
 export { ProductNotFound };
 
@@ -47,6 +47,8 @@ export interface ScanRecord {
   source?: ProductSource | null;
   boycottMatch?: BoycottMatch;
 
+  /** Open Food Facts category tags, for finding alternatives in the same category. */
+  categoryTags?: string[];
   /** When HalalLens was asked about this product, and how it went. */
   lens?: { at: number; state: 'done' | 'failed' };
   // ---- v1 fields (scans saved before 2.0) ----
@@ -81,7 +83,11 @@ function community(barcode: string | null, name: string, brand: string | null) {
 }
 
 export async function scanBarcode(barcode: string, opts: { signal?: AbortSignal } = {}): Promise<ScanRecord> {
-  const p = await lookupBarcode(barcode, opts);
+  return recordFromProduct(await lookupBarcode(barcode, opts));
+}
+
+/** A scan record for a product read from Open Food Facts (by barcode, or found by an alternatives search). */
+export function recordFromProduct(p: Product): ScanRecord {
   // HalalLens is asked after the result is on screen (see halalLensFor), so the verdict is instant.
   const checks: IngredientCheck[] = [];
   const brand = p.brands[0] ?? null;
@@ -100,6 +106,7 @@ export async function scanBarcode(barcode: string, opts: { signal?: AbortSignal 
     productType: p.productType,
     imageUrl: p.imageUrl,
     category: p.category,
+    categoryTags: p.categoryTags,
     list: p.ingredients,
     checks,
     labels: p.labels,
@@ -197,6 +204,8 @@ export function scanSample(p: SampleProduct): ScanRecord {
     brands: [p.brand],
     imageUrl: null,
     category: 'other',
+    categoryTags: SAMPLE_META[p.id]?.tags ?? [],
+    quantity: SAMPLE_META[p.id]?.qty ?? null,
     list,
     checks: [],
     labels: p.cert ? ['en:halal'] : [],

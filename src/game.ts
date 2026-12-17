@@ -1,6 +1,6 @@
 // Pals, outfits, levels, bond and streaks. Same rules as the web demo.
 
-export const XP = { scan: 10, putBack: 5, report: 15, listDone: 10, pantry: 5 };
+export const XP = { scan: 10, putBack: 5, report: 15, listDone: 10, pantry: 5, swap: 5 };
 export const EVOLVE = 12;
 const NEED = (L: number) => 40 + 20 * (L - 1);
 
@@ -168,4 +168,5 @@ export const BADGES = [
   { id: 'contrib', name: 'Community helper', text: 'Had a product report approved' },
   { id: 'list', name: 'List finisher', text: 'Ticked off a whole shopping list' },
   { id: 'pantry', name: 'Stocked up', text: 'Saved your first product to the pantry' },
+  { id: 'swap', name: 'Swapper', text: 'Saved a swap for a product' },
 ];

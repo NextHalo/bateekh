@@ -29,6 +29,8 @@ export interface Product {
   countries: string[];
   imageUrl: string | null;
   category: string;
+  /** Open Food Facts category tags, most specific last (e.g. en:snacks … en:wafers). Up to 12. */
+  categoryTags: string[];
   productType: ProductType;
   source: ProductSource;
 }
@@ -40,7 +42,7 @@ export class ProductNotFound extends Error {
   }
 }
 
-const FIELDS = [
+export const FIELDS = [
   'code', 'product_name', 'product_name_en', 'brands', 'brand_owner', 'quantity', 'lang',
   'ingredients_text', 'ingredients_text_en', 'ingredients_text_ar', 'ingredients_text_fr', 'ingredients_text_ms', 'ingredients_text_id', 'ingredients_text_tr',
   'labels_tags', 'countries_tags', 'states_tags', 'image_front_small_url', 'categories_tags', 'product_type',
@@ -101,6 +103,7 @@ export function productFromOff(barcode: string, p: Record<string, any>, retrieve
     countries,
     imageUrl: p.image_front_small_url || null,
     category: categoryOf(p.categories_tags || []),
+    categoryTags: Array.isArray(p.categories_tags) ? p.categories_tags.filter((x: unknown) => typeof x === 'string').slice(-12) : [],
     productType: ['food', 'beauty', 'product', 'petfood'].includes(type) ? type : source.defaultType,
     source: { name: source.name, url: `https://${source.host}/product/${barcode}`, retrievedAt, stale },
   };

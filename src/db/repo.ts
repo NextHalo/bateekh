@@ -248,8 +248,8 @@ export async function archiveList(db: SqlDriver, id: string, archived = true) {
 export async function getList(db: SqlDriver, id: string) {
   return db.first<{ id: string; name: string; created_at: number; archived: number }>('SELECT id, name, created_at, archived FROM lists WHERE id = ?', [id]);
 }
-export async function updateListItem(db: SqlDriver, itemId: string, patch: { label?: string; quantity?: number; unit?: string | null; substitute_key?: string | null }) {
-  const keys = (['label', 'quantity', 'unit', 'substitute_key'] as const).filter((k) => k in patch);
+export async function updateListItem(db: SqlDriver, itemId: string, patch: { label?: string; quantity?: number; unit?: string | null; substitute_key?: string | null; product_key?: string | null }) {
+  const keys = (['label', 'quantity', 'unit', 'substitute_key', 'product_key'] as const).filter((k) => k in patch);
   if (!keys.length) return;
   if (patch.quantity != null && !(patch.quantity > 0)) throw new Error('Quantity must be more than 0');
   await db.run(`UPDATE list_items SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...keys.map((k) => (patch as any)[k] ?? null), itemId]);
