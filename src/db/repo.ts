@@ -216,6 +216,105 @@ export async function moveListItem(db: SqlDriver, listId: string, itemId: string
   });
 }
 
+export async function getPantryItem(db: SqlDriver, id: string): Promise<PantryItem | null> {
+  return db.first<PantryItem>(
+    `SELECT p.id, p.product_key, COALESCE(pr.name, '') AS name, pr.brand, p.quantity, p.unit, COALESCE(p.category, pr.category) AS category,
+            p.favourite, p.expiry, p.low_stock, p.notes, p.preferred_swap, p.watch, p.added_at
+       FROM pantry p LEFT JOIN products pr ON pr.key = p.product_key WHERE p.id = ?`,
+    [id],
+  );
+}
+export async function pantryItemFor(db: SqlDriver, productKey: string, profile = GUEST): Promise<string | null> {
+  return (await db.first<{ id: string }>('SELECT id FROM pantry WHERE profile_id = ? AND product_key = ? AND deleted_at IS NULL', [profile, productKey]))?.id ?? null;
+}
+/** The newest saved scan of a product (to open its result or judge it). */
+export async function latestScanFor(db: SqlDriver, productKey: string): Promise<ScanRecord | null> {
+  const row = await db.first<{ record_json: string }>('SELECT record_json FROM scan_events WHERE product_key = ? ORDER BY at DESC LIMIT 1', [productKey]);
+  try {
+    return row ? (JSON.parse(row.record_json) as ScanRecord) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- list editing ----------
+
+export async function renameList(db: SqlDriver, id: string, name: string) {
+  await db.run('UPDATE lists SET name = ? WHERE id = ?', [name.trim().slice(0, 80) || 'List', id]);
+}
+export async function archiveList(db: SqlDriver, id: string, archived = true) {
+  await db.run('UPDATE lists SET archived = ? WHERE id = ?', [archived ? 1 : 0, id]);
+}
+export async function getList(db: SqlDriver, id: string) {
+  return db.first<{ id: string; name: string; created_at: number; archived: number }>('SELECT id, name, created_at, archived FROM lists WHERE id = ?', [id]);
+}
+export async function updateListItem(db: SqlDriver, itemId: string, patch: { label?: string; quantity?: number; unit?: string | null; substitute_key?: string | null }) {
+  const keys = (['label', 'quantity', 'unit', 'substitute_key'] as const).filter((k) => k in patch);
+  if (!keys.length) return;
+  if (patch.quantity != null && !(patch.quantity > 0)) throw new Error('Quantity must be more than 0');
+  await db.run(`UPDATE list_items SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [...keys.map((k) => (patch as any)[k] ?? null), itemId]);
+}
+/** "Repeat last shop": a new list with the same items, all unticked. */
+export async function repeatList(db: SqlDriver, id: string, name: string, profile = GUEST): Promise<string> {
+  return db.tx(async () => {
+    const newId = await createList(db, name, profile);
+    for (const i of await listItems(db, id)) await addListItem(db, newId, { label: i.label, productKey: i.product_key, quantity: i.quantity, unit: i.unit });
+    return newId;
+  });
+}
+export async function restoreListItem(db: SqlDriver, item: ListItem) {
+  await db.run('INSERT OR REPLACE INTO list_items (id, list_id, product_key, label, quantity, unit, checked, position, substitute_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+    item.id, item.list_id, item.product_key, item.label, item.quantity, item.unit, item.checked, item.position, item.substitute_key,
+  ]);
+}
+/** Latest confirmed price per product key (for remaining totals). Only real observations. */
+export async function latestPrices(db: SqlDriver, keys: string[]): Promise<Map<string, { amount_minor: number; currency: string }>> {
+  const out = new Map<string, { amount_minor: number; currency: string }>();
+  for (const k of keys) {
+    const r = await db.first<{ amount_minor: number; currency: string }>('SELECT amount_minor, currency FROM price_observations WHERE product_key = ? ORDER BY COALESCE(observed_on, created_at) DESC LIMIT 1', [k]);
+    if (r) out.set(k, r);
+  }
+  return out;
+}
+
+// ---------- household profiles (same phone, no accounts) ----------
+
+export interface ProfilePrefs {
+  avoid?: string[];
+  dietary?: string[];
+}
+export interface HouseholdProfile {
+  id: string;
+  name: string;
+  prefs: ProfilePrefs;
+}
+export async function householdProfiles(db: SqlDriver): Promise<HouseholdProfile[]> {
+  const rows = await db.all<{ id: string; name: string; prefs_json: string }>('SELECT id, name, prefs_json FROM profiles ORDER BY created_at');
+  return rows.map((r) => {
+    let prefs: ProfilePrefs = {};
+    try {
+      prefs = JSON.parse(r.prefs_json) ?? {};
+    } catch {}
+    return { id: r.id, name: r.name, prefs };
+  });
+}
+export async function saveHouseholdProfile(db: SqlDriver, p: { id?: string; name: string; prefs: ProfilePrefs }): Promise<string> {
+  const name = p.name.trim().slice(0, 40);
+  if (!name) throw new Error('A name is needed');
+  const prefs = JSON.stringify({ avoid: (p.prefs.avoid ?? []).slice(0, 200), dietary: (p.prefs.dietary ?? []).slice(0, 20) });
+  if (p.id) {
+    await db.run('UPDATE profiles SET name = ?, prefs_json = ? WHERE id = ?', [name, prefs, p.id]);
+    return p.id;
+  }
+  const id = 'p' + uid();
+  await db.run('INSERT INTO profiles (id, name, prefs_json, created_at) VALUES (?, ?, ?, ?)', [id, name, prefs, Date.now()]);
+  return id;
+}
+export async function deleteHouseholdProfile(db: SqlDriver, id: string) {
+  if (id === GUEST) return;
+  await db.run('DELETE FROM profiles WHERE id = ?', [id]);
+}
+
 // ---------- prices ----------
 
 export interface PriceObs {

@@ -3,7 +3,6 @@
 export const APP_NAME = 'bateekh';
 
 /** Old five-scan limit. No longer enforced (scanning and evidence are never locked); kept so old counters still read. */
-export const FREE_SCANS = 5;
 
 /** Donation pledge shown on the paywall and settings. */
 export const DONATION_PERCENT = 10;

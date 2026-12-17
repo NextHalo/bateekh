@@ -7,7 +7,7 @@ Single source of truth for picking this work up in a new session. Update it at t
 ```bash
 cd bateekh                     # GitHub: NextHalo/bateekh
 npm ci
-npm test                       # Jest (jest-expo), 83 tests
+npm test                       # Jest (jest-expo), 91 tests
 npm run typecheck              # tsc --noEmit
 npm run i18n:check             # missing translation keys / placeholder mismatches
 npx expo start                 # local build: no account, no cloud, no HalalLens
@@ -70,8 +70,23 @@ Also done early because they block the M1 journey or regression tests:
 
 Verified in the web build (headless Chromium, demo + old saved scan): watch toggle persists across reload; owner search offline shows "No connection"; inbox lists the watched product, notes the failed check and shows no false change; avoid-list ingredient and brand both flag an earlier scan after reload; no page errors. Android bundle (3.99 MB): expo-sqlite and the file picker included, sql.js not. **Not run on a phone**, and Wikidata / Open Prices / Open Beauty Facts were only tested with mocked responses (those hosts are blocked from this workspace).
 
-### Milestone 3 — UI/UX · ⏸
-Tabs Home | Explore | Scan | My Pantry | Profile; onboarding choices; Explore search; scanner modes/bulk/torch/gallery; results sticky actions and alternatives; pantry & lists; profile (avoid lists, import, export/delete, sources, credits).
+### Milestone 3 — UI/UX · ✅ done (web preview checked; not yet run on a phone)
+
+| Area | Status | Notes |
+|---|---|---|
+| Navigation | ✅ | `App.tsx`: tabs Home \| Explore \| Scan \| My Pantry \| Profile. One stack per tab; every screen in a visited tab stays mounted (hidden) so scroll, filters and typed text survive switching tabs and going back. The camera unmounts when covered. Tab bar only on tab roots. Android back pops the tab, then returns to Home. Old routes (`history`, `settings`) redirect to Pantry › History and Profile. Legacy cloud screens render only with the legacy flag. Inbox badge on the Home tab. |
+| Onboarding | ✅ | 4 steps: welcome + language, what you get, optional preferences (market, dietary, avoid ingredients; Skip), local storage note → "Scan my first product" or "Explore first". Copy no longer promises to say whether something "is halal". No tilt on cards. |
+| Home | ✅ | Wordmark, inbox button with count, compact pal + greeting, dominant Scan, quick Search and Label. New users: example result clearly labelled Demo (a made-up "Sample Sweets" product; earns no XP/badges outside the web demo). Returning: waiting-to-check, watched changes, "Worth another look", active list progress, recent scans, saved swaps; challenges, level and impact below. Empty sections hidden. Five-scan countdown removed (`FREE_SCANS`, `scansLeft` deleted). **Ask** quick action waits for Milestone 5. |
+| Explore | ✅ | `src/search.ts` + `ExploreScreen`: instant local search (saved products, loaded boycott lists, ingredient dictionary incl. E-numbers), filters, recent searches (clearable), followed brands, offline indicator, market chip → market picker. Open Food Facts text search only on tap (network setting respected). Brand page: each list entry with list name, date, owner as stated, reasons, evidence link, alternatives as stated, exact-name explanation, **"Different company?"** (dismisses that listing on this phone, with undo; shown on results) and **Report to the list** (share sheet, no network); linked brands by the list's owner; saved products; Follow; Who owns this. Ingredient page: concern, explanation, questions, aliases, source link, add to avoid list, saved products containing it (whole-word match). No trending feed. |
+| Scanner | ✅ / 🟡 | Asks for the camera on first open only; denied → typed barcode, label paste, Settings. Torch. **Scan several in a row**: basket tray with count, undo, review, save all to pantry / add all to a list; failures saved for later. Haptics (expo-haptics, setting in Profile). Unknown barcode → "Add it from the label" as the main action. Real stages + Cancel kept. **Gallery scanning not added** (see open question 5). Receipt/Label OCR modes come with M5. |
+| Results | ✅ | Top: photo or placeholder, name, brand · size · market, last checked date, save-to-pantry toggle. One next step: "Complete the check" when incomplete, else Save to pantry / Add to list. Evidence and boycott cards unchanged from M1. Sticky Share + Scan another with padding so nothing is hidden. Compare / Find alternatives / Ask come with M4–M5. |
+| My Pantry | ✅ | Segments Products \| Lists \| History (each kept mounted). Products: attention summary from records only (past date, use within 7 days, running low, needs a check, on a boycott list), filters (all / needs a look / favourites / category), multi-select → add to list or remove with undo, ways to add (scan, search, type, from scans). Item page: favourite, quantity, unit, category, best-before (YYYY-MM-DD only), low-stock level, preferred swap, private notes, watch toggle, remove. Lists: create, progress, check-off, quantity, reorder (accessible ↑↓ buttons), substitute, remove with undo, rename, delete, repeat this shop, remaining total from recorded prices only (one currency, otherwise hidden), share as text, send/import a versioned list file (`src/listfile.ts`) with preview, skipped-row count and duplicate choice (add up / skip / keep both; different units never added together). "Nothing syncs" stated. |
+| Profile | ✅ | Pal card, market, language, currency, avoid lists, household, watched products, dietary preferences (shown, not ruled on), prefer-certified switch (used by M4), allergy note, haptics, network switch, your data (export via share sheet; delete everything with confirm), sources & credits, impact (estimated put-back value; swap price differences "not tracked yet"; "no donations reported yet"), plans. Legacy account section behind the flag. |
+| Household | ✅ | Named profiles on the phone (`profiles` table, no accounts), each with avoid ingredients and dietary choices; combined view shows who each term applies to and differing requirements; "Check results for everyone" switch makes results use everyone's avoid terms (`store.avoidAll`). |
+| Rewards | ✅ | `rewardOnce(key, xp, badge)`: finishing a list (+10 XP, "List finisher") and first pantry save (+5, "Stocked up"), each once. No XP for repeat scans or for the demo example. |
+| Translations | ✅ | 738 keys, 0 missing in ar/ur/ms/id/tr, 0 placeholder mismatches. Market names, dietary chips, segments and attention labels included. Arabic "Profile" tab shortened to ملفي so it fits at 320 pt. |
+
+Verified in the web build (headless Chromium, 360×740; tab bar at 320×640 in all six languages): onboarding → Explore first; local ingredient and brand search; ingredient and brand pages; example result (Demo, avoid-list flag); list create / add / tick / expand row; tab state kept (Explore query, Pantry segment); Home list progress; household combined view; Arabic RTL on Home and Profile; no page errors. **Not tested:** a physical phone, the real camera, torch, haptics, the share sheet, document picker, native expo-sqlite, dynamic type at large sizes, screen readers.
 
 ### Milestone 4 — recommendations, compare, plan previews · 🟡
 Entitlement policy and billing-unavailable done. Recommendation engine, compare, plan comparison screens not started.
@@ -85,11 +100,13 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 ## Tests (latest run)
 
 ```
-Test Suites: 11 passed, 11 total
-Tests:       83 passed, 83 total
+Test Suites: 12 passed, 12 total
+Tests:       91 passed, 91 total
 tsc --noEmit: 0 errors
-i18n: 0 missing in ar/ur/ms/id/tr (510 keys), 0 placeholder mismatches
+i18n: 0 missing in ar/ur/ms/id/tr (738 keys), 0 placeholder mismatches
 ```
+
+Added in M3: pantry attention rules (dates, low stock), unambiguous dates, list files (round trip with leading zeros, malformed files and rows, newer version, duplicates: add up / skip / keep both, different units), share text, repeat shop, quantity validation, household profiles.
 
 Added in M2 (part 2): OBF/OPF fallback order and error handling, non-food has no assessment, currency minor units and Open Prices parsing, Wikidata search/chain/dates/past owners/cycles/depth/deprecated, watch regression "one meaningful change = one inbox item" (case 4), failed lookups and network-off, empty-field handling, list import removal and refusals.
 
@@ -103,6 +120,9 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 - 2026-12-17 — Owner: hold pushes until Milestone 2 is complete.
 - 2026-12-17 — Saved scans are re-matched against current lists (so imported lists and the personal avoid list apply to history).
 - 2026-12-17 — Watch refresh runs only in the foreground (no background task), to avoid new permissions and battery use.
+- 2026-12-17 — Navigation stays custom (no expo-router): one stack per tab, screens kept mounted while hidden.
+- 2026-12-17 — "Different company?" on a boycott match is a local, per-list dismissal with undo, never an edit of the list; "Report to the list" uses the share sheet (no network).
+- 2026-12-17 — No new use of Google ML Kit: gallery barcode scanning (expo-camera `scanFromURLAsync` uses ML Kit on Android) left out. See open question 5.
 
 - 2026-12-17 — Tech for Palestine repo has no licence file → snapshot moved to `src/data/restricted/`, excluded from bundles by default. In-app text explains the gap; personal avoid list and JSON list import work without it.
 - 2026-12-17 — Dictionary source = OFF taxonomy (pinned `99cbbb7`), origin properties only, no description text copied. Restricted until licence confirmed.
@@ -115,11 +135,13 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 1. ~~Tech for Palestine permission~~ — obtained 2026-12-17. Upstream data is dated 2024-02-19.
 2. ~~Open Food Facts taxonomy permission~~ — obtained 2026-12-17.
 3. Native-speaker review of `src/i18n/v2.ts` (ar, ur, ms, id, tr).
-4. Pushing: owner decided (2026-12-17) to **wait** until Milestone 2 is in. Do not push before that.
+4. Pushing: owner decided (2026-12-17) to **wait** until Milestone 2 is in. Milestone 3 is now also local. Ask before pushing.
+5. **Android camera uses Google ML Kit.** expo-camera 58 on Android reads barcodes with `com.google.mlkit:barcode-scanning` (it did in 1.x too). The brief excludes ML Kit. Options: (a) accept it for the existing camera scan, (b) build with `expo.camera.barcode-scanner-enabled=false` and add an open-source decoder (e.g. ZXing via a native module), which needs a native build and testing on devices. Not changed until the owner decides. iOS uses Apple's own scanner.
 
 ## Next steps (in order)
 
-1. **Ask the owner before pushing** — Milestone 2 is complete locally; pushing to `main` starts a TestFlight build.
-2. Automated "no startup requests to legacy hosts" test (mock fetch + render App).
-3. Milestone 3: tabs Home | Explore | Scan | My Pantry | Profile, Explore search over local products, pantry & lists screens, export/delete buttons, sources & credits screen.
-4. Then Milestones 4 → 6.
+1. **Ask the owner before pushing** — Milestones 1–3 are committed locally; pushing to `main` starts a TestFlight build.
+2. Owner decision on open question 5 (ML Kit on Android).
+3. Milestone 4: recommendation engine (weights 25/25/20/15/10/5, hard conflicts override similarity, incompatible units never produce a saving), Compare, "Find alternatives" on results, plan comparison screens with illustrative prices.
+4. Milestone 5: Guided answers (deterministic) and the Ask quick action; llama.rn + Qwen only after licence/size/hash verification; OCR evaluation; receipts; travel mode.
+5. Milestone 6: regression cases 3, 5, 6, 7 end to end; "no startup requests to legacy hosts" test; delivery report.

@@ -1,0 +1,396 @@
+// Profile: everything about you and this phone. Preferences, household, your data, sources and
+// your pal. Nothing here needs an account.
+import React, { useEffect, useState } from 'react';
+import { Alert, Linking, Platform, Pressable, Share, Switch, View } from 'react-native';
+import { deleteMyAccount } from '../api/backend';
+import { useAuth } from '../auth';
+import { listsInfo } from '../boycott';
+import { Pal } from '../components/Pal';
+import { Btn, Card, Field, Header, Pill, Row, s as ui, Screen, T } from '../components/ui';
+import { CHARITY_NAME, DONATION_PERCENT } from '../config';
+import { deleteHouseholdProfile, exportData, householdProfiles, saveHouseholdProfile, type HouseholdProfile } from '../db/repo';
+import { niceError } from '../errors';
+import { FLAGS } from '../flags';
+import { BADGES, charById } from '../game';
+import { dictionaryInfo } from '../ingredients/dictionary';
+import { LANGS, t } from '../i18n';
+import { MARKETS, marketName } from '../markets';
+import { formatMoney } from '../money';
+import type { Nav } from '../nav';
+import { useStore } from '../store';
+import { normWords } from '../text/normalize';
+import { colors } from '../theme';
+import { Chip } from './ExploreScreen';
+
+const Divider = () => <View style={ui.divider} />;
+export const DIETARY = ['Vegetarian', 'Vegan', 'No alcohol', 'No pork-derived ingredients', 'No insect-derived colours'];
+
+export function ProfileScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const auth = useAuth();
+  const ch = charById(st.char);
+
+  function confirmDeleteAccount() {
+    Alert.alert(t('Delete your account?'), t('This permanently deletes your login, saved scans, put-backs and reports on our server. It cannot be undone.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteMyAccount();
+            st.resetLocal();
+            Alert.alert(t('Account deleted'));
+          } catch (e: any) {
+            Alert.alert(t('Could not delete'), niceError(e));
+          }
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Screen>
+      <T v="h1" accessibilityRole="header">{t('Profile')}</T>
+
+      <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pal size={64} mood="happy" char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="h3">{ch.name}</T>
+            <T v="small">{t('Level {n}', { n: st.level })} · {t('{a} of {b} badges', { a: st.badges.filter((b) => BADGES.some((x) => x.id === b)).length, b: BADGES.length })}</T>
+          </View>
+        </Card>
+      </Pressable>
+
+      <T v="label">{t('Shopping')}</T>
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row icon="map" title={t('Market')} detail={marketName(st.market) ?? t('All markets')} onPress={() => nav.go({ name: 'market' })} />
+        <Divider />
+        <Row icon="type" title={t('Language')} detail={st.lang ? LANGS.find((l) => l.code === st.lang)?.name : t('{x} (your phone)', { x: LANGS.find((l) => l.code === st.language)?.name ?? 'English' })} onPress={() => nav.go({ name: 'language' })} />
+        <Divider />
+        <Row icon="settings" title={t('Currency')} detail={st.cur ? st.cur : t('{c} (your region)', { c: st.currency })} onPress={() => nav.go({ name: 'currency' })} />
+        <Divider />
+        <Row icon="list" title={t('Avoid lists')} detail={st.avoidIngredients.length ? t('{n} ingredients', { n: st.avoidIngredients.length }) : undefined} onPress={() => nav.go({ name: 'avoid' })} />
+        <Divider />
+        <Row icon="users" title={t('Household')} detail={st.householdCheck ? t('Checking for everyone') : undefined} onPress={() => nav.go({ name: 'household' })} />
+        <Divider />
+        <Row icon="inbox" title={t('Watched products')} detail={st.unread ? t('{n} new changes', { n: st.unread }) : undefined} onPress={() => nav.go({ name: 'inbox' })} />
+      </Card>
+
+      <T v="label">{t('Your preferences')}</T>
+      <Card>
+        <T v="small">{t('These are your choices. bateekh shows them with results; it doesn’t rule on them. To have an ingredient flagged, add it to your avoid list.')}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {DIETARY.map((d) => (
+            <Chip key={d} label={t(d)} on={st.dietary.includes(d)} onPress={() => st.setDietary(st.dietary.includes(d) ? st.dietary.filter((x) => x !== d) : [...st.dietary, d])} />
+          ))}
+        </View>
+        <Row
+          icon="shield"
+          title={t('Prefer products with a halal label when suggesting swaps')}
+          right={<Switch value={st.preferCertified} onValueChange={st.setPreferCertified} accessibilityLabel={t('Prefer products with a halal label when suggesting swaps')} />}
+        />
+      </Card>
+      <Card tint={colors.doubtBg}>
+        <T v="bodyBold">{t('Allergies: always read the pack')}</T>
+        <T v="small">{t('Product databases can be out of date or wrong. For allergies and intolerances, the packaging in your hand is what counts.')}</T>
+      </Card>
+
+      <T v="label">{t('Accessibility')}</T>
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row icon="bolt" title={t('Vibrate when a scan is read')} right={<Switch value={st.haptics} onValueChange={st.setHaptics} accessibilityLabel={t('Vibrate when a scan is read')} />} />
+      </Card>
+      <T v="small">{t('Text size, bold text and reduced motion follow your phone’s settings.')}</T>
+
+      <T v="label">{t('Privacy and data')}</T>
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row icon="offline" title={t('Use the internet for lookups')} right={<Switch value={st.network} onValueChange={st.setNetwork} accessibilityLabel={t('Use the internet for lookups')} />} />
+        <Divider />
+        <Row icon="box" title={t('Your data')} detail={t('Export or delete')} onPress={() => nav.go({ name: 'data' })} />
+        <Divider />
+        <Row icon="search" title={t('Sources and credits')} onPress={() => nav.go({ name: 'sources' })} />
+      </Card>
+      <T v="small">{t('When lookups are off, nothing leaves your phone. Your scans, lists and pal are stored on this phone only. There is no account and nothing syncs.')}</T>
+
+      <T v="label">{t('Impact')}</T>
+      <Card>
+        <T v="bodyBold">{t('Estimated value put back: {x}', { x: formatMoney(st.keptTotal, st.currency) })}</T>
+        <T v="small">{t('From the prices you confirmed when putting products back. An estimate, not money saved.')}</T>
+        <T v="small">{t('Price differences from swaps aren’t tracked yet.')}</T>
+      </Card>
+      <Card tint={colors.red}>
+        <T v="h3">{t('{p}% to Palestine', { p: DONATION_PERCENT })}</T>
+        <T>{CHARITY_NAME ? t("{p}% of bateekh's profits are donated to Palestine through {c}. We'll share each donation here.", { p: DONATION_PERCENT, c: CHARITY_NAME }) : t("{p}% of bateekh's profits are donated to Palestine. We'll share each donation here.", { p: DONATION_PERCENT })}</T>
+        <T v="small" style={{ color: colors.ink }}>{t('No donations have been reported in the app yet.')}</T>
+      </Card>
+
+      {FLAGS.legacyCloud && (
+        <>
+          <T v="label">{t('Account')}</T>
+          <Card style={{ padding: 0, gap: 0 }}>
+            {auth.session ? (
+              <>
+                <Row icon="mail" title={t('Signed in')} detail={auth.email ?? 'Apple ID'} />
+                <Divider />
+                <Row icon="close" title={t('Sign out')} onPress={() => auth.signOut()} />
+                <Divider />
+                <Row icon="users" title={t('Family circle')} detail={t('Up to 6 people')} onPress={() => nav.go({ name: 'family' })} />
+                <Divider />
+                <Row icon="history" title={t('My reports')} onPress={() => nav.go({ name: 'myreports' })} />
+                {auth.admin && (<><Divider /><Row icon="shield" title={t('Review reports (admin)')} onPress={() => nav.go({ name: 'admin' })} /></>)}
+                <Divider />
+                <Row icon="trash" title={t('Delete my account')} danger onPress={confirmDeleteAccount} />
+              </>
+            ) : (
+              <Row icon="mail" title={t('Sign in or create account')} onPress={() => nav.go({ name: 'signin' })} />
+            )}
+            <Divider />
+            <Row icon="flag" title={t('Report a product')} onPress={() => nav.go({ name: 'report' })} />
+          </Card>
+        </>
+      )}
+      <Row icon="star" title={t('Plans')} onPress={() => nav.go({ name: 'paywall' })} />
+      <T v="small" style={{ textAlign: 'center' }}>bateekh 2.0 (local)</T>
+    </Screen>
+  );
+}
+
+export function MarketScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Market')} onBack={nav.back} />
+      <Screen>
+        <T v="small">{t('Used to narrow online product searches. Results still show where each product is sold.')}</T>
+        <Card style={{ padding: 0, gap: 0 }}>
+          <Row title={t('All markets')} detail={st.market == null ? '✓' : ''} onPress={() => (st.setMarket(null), nav.back())} />
+          {MARKETS.map((m) => (
+            <React.Fragment key={m.tag}>
+              <Divider />
+              <Row title={t(m.name)} detail={st.market === m.tag ? '✓' : ''} onPress={() => (st.setMarket(m.tag), nav.back())} />
+            </React.Fragment>
+          ))}
+        </Card>
+      </Screen>
+    </View>
+  );
+}
+
+export function SourcesScreen({ nav }: { nav: Nav }) {
+  const d = dictionaryInfo();
+  const ls = listsInfo();
+  const link = (label: string, url: string) => (
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{label}</T>
+    </Pressable>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Sources and credits')} onBack={nav.back} />
+      <Screen>
+        <T>{t('bateekh shows what each source says, with its date. It does not make religious rulings.')}</T>
+        <Card>
+          <T v="h3">{t('Products')}</T>
+          <T>{t('Open Food Facts, Open Beauty Facts and Open Products Facts. Data by their contributors, under the Open Database Licence (ODbL).')}</T>
+          {link('openfoodfacts.org', 'https://world.openfoodfacts.org')}
+        </Card>
+        <Card>
+          <T v="h3">{t('Ingredient notes')}</T>
+          <T>{d.available ? t('{x}: {n} entries. Not yet reviewed by bateekh.', { x: d.dictionaries[0].name, n: d.dictionaries[0].entries }) : t('No dictionary in this build.')}</T>
+          <T v="small">{d.dictionaries[0]?.licence}</T>
+        </Card>
+        <Card>
+          <T v="h3">{t('Boycott lists')}</T>
+          {ls.length === 0 && <T>{t('None loaded.')}</T>}
+          {ls.map((l) => (
+            <View key={l.id} style={{ gap: 2 }}>
+              <T v="bodyBold">{t(l.name)}</T>
+              <T v="small">{t('Copy from {d}', { d: l.date ? new Date(l.date).toLocaleDateString() : t('date unknown') })}</T>
+              {l.url ? link(l.url.replace(/^https:\/\//, ''), l.url) : null}
+            </View>
+          ))}
+          <T v="small">{t('The Tech for Palestine dataset is used with permission.')}</T>
+        </Card>
+        <Card>
+          <T v="h3">{t('Prices and owners')}</T>
+          <T>{t('Prices: Open Prices (Open Food Facts). Ownership: Wikidata (CC0), looked up only when you ask.')}</T>
+        </Card>
+        <Card>
+          <T v="h3">{t('Offline')}</T>
+          <T>{t('Ingredient notes and boycott lists are built into the app, so checking works without a connection. Products you have scanned are saved on this phone.')}</T>
+        </Card>
+        {FLAGS.halalLens && (
+          <Card>
+            <T v="h3">HalalLens</T>
+            <T>{t('Ingredient classifications: HalalLens (third party).')}</T>
+          </Card>
+        )}
+        <Card>
+          <T v="h3">{t('Software')}</T>
+          <T v="small">{t('Built with Expo and React Native (MIT), SQLite (public domain) and sql.js (MIT). Fonts: Fredoka, Nunito and Baloo Bhaijaan 2 (SIL Open Font Licence).')}</T>
+        </Card>
+      </Screen>
+    </View>
+  );
+}
+
+export function DataScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  async function doExport() {
+    setMsg(null);
+    try {
+      const db = st.db ? await exportData(st.db) : { format: 'bateekh-export', version: 1, scans: st.history };
+      const settings = { language: st.lang, currency: st.cur, market: st.market, avoidIngredients: st.avoidIngredients, dietary: st.dietary, xp: st.xp, badges: st.badges, char: st.char };
+      await Share.share({ message: JSON.stringify({ ...db, settings }, null, 1), title: 'bateekh-export.json' });
+    } catch (e) {
+      setMsg(niceError(e));
+    }
+  }
+  function doDelete() {
+    st.resetLocal();
+    setConfirming(false);
+    setMsg(t('Everything bateekh stored on this phone has been deleted.'));
+  }
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Your data')} onBack={nav.back} />
+      <Screen>
+        <Card>
+          <T v="h3">{t('What’s stored')}</T>
+          <T>{t('{n} saved scans, your pantry, lists, watched products, avoid lists, settings and your pal’s progress. All on this phone.', { n: st.history.length })}</T>
+        </Card>
+        <Card>
+          <T v="h3">{t('Export')}</T>
+          <T v="small">{t('A JSON copy of everything above, sent through your phone’s share sheet. Keep it somewhere safe; it may include your notes.')}</T>
+          <Btn icon="share" label={t('Export my data')} onPress={doExport} />
+        </Card>
+        <Card>
+          <T v="h3">{t('Delete everything')}</T>
+          <T v="small">{t('Removes all scans, pantry items, lists, imported lists, searches and settings from this phone. Your pal starts again. This can’t be undone.')}</T>
+          {confirming ? (
+            <View style={{ gap: 8 }}>
+              <T v="bodyBold" style={{ color: colors.haramText }}>{t('Are you sure? This can’t be undone.')}</T>
+              <Btn kind="danger" icon="trash" label={t('Yes, delete everything')} onPress={doDelete} />
+              <Btn kind="secondary" label={t('Cancel')} onPress={() => setConfirming(false)} />
+            </View>
+          ) : (
+            <Btn kind="danger" icon="trash" label={t('Delete everything on this phone')} onPress={() => setConfirming(true)} />
+          )}
+        </Card>
+        {msg && <T v="bodyBold">{msg}</T>}
+      </Screen>
+    </View>
+  );
+}
+
+const terms = (s: string) => s.split(/[\n,،]/).map((x) => x.trim()).filter(Boolean);
+
+export function HouseholdScreen({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const [people, setPeople] = useState<HouseholdProfile[]>([]);
+  const [edit, setEdit] = useState<{ id?: string; name: string; avoid: string; dietary: string[] } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!st.db) return;
+    const p = await householdProfiles(st.db);
+    setPeople(p);
+    st.setHousehold(st.householdCheck, p.filter((x) => x.id !== 'guest').flatMap((x) => x.prefs.avoid ?? []));
+  };
+  useEffect(() => {
+    load();
+  }, [st.db]);
+
+  if (!st.db) return <View style={{ flex: 1 }}><Header title={t('Household')} onBack={nav.back} /><Screen><T>{t('Household profiles need the on-phone database, which couldn’t open.')}</T></Screen></View>;
+
+  // Combined view: every avoid term, with who it's for. Terms only some people avoid are the conflicts to watch.
+  const everyone = [{ name: t('Me'), avoid: st.avoidIngredients, dietary: st.dietary }, ...people.filter((p) => p.id !== 'guest').map((p) => ({ name: p.name, avoid: p.prefs.avoid ?? [], dietary: p.prefs.dietary ?? [] }))];
+  const byTerm = new Map<string, { term: string; who: string[] }>();
+  for (const p of everyone) for (const a of p.avoid) {
+    const k = normWords(a);
+    const v = byTerm.get(k) ?? { term: a, who: [] };
+    if (!v.who.includes(p.name)) v.who.push(p.name);
+    byTerm.set(k, v);
+  }
+  const dietDiff = DIETARY.filter((d) => everyone.some((p) => p.dietary.includes(d)) && !everyone.every((p) => p.dietary.includes(d)));
+
+  async function save() {
+    if (!edit) return;
+    try {
+      await saveHouseholdProfile(st.db!, { id: edit.id, name: edit.name, prefs: { avoid: terms(edit.avoid), dietary: edit.dietary } });
+      setEdit(null);
+      setMsg(null);
+      load();
+    } catch {
+      setMsg(t('Please add a name.'));
+    }
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header title={t('Household')} onBack={nav.back} />
+      <Screen>
+        <T>{t('Add the people you shop for. Their preferences stay on this phone; nobody needs an account or an invite.')}</T>
+        <Card style={{ padding: 0, gap: 0 }}>
+          <Row icon="user" title={t('Me')} detail={st.avoidIngredients.length ? t('{n} ingredients', { n: st.avoidIngredients.length }) : undefined} onPress={() => nav.go({ name: 'avoid' })} />
+          {people.filter((p) => p.id !== 'guest').map((p) => (
+            <React.Fragment key={p.id}>
+              <Divider />
+              <Row icon="user" title={p.name} detail={(p.prefs.avoid ?? []).length ? t('{n} ingredients', { n: (p.prefs.avoid ?? []).length }) : undefined} onPress={() => setEdit({ id: p.id, name: p.name, avoid: (p.prefs.avoid ?? []).join('\n'), dietary: p.prefs.dietary ?? [] })} />
+            </React.Fragment>
+          ))}
+        </Card>
+        {!edit && <Btn small kind="secondary" icon="users" label={t('Add a person')} onPress={() => setEdit({ name: '', avoid: '', dietary: [] })} />}
+        {edit && (
+          <Card>
+            <Field label={t('Name')} value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} />
+            <Field label={t('Ingredients they avoid (one per line)')} value={edit.avoid} onChangeText={(v) => setEdit({ ...edit, avoid: v })} multiline />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {DIETARY.map((d) => <Chip key={d} label={t(d)} on={edit.dietary.includes(d)} onPress={() => setEdit({ ...edit, dietary: edit.dietary.includes(d) ? edit.dietary.filter((x) => x !== d) : [...edit.dietary, d] })} />)}
+            </View>
+            {msg && <T v="bodyBold" style={{ color: colors.haramText }}>{msg}</T>}
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Btn small label={t('Save')} onPress={save} />
+              <Btn small kind="secondary" label={t('Cancel')} onPress={() => setEdit(null)} />
+              {edit.id && <Btn small kind="danger" icon="trash" label={t('Remove')} onPress={async () => { await deleteHouseholdProfile(st.db!, edit.id!); setEdit(null); load(); }} />}
+            </View>
+          </Card>
+        )}
+
+        <Card>
+          <Row
+            icon="users"
+            title={t('Check results for everyone')}
+            right={<Switch value={st.householdCheck} onValueChange={(on) => st.setHousehold(on)} accessibilityLabel={t('Check results for everyone')} />}
+          />
+          <T v="small">{t('When on, results flag ingredients on anyone’s avoid list, not just yours.')}</T>
+        </Card>
+
+        <T v="label">{t('Combined view')}</T>
+        {byTerm.size === 0 ? (
+          <T v="small">{t('Nobody has an avoid list yet.')}</T>
+        ) : (
+          <Card>
+            {[...byTerm.values()].map((v) => (
+              <View key={v.term} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <T v="bodyBold">{v.term}</T>
+                <Pill label={v.who.length === everyone.length ? t('Everyone') : t('Only {x}', { x: v.who.join(', ') })} bg={v.who.length === everyone.length ? colors.soft : colors.doubtBg} fg={colors.ink} shadow={false} />
+              </View>
+            ))}
+          </Card>
+        )}
+        {dietDiff.length > 0 && (
+          <Card tint={colors.doubtBg}>
+            <T v="bodyBold">{t('Different requirements')}</T>
+            {dietDiff.map((d) => <T key={d}>{t('{x}: {y}', { x: t(d), y: everyone.filter((p) => p.dietary.includes(d)).map((p) => p.name).join(', ') })}</T>)}
+            <T v="small">{t('Something fine for one person may not suit another. Check the pack for each of them.')}</T>
+          </Card>
+        )}
+      </Screen>
+    </View>
+  );
+}

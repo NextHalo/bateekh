@@ -16,7 +16,8 @@ import { formatMoney } from '../money';
 import type { Nav } from '../nav';
 import { assessmentOf, boycottMatchOf, boycottOf, certificationOf, isNonFood, type ScanRecord } from '../scan';
 import { leaves } from '../ingredients/parse';
-import { productKeyOf } from '../db/repo';
+import { addListItem, addToPantry, createList, lists as allLists, pantryItemFor, productKeyOf, removeFromPantry } from '../db/repo';
+import { XP } from '../game';
 import { isWatched, unwatch, watch } from '../watch';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -47,16 +48,16 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
       </View>
     );
   }
-  const a = assessmentOf(r, st.avoidIngredients);
+  const a = assessmentOf(r, st.avoidAll);
   const b = boycottMatchOf(r);
-  const v = headline(r, st.avoidIngredients);
+  const v = headline(r, st.avoidAll);
   const share = () => nav.go({ name: 'share', id: r.id });
   const tone = a ? STATE_LOOK[a.state] : b.state === 'listed' ? STATE_LOOK.flagged : STATE_LOOK.incomplete;
 
   return (
     <View style={{ flex: 1 }}>
       <Header onBack={nav.back} right={<RoundBtn icon="share" label={t('Share result')} onPress={share} />} />
-      <Screen style={{ paddingTop: 4 }}>
+      <Screen style={{ paddingTop: 4, paddingBottom: 110 }}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           {r.imageUrl ? (
             <Image source={{ uri: r.imageUrl }} style={s.photo} accessibilityIgnoresInvertColors accessibilityLabel={t('Product photo')} />
@@ -68,7 +69,9 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
             <T v="small" numberOfLines={2}>{[r.brand, r.quantity, marketName(r.countries?.[0])].filter(Boolean).join(' · ')}</T>
             {r.kind === 'demo' && <Pill label={t('Demo sample')} />}
             {r.source?.stale && <Pill label={t('Saved copy, may be out of date')} bg={colors.doubtBg} fg={colors.doubtText} />}
+            <T v="small">{t('Last checked {d}', { d: when(r.source?.retrievedAt ?? r.at) })}</T>
           </View>
+          {st.db && r.kind !== 'demo' && <SaveButton r={r} />}
         </View>
 
         <Card tint={tone.bg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -78,6 +81,8 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
             <T>{v.sub}</T>
           </View>
         </Card>
+
+        <PrimaryAction r={r} a={a} nav={nav} />
 
         {a && <IngredientCard r={r} a={a} nav={nav} />}
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
@@ -91,12 +96,13 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
         <SourcesCard r={r} usedHalalLens={!!r.checks?.length} />
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Btn label={t('Share')} icon="share" kind="secondary" small onPress={share} style={{ flex: 1 }} />
-          {FLAGS.legacyCloud && <Btn label={t('Report')} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} style={{ flex: 1 }} />}
-        </View>
-        <Btn label={t('Scan another')} icon="scan" onPress={() => nav.replace({ name: 'scan' })} />
+        {FLAGS.legacyCloud && <Btn label={t('Report')} icon="flag" kind="secondary" small onPress={() => nav.go({ name: 'report', id: r.id })} />}
       </Screen>
+      {/* Sticky actions. The screen above has extra bottom padding so nothing is hidden behind them. */}
+      <View style={s.sticky}>
+        <View style={{ flex: 1 }}><Btn label={t('Share')} icon="share" kind="secondary" small onPress={share} /></View>
+        <View style={{ flex: 1.4 }}><Btn label={t('Scan another')} icon="scan" small onPress={() => nav.replace({ name: 'scan' })} /></View>
+      </View>
     </View>
   );
 }
@@ -204,6 +210,79 @@ function NonFoodCard({ r }: { r: ScanRecord }) {
       )}
       <T v="small">{t('Packaging is still the best guide for allergies. Always read the label.')}</T>
     </Card>
+  );
+}
+
+/** Saved-to-pantry toggle in the top section. */
+function SaveButton({ r }: { r: ScanRecord }) {
+  const st = useStore();
+  const key = productKeyOf(r);
+  const [itemId, setItemId] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (st.db) pantryItemFor(st.db, key).then(setItemId);
+  }, [key, st.db, st.dataVersion]);
+  if (itemId === undefined) return null;
+  return (
+    <RoundBtn
+      icon={itemId ? 'check' : 'box'}
+      label={itemId ? t('Saved in your pantry. Tap to remove.') : t('Save to pantry')}
+      onPress={async () => {
+        if (!st.db) return;
+        if (itemId) await removeFromPantry(st.db, itemId);
+        else {
+          await addToPantry(st.db, key);
+          st.rewardOnce('pantry-first', XP.pantry, 'pantry');
+          st.say(t('Saved to your pantry.'));
+        }
+        st.bumpData();
+      }}
+    />
+  );
+}
+
+/** One clear next step: finish an incomplete check, otherwise save or add to a list. */
+function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof assessmentOf>; nav: Nav }) {
+  const st = useStore();
+  const key = productKeyOf(r);
+  const [inPantry, setInPantry] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (st.db) pantryItemFor(st.db, key).then((x) => setInPantry(!!x));
+  }, [key, st.db, st.dataVersion]);
+  const incomplete = a && a.state === 'incomplete' && r.kind !== 'demo';
+  async function addToList() {
+    if (!st.db) return;
+    const ls = await allLists(st.db);
+    const id = ls[0]?.id ?? (await createList(st.db, t('Shopping list')));
+    await addListItem(st.db, id, { label: r.name, productKey: key });
+    st.bumpData();
+    st.say(t('Added to "{x}"', { x: ls[0]?.name ?? t('Shopping list') }));
+  }
+  if (!incomplete && (!st.db || r.kind === 'demo')) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      {incomplete && <Btn icon="edit" label={t('Complete the check')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />}
+      {st.db && r.kind !== 'demo' && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {!inPantry && (
+            <View style={{ flex: 1 }}>
+              <Btn
+                small
+                kind={incomplete ? 'secondary' : 'primary'}
+                icon="box"
+                label={t('Save to pantry')}
+                onPress={async () => {
+                  await addToPantry(st.db!, key);
+                  st.rewardOnce('pantry-first', XP.pantry, 'pantry');
+                  st.bumpData();
+                  st.say(t('Saved to your pantry.'));
+                }}
+              />
+            </View>
+          )}
+          <View style={{ flex: 1 }}><Btn small kind="secondary" icon="list" label={t('Add to list')} onPress={addToList} /></View>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -391,6 +470,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
 }
 
 const s = StyleSheet.create({
+  sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: colors.ground, borderTopWidth: 2.5, borderTopColor: colors.line },
   photo: { width: 84, height: 84, borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
   placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   ing: { paddingVertical: 8, borderBottomWidth: 1.5, borderBottomColor: colors.hairline, minHeight: 48, justifyContent: 'center' },

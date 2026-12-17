@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { getProfile, mySubmissions, putBack as serverPutBack, saveScan, updateProfile } from './api/backend';
 import { useAuth } from './auth';
-import { FREE_SCANS } from './config';
 import { ALL_DONE_XP, BADGES, bumpStreak, CHALLENGE_XP, CHALLENGES, charById, CHARS, dayKey, EVOLVE, EXCL, isRamadan, ITEMS, levelInfo, liveStreak, picksFor, XP, type Streak } from './game';
 import { deviceLang, setLang as applyLang, t, type Lang } from './i18n';
 import { detectCurrency } from './money';
@@ -15,6 +14,8 @@ import { networkAllowed, setNetworkAllowed } from './net';
 import { getDb, type SqlDriver } from './db';
 import { migrateLegacy } from './db/migrateLegacy';
 import { refreshWatched, unreadCount } from './watch';
+import { forgetLocalLists } from './boycott';
+import { DEMO } from './demo';
 import { addPrice, deleteAllData, productKeyOf, recentScans, saveScan as saveScanLocal, setKept, updateScan } from './db/repo';
 import type { PriceObservation } from './api/prices';
 
@@ -40,6 +41,22 @@ interface Saved {
   rewarded: string[];
   /** "Use the internet for lookups" setting. */
   network: boolean;
+  /** Open Food Facts country tag for online search and price context, e.g. "en:australia". null = all markets. */
+  market: string | null;
+  /** Brands followed from Explore (shown there for quick access). */
+  followed: string[];
+  /** Dietary preferences the person chose. Shown as context; bateekh doesn't rule on them. */
+  dietary: string[];
+  /** Prefer products with a halal label claim when suggesting swaps. */
+  preferCertified: boolean;
+  /** Vibrate on an accepted scan. */
+  haptics: boolean;
+  /** Which first step the person chose in onboarding. */
+  firstStep: 'scan' | 'explore' | null;
+  /** Check results against everyone's avoid lists in the household, not just mine. */
+  householdCheck: boolean;
+  /** Avoid terms from other household profiles (kept in sync by the Household screen). */
+  householdTerms: string[];
 }
 
 const KEY = 'bateekh:v2';
@@ -61,6 +78,14 @@ const initial: Saved = {
   pending: [],
   rewarded: [],
   network: true,
+  market: null,
+  followed: [],
+  dietary: [],
+  preferCertified: false,
+  haptics: true,
+  firstStep: null,
+  householdCheck: false,
+  householdTerms: [],
 };
 
 interface Store extends Saved {
@@ -72,7 +97,6 @@ interface Store extends Saved {
   evolved: boolean;
   streakNow: number;
   currency: string;
-  scansLeft: number;
   canScan: boolean;
   keptTotal: number;
   /** Messages to show after an action (level ups, unlocks, badges), one at a time. */
@@ -82,7 +106,11 @@ interface Store extends Saved {
   /** Counts toward a daily challenge (e.g. 'share', 'ingred'). */
   progress: (id: string, n?: number) => void;
   award: (id: string) => void;
+  /** XP (and optionally a badge) once per distinct action key, e.g. "list-done:<id>". Repeats give nothing. */
+  rewardOnce: (key: string, xp: number, badge?: string) => void;
   clearNotice: () => void;
+  /** Short confirmation at the bottom of the screen. */
+  say: (message: string) => void;
   finishOnboarding: () => void;
   addScan: (r: ScanRecord) => void;
   /** obs: a real Open Prices observation the person kept unchanged; saved as a price record. */
@@ -101,6 +129,15 @@ interface Store extends Saved {
   addPending: (barcode: string, reason: string) => void;
   removePending: (barcode: string) => void;
   setNetwork: (on: boolean) => void;
+  setMarket: (m: string | null) => void;
+  toggleFollow: (brand: string) => void;
+  setDietary: (d: string[]) => void;
+  setPreferCertified: (on: boolean) => void;
+  setHaptics: (on: boolean) => void;
+  setFirstStep: (s: 'scan' | 'explore') => void;
+  setHousehold: (on: boolean, terms?: string[]) => void;
+  /** The avoid list results should use: mine, plus the household's when that's switched on. */
+  avoidAll: string[];
   /** The on-phone database, or null if it couldn't open (history then lives in AsyncStorage). */
   db: SqlDriver | null;
   /** Unread changes to watched products. */
@@ -108,6 +145,9 @@ interface Store extends Saved {
   /** Re-reads watched products that are due (or all, with force). Returns new inbox items. */
   refreshWatch: (force?: boolean) => Promise<number>;
   recountInbox: () => void;
+  /** Increases whenever pantry or lists change, so mounted screens re-read them. */
+  dataVersion: number;
+  bumpData: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -142,6 +182,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const dbRef = useRef<SqlDriver | null>(null);
   const [dbOk, setDbOk] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [dataVersion, setDataVersion] = useState(0);
   const watching = useRef(false);
   const recountInbox = () => {
     if (dbRef.current) unreadCount(dbRef.current).then(setUnread, () => {});
@@ -311,7 +352,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }
 
   const L = levelInfo(state.xp);
-  const scansLeft = Math.max(0, FREE_SCANS - state.scansUsed);
   const currency = state.cur ?? detected;
   const language: Lang = state.lang ?? deviceLang();
   applyLang(language); // t() reads this; the root view re-mounts when it changes
@@ -326,7 +366,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     evolved: L.level >= EVOLVE,
     streakNow: liveStreak(state.streak),
     currency,
-    scansLeft,
     canScan: true, // scanning and evidence are never locked
     keptTotal: state.history.reduce((a, h) => a + (h.kept ?? 0), 0),
     notice: notices[0] ?? null,
@@ -341,21 +380,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })(),
     progress: (id, n = 1) => setState((s) => progressIn(s, id, n)),
     award: (id) => setState((s) => awardIn(s, id)),
+    say,
+    rewardOnce: (key, xp, badge) =>
+      setState((s) => {
+        if (s.rewarded.includes(key)) return s;
+        let g = gain({ ...s, rewarded: [key, ...s.rewarded].slice(0, 2000) }, xp);
+        if (badge) g = awardIn(g, badge);
+        return g;
+      }),
     finishOnboarding: () => setState((s) => ({ ...s, onboarded: true })),
 
     addScan: (r) => {
       setState((s) => {
         // Rewards are for distinct products: scanning the same thing again gives no XP.
         const key = productKey(r);
-        const isNew = !s.rewarded.includes(key);
+        // The made-up example on Home doesn't earn anything (the web demo, where every product is a sample, still does).
+        const counts = r.kind !== 'demo' || DEMO;
+        const isNew = !s.rewarded.includes(key) && counts;
         let g: Saved = isNew ? gain(s, XP.scan) : s;
-        const streak = bumpStreak(s.streak);
+        const streak = counts ? bumpStreak(s.streak) : s.streak;
         const used = s.scansUsed + 1; // historical counter only; scanning is never limited
         const rewarded = isNew ? [key, ...s.rewarded].slice(0, 2000) : s.rewarded;
         g = { ...g, scansUsed: used, streak, rewarded, history: [r, ...s.history].slice(0, 100), pending: s.pending.filter((p) => p.barcode !== r.barcode) };
         if (isNew) g = progressIn(g, 'scan3');
         const a = assessmentOf(r, s.avoidIngredients);
         if (isNew && a && a.reasons.length === 0) g = progressIn(g, 'halal1');
+        if (!counts) return g;
         if (a && (a.state === 'flagged' || a.state === 'needs-check')) g = awardIn(g, 'caught');
         const distinct = rewarded.length;
         if (distinct >= 1) g = awardIn(g, 'first');
@@ -408,16 +458,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     refreshPro: async () => setIsPro(can('all-pals')),
     resetLocal: () => {
       if (dbRef.current) deleteAllData(dbRef.current).catch(() => {});
+      // Everything else bateekh keeps on the phone: product cache, lists, searches, dismissed matches.
+      AsyncStorage.getAllKeys()
+        .then((keys) => AsyncStorage.multiRemove(keys.filter((k) => k.startsWith('bateekh:') && k !== KEY && !k.startsWith('bateekh:sqljs:'))))
+        .catch(() => {});
+      forgetLocalLists();
+      setUnread(0);
+      setDataVersion((v) => v + 1);
       setState({ ...initial, onboarded: true });
     },
     setAvoidIngredients: (list) => setState((s) => ({ ...s, avoidIngredients: list.map((x) => x.trim()).filter(Boolean).slice(0, 200) })),
     addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
     removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),
     setNetwork: (on) => setState((s) => ({ ...s, network: on })),
+    setMarket: (m) => setState((s) => ({ ...s, market: m })),
+    toggleFollow: (brand) =>
+      setState((s) => {
+        const k = normKey(brand);
+        const on = s.followed.some((b) => normKey(b) === k);
+        return { ...s, followed: on ? s.followed.filter((b) => normKey(b) !== k) : [brand, ...s.followed].slice(0, 100) };
+      }),
+    setDietary: (d) => setState((s) => ({ ...s, dietary: d })),
+    setPreferCertified: (on) => setState((s) => ({ ...s, preferCertified: on })),
+    setHaptics: (on) => setState((s) => ({ ...s, haptics: on })),
+    setFirstStep: (f) => setState((s) => ({ ...s, firstStep: f })),
+    setHousehold: (on, terms) => setState((s) => ({ ...s, householdCheck: on, householdTerms: terms ?? s.householdTerms })),
+    avoidAll: state.householdCheck ? [...new Set([...state.avoidIngredients, ...state.householdTerms])] : state.avoidIngredients,
     db: dbOk ? dbRef.current : null,
     unread,
     refreshWatch,
     recountInbox,
+    dataVersion,
+    bumpData: () => setDataVersion((v) => v + 1),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

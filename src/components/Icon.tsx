@@ -5,13 +5,16 @@ import { isRTL } from '../i18n';
 export type IconName =
   | 'home' | 'scan' | 'pal' | 'history' | 'settings' | 'back' | 'close' | 'heart' | 'lock' | 'star' | 'check'
   | 'share' | 'flag' | 'users' | 'shield' | 'plus' | 'minus' | 'type' | 'flame' | 'chevron' | 'mail' | 'camera' | 'image' | 'copy' | 'trash'
-  | 'edit' | 'search' | 'refresh' | 'list' | 'box' | 'chat' | 'user' | 'bolt' | 'inbox' | 'offline' | 'undo';
+  | 'edit' | 'search' | 'refresh' | 'list' | 'box' | 'chat' | 'user' | 'bolt' | 'inbox' | 'offline' | 'undo' | 'map' | 'torch' | 'stack';
 
 export function Icon({ name, size = 24, color = '#1F1D1B', stroke = 2.2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const p = { stroke: color, strokeWidth: stroke, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={isRTL() && (name === 'back' || name === 'chevron') ? { transform: [{ scaleX: -1 }] } : undefined}>
       {name === 'edit' && <Path {...p} d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />}
+      {name === 'map' && <><Circle {...p} cx="12" cy="12" r="9" /><Path {...p} d="M3 12h18M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z" /></>}
+      {name === 'torch' && <Path {...p} d="M8 2h8v5l-2 3v12h-4V10L8 7zM8 7h8M12 14v2" />}
+      {name === 'stack' && <Path {...p} d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" />}
       {name === 'search' && <><Circle {...p} cx="11" cy="11" r="6.5" /><Path {...p} d="M16 16l4.5 4.5" /></>}
       {name === 'refresh' && <Path {...p} d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />}
       {name === 'list' && <Path {...p} d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />}

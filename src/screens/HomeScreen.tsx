@@ -1,13 +1,14 @@
+// Home: one clear job, scanning, with what needs your attention right under it. Pal progress,
+// challenges and impact come after shopping tasks. Empty sections are hidden.
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { globalKeptTotal } from '../api/backend';
-import { DEMO } from '../demo';
-import { FLAGS } from '../flags';
+import { lists as allLists, listPantry } from '../db/repo';
 import { niceError } from '../errors';
-import { scanBarcode } from '../scan';
+import { scanBarcode, scanSample, assessmentOf, isNonFood } from '../scan';
+import { SAMPLES } from '../demo';
 import { Icon } from '../components/Icon';
 import { Pal, Slice, type Mood } from '../components/Pal';
-import { Bubble, Btn, Card, Screen, T, Wordmark } from '../components/ui';
+import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
 import { charById } from '../game';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
@@ -24,57 +25,86 @@ export function homeMood(st: ReturnType<typeof useStore>): Mood {
 
 export function HomeScreen({ nav }: { nav: Nav }) {
   const st = useStore();
-  const [global, setGlobal] = useState<number | null>(null);
   const ch = charById(st.char);
   const mood = homeMood(st);
+  const [activeList, setActiveList] = useState<{ id: string; name: string; total: number; done: number } | null>(null);
+  const [swaps, setSwaps] = useState<{ id: string; name: string; swap: string }[]>([]);
 
   useEffect(() => {
-    if (FLAGS.legacyCloud && !DEMO) globalKeptTotal().then(setGlobal).catch(() => {});
-  }, [st.keptTotal]);
+    if (!st.db) return;
+    allLists(st.db).then((ls) => setActiveList(ls.find((l) => l.total > l.done) ?? null));
+    listPantry(st.db).then((p) => setSwaps(p.filter((i) => i.preferred_swap).slice(0, 3).map((i) => ({ id: i.id, name: i.name, swap: i.preferred_swap! }))));
+  }, [st.db, st.dataVersion]);
 
-  const line =
-    mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
+  const real = st.history.filter((h) => h.kind !== 'demo');
+  const fresh = real.length === 0;
+  // Products to look at again: the latest scans whose ingredient check found something or couldn't finish.
+  const review = st.history
+    .filter((h) => h.kind !== 'demo' && !isNonFood(h))
+    .slice(0, 30)
+    .filter((h) => {
+      const a = assessmentOf(h, st.avoidAll);
+      return a && (a.state === 'flagged' || a.state === 'needs-check' || a.state === 'incomplete');
+    })
+    .slice(0, 3);
+
+  const line = fresh ? t('Salaam! Scan something and I’ll show you what’s in it.') : mood === 'sleepy' ? t('Zzz… scan something to wake me up!') : st.streakNow >= 3 ? t('{n} days in a row! Keep it going.', { n: st.streakNow }) : t('What are we checking today?');
 
   return (
-    <Screen>
+    <Screen style={{ gap: 20 }}>
       <View style={s.top}>
         <Wordmark size={30} />
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <View style={s.streak} accessibilityLabel={`Streak: ${st.streakNow} days`}>
-            <Icon name="flame" size={18} color={st.streakNow ? '#F08C00' : '#B9B1A6'} />
-            <T v="h3">{st.streakNow}</T>
-          </View>
+          {st.streakNow > 0 && (
+            <View style={s.streak} accessibilityLabel={t('Streak: {n} days', { n: st.streakNow })}>
+              <Icon name="flame" size={18} color="#F08C00" />
+              <T v="bodyBold">{st.streakNow}</T>
+            </View>
+          )}
+          <Pressable accessibilityRole="button" accessibilityLabel={st.unread ? t('Watched products, {n} new changes', { n: st.unread }) : t('Watched products')} onPress={() => nav.go({ name: 'inbox' })} style={s.round}>
+            <Icon name="inbox" size={20} />
+            {st.unread > 0 && <View style={s.badge}><T v="small" style={{ color: colors.cream, fontSize: 11, lineHeight: 13 }}>{st.unread > 9 ? '9+' : st.unread}</T></View>}
+          </Pressable>
         </View>
       </View>
 
-      <Card style={s.hero}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>
-            <Pal size={132} mood={mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
-          </Pressable>
-          <View style={{ flex: 1, marginBottom: 24 }}>
-            <Bubble text={line} />
-          </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>
+          <Pal size={64} mood={mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Bubble text={line} />
         </View>
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T v="bodyBold">{ch.name} · {t('Level {n}', { n: st.level })}</T>
-            <T v="small">{'\u2066' + `${st.levelInto} / ${st.levelNeed} XP` + '\u2069'}</T>
+      </View>
+
+      <Btn label={t('Scan a product')} kind="scan" icon="scan" onPress={() => nav.go({ name: 'scan' })} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}><Btn label={t('Search')} icon="search" kind="secondary" small onPress={() => nav.go({ name: 'explore' })} /></View>
+        <View style={{ flex: 1 }}><Btn label={t('Label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} /></View>
+      </View>
+
+      {fresh && (
+        <Card tint={colors.soft}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pill label={t('Demo')} />
+            <T v="bodyBold" style={{ flex: 1 }}>{t('See an example result')}</T>
           </View>
-          <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.levelNeed, now: st.levelInto }}>
-            <View style={[s.fill, { width: `${Math.round((st.levelInto / st.levelNeed) * 100)}%` }]} />
-          </View>
-        </View>
-        <Btn
-          label={t("Scan a product")}
-          kind="scan"
-          left={<Pal size={46} mood="excited" char="melon" />}
-          onPress={() => nav.go({ name: 'scan' })}
-        />
-        <Btn label={t('Paste a label')} icon="edit" kind="secondary" small onPress={() => nav.go({ name: 'manual' })} />
-      </Card>
+          <T v="small">{t('A made-up product, so you can see what a result looks like before you scan.')}</T>
+          <Btn
+            small
+            kind="secondary"
+            label={t('Open the example')}
+            onPress={() => {
+              const r = scanSample(SAMPLES[0]);
+              st.addScan(r);
+              nav.go({ name: 'result', id: r.id });
+            }}
+          />
+        </Card>
+      )}
 
       {st.pending.length > 0 && <PendingCard nav={nav} />}
+
       {st.unread > 0 && (
         <Card tint={colors.doubtBg}>
           <T v="bodyBold">{t('{n} new changes', { n: st.unread })}</T>
@@ -83,6 +113,46 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </Card>
       )}
 
+      {review.length > 0 && (
+        <Section title={t('Worth another look')} action={t('See all')} onAction={() => nav.go({ name: 'pantry', segment: 'history' })}>
+          {review.map((h) => <ScanRow key={h.id} r={h} onPress={() => nav.go({ name: 'result', id: h.id })} />)}
+        </Section>
+      )}
+
+      {activeList && (
+        <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'list', id: activeList.id })}>
+          <Card>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="h3" style={{ flex: 1 }} numberOfLines={1}>{activeList.name}</T>
+              <T v="small">{t('{a} of {b} ticked', { a: activeList.done, b: activeList.total })}</T>
+            </View>
+            <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: activeList.total, now: activeList.done }}>
+              <View style={[s.fill, { width: `${Math.round((activeList.done / activeList.total) * 100)}%` }]} />
+            </View>
+          </Card>
+        </Pressable>
+      )}
+
+      {!fresh && (
+        <Section title={t('Recent scans')} action={t('See all')} onAction={() => nav.go({ name: 'pantry', segment: 'history' })}>
+          {real.slice(0, 3).map((h) => <ScanRow key={h.id} r={h} onPress={() => nav.go({ name: 'result', id: h.id })} />)}
+        </Section>
+      )}
+
+      {swaps.length > 0 && (
+        <Section title={t('Your swaps')}>
+          {swaps.map((x) => (
+            <Pressable key={x.id} accessibilityRole="button" onPress={() => nav.go({ name: 'pantryItem', id: x.id })}>
+              <Card style={{ gap: 2 }}>
+                <T v="bodyBold">{x.swap}</T>
+                <T v="small">{t('instead of {x}', { x: x.name })}</T>
+              </Card>
+            </Pressable>
+          ))}
+        </Section>
+      )}
+
+      {/* Progress and fun, after the shopping tasks. */}
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T v="h3">{t("Today's challenges")}</T>
@@ -95,53 +165,53 @@ export function HomeScreen({ nav }: { nav: Nav }) {
             {c.goal > 1 && !c.done ? <T v="small">{c.prog}/{c.goal}</T> : null}
           </View>
         ))}
-        <T v="small">{t("Finish all three for a +20 XP bonus. New challenges every day.")}</T>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <T v="small">{ch.name} · {t('Level {n}', { n: st.level })}</T>
+            <T v="small">{'\u2066' + `${st.levelInto} / ${st.levelNeed} XP` + '\u2069'}</T>
+          </View>
+          <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.levelNeed, now: st.levelInto }}>
+            <View style={[s.fill, { width: `${Math.round((st.levelInto / st.levelNeed) * 100)}%` }]} />
+          </View>
+        </View>
       </Card>
 
-      <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'history' })}>
+      {st.keptTotal > 0 && (
         <Card tint={colors.red}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Slice size={34} />
-            <T v="label" style={{ color: colors.ink }}>{t("Estimated value put back")}</T>
+            <Slice size={30} />
+            <T v="label" style={{ color: colors.ink }}>{t('Estimated value put back')}</T>
           </View>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <T v="small" style={{ color: colors.ink }}>{t("You")}</T>
-              <T v="h1">{formatMoney(st.keptTotal, st.currency)}</T>
-            </View>
-            {FLAGS.legacyCloud && global != null && (
-              <View style={{ flex: 1 }}>
-                <T v="small" style={{ color: colors.ink }}>{t("Everyone on bateekh")}</T>
-                <T v="h1">{formatMoney(global, st.currency)}</T>
-              </View>
-            )}
-          </View>
-          <T v="small" style={{ color: colors.ink }}>{t("From the prices you confirmed when putting products back. Not money saved.")}</T>
+          <T v="h1">{formatMoney(st.keptTotal, st.currency)}</T>
+          <T v="small" style={{ color: colors.ink }}>{t('From the prices you confirmed when putting products back. Not money saved.')}</T>
         </Card>
-      </Pressable>
-
-      {st.history.length > 0 && (
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T v="h2">{t("Recent scans")}</T>
-            <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'history' })} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t("See all")}</T>
-            </Pressable>
-          </View>
-          {st.history.slice(0, 3).map((h) => (
-            <ScanRow key={h.id} r={h} onPress={() => nav.go({ name: 'result', id: h.id })} />
-          ))}
-        </View>
       )}
     </Screen>
   );
 }
 
+function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <T v="h2">{title}</T>
+        {action && (
+          <Pressable accessibilityRole="button" onPress={onAction} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{action}</T>
+          </Pressable>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, boxShadow: `2px 2px 0px 0px ${colors.ink}` },
-  hero: { gap: 16 },
-  bar: { height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.soft, overflow: 'hidden' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card },
+  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: colors.redText, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  bar: { height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.soft, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.green },
   ch: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
@@ -169,8 +239,8 @@ function PendingCard({ nav }: { nav: Nav }) {
     <Card>
       <T v="h3">{t('Waiting to check')}</T>
       {st.pending.slice(0, 5).map((p) => (
-        <View key={p.barcode} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T v="bodyBold" style={{ flex: 1 }} selectable>{p.barcode}</T>
+        <View key={p.barcode} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <T v="bodyBold" style={{ flex: 1, minWidth: 120 }} selectable>{p.barcode}</T>
           <Btn label={t('Retry')} small kind="secondary" busy={busy === p.barcode} onPress={() => retry(p.barcode)} />
           <Btn label={t('Remove')} small kind="secondary" onPress={() => st.removePending(p.barcode)} />
         </View>

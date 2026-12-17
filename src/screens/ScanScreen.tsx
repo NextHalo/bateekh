@@ -2,6 +2,7 @@
 // later, or the product added by hand. Typed lookups are split into barcode number, brand and
 // ingredient, and brand suggestions are only ever applied when the person picks one.
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { cleanBarcode } from '../api/products';
@@ -14,6 +15,8 @@ import { NetError } from '../net';
 import { ProductNotFound, scanBarcode, scanBrand, scanIngredients, scanSample, type ScanRecord } from '../scan';
 import { useStore } from '../store';
 import { colors, font } from '../theme';
+import { addListItem, addToPantry, createList, lists as allLists, productKeyOf } from '../db/repo';
+import { XP } from '../game';
 import { t } from '../i18n';
 
 type Mode = 'barcode' | 'brand' | 'ingredient';
@@ -28,13 +31,58 @@ const FAIL_TEXT: Record<Failure['kind'], string> = {
   disabled: 'Internet lookups are switched off in Profile. Add the product by hand, or switch lookups on.',
 };
 
-export function ScanScreen({ nav }: { nav: Nav }) {
+interface TrayItem {
+  code: string;
+  status: 'looking' | 'done' | 'failed';
+  id?: string;
+  name?: string;
+  note?: string;
+}
+
+export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav: Nav; mode?: Mode; bulk?: boolean }) {
   const st = useStore();
   const [permission, requestPermission] = useCameraPermissions();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(DEMO ? t('Demo: tap a sample product below.') : t('Point the camera at a barcode.'));
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [mode, setMode] = useState<Mode>('barcode');
+  const [mode, setMode] = useState<Mode>(initialMode ?? 'barcode');
+  const [torch, setTorch] = useState(false);
+  const [bulk, setBulk] = useState(!!initialBulk);
+  const [tray, setTray] = useState<TrayItem[]>([]);
+  const [review, setReview] = useState(false);
+  const asked = useRef(false);
+
+  // Ask for the camera the first time someone opens the scanner, not before.
+  useEffect(() => {
+    if (!DEMO && permission && !permission.granted && permission.canAskAgain && !asked.current) {
+      asked.current = true;
+      requestPermission();
+    }
+  }, [permission]);
+
+  const buzz = () => {
+    if (st.haptics && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  };
+
+  /** Bulk mode: each accepted read goes into the tray and is looked up in the background. */
+  async function addToTray(code: string) {
+    if (tray.some((x) => x.code === code)) {
+      setMessage(t('{x} is already in your basket.', { x: code }));
+      return;
+    }
+    buzz();
+    setTray((tr) => [{ code, status: 'looking' }, ...tr]);
+    setMessage(t('Added {x}. Keep scanning.', { x: code }));
+    try {
+      const r = await scanBarcode(code);
+      st.addScan(r);
+      setTray((tr) => tr.map((x) => (x.code === code ? { ...x, status: 'done', id: r.id, name: r.name } : x)));
+    } catch (e) {
+      const kind = e instanceof ProductNotFound ? 'not-found' : e instanceof NetError ? e.kind : 'service';
+      if (kind !== 'not-found') st.addPending(code, kind);
+      setTray((tr) => tr.map((x) => (x.code === code ? { ...x, status: 'failed', note: kind === 'not-found' ? t('Not in Open Food Facts') : t('Saved to check later') } : x)));
+    }
+  }
   const [text, setText] = useState('');
   const locked = useRef(false);
   const last = useRef<{ code: string; at: number } | null>(null);
@@ -83,6 +131,12 @@ export function ScanScreen({ nav }: { nav: Nav }) {
     // A barcode held still in front of the camera is read once, not over and over.
     if (last.current && last.current.code === data && now - last.current.at < 4000) return;
     last.current = { code: data, at: now };
+    if (bulk) {
+      const code = cleanBarcode(data);
+      if (code) addToTray(code);
+      return;
+    }
+    buzz();
     lookup(data);
   };
 
@@ -131,7 +185,8 @@ export function ScanScreen({ nav }: { nav: Nav }) {
                 style={StyleSheet.absoluteFill}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-                onBarcodeScanned={busy || failure ? undefined : onCamera}
+                enableTorch={torch}
+                onBarcodeScanned={busy || failure || review ? undefined : onCamera}
               />
             ) : (
               <View style={s.permission}>
@@ -146,6 +201,11 @@ export function ScanScreen({ nav }: { nav: Nav }) {
               </View>
             )}
             {permission?.granted && <View pointerEvents="none" style={s.frame} accessibilityLabel={t('Line up the barcode inside the frame')} />}
+            {permission?.granted && Platform.OS !== 'web' && (
+              <View style={s.camTools}>
+                <RoundBtn icon="torch" label={torch ? t('Turn torch off') : t('Turn torch on')} onPress={() => setTorch(!torch)} dark />
+              </View>
+            )}
             {busy && (
               <View style={s.busy}>
                 <ActivityIndicator size="large" color={colors.green} />
@@ -171,8 +231,40 @@ export function ScanScreen({ nav }: { nav: Nav }) {
             {failure.barcode && failure.kind !== 'not-found' && (
               <Btn label={t('Save for later')} kind="secondary" onPress={() => { st.addPending(failure.barcode!, failure.kind); setMessage(t('Saved. Find it on Home under “Waiting to check”.')); setFailure(null); }} />
             )}
-            <Btn label={t('Add it by hand')} icon="edit" kind="secondary" onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined })} />
+            <Btn label={failure.kind === 'not-found' ? t('Add it from the label') : t('Add it by hand')} icon="edit" kind={failure.kind === 'not-found' ? 'green' : 'secondary'} onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined })} />
             {!DEMO && <Btn label={t('Scan again')} icon="scan" kind="secondary" small onPress={resume} />}
+          </View>
+        )}
+
+        {!DEMO && (
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: bulk }} onPress={() => { setBulk(!bulk); setReview(false); }} style={s.bulkRow}>
+            <View style={[s.toggle, bulk && { backgroundColor: colors.green }]}>{bulk && <T v="bodyBold">✓</T>}</View>
+            <View style={{ flex: 1 }}>
+              <T v="bodyBold" style={{ color: colors.cream }}>{t('Scan several in a row')}</T>
+              <T v="small" style={{ color: '#CFC6B8' }}>{t('Builds a basket instead of opening each result.')}</T>
+            </View>
+          </Pressable>
+        )}
+        {bulk && tray.length > 0 && (
+          <View style={s.tray}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T v="bodyBold" style={{ flex: 1 }}>{t('Basket: {n}', { n: tray.length })}</T>
+              <Btn small kind="secondary" icon="undo" label={t('Undo last')} onPress={() => setTray((tr) => tr.slice(1))} />
+            </View>
+            {(review ? tray : tray.slice(0, 3)).map((x) => (
+              <Pressable key={x.code} accessibilityRole="button" disabled={!x.id} onPress={() => x.id && nav.go({ name: 'result', id: x.id })} style={s.trayRow}>
+                <T v="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{x.name ?? x.code}</T>
+                <T v="small">{x.status === 'looking' ? t('Looking up…') : x.status === 'failed' ? x.note : t('Open')}</T>
+              </Pressable>
+            ))}
+            {!review ? (
+              <Btn small label={t('Review basket')} onPress={() => setReview(true)} />
+            ) : (
+              <>
+                <BasketActions tray={tray} nav={nav} />
+                <Btn small kind="secondary" label={t('Keep scanning')} onPress={() => setReview(false)} />
+              </>
+            )}
           </View>
         )}
 
@@ -233,5 +325,49 @@ const s = StyleSheet.create({
   inputRow: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, fontFamily: font.body, backgroundColor: 'rgba(255,255,255,.12)', color: colors.cream },
   go: { height: 52, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.green, borderWidth: 2.5, borderColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  camTools: { position: 'absolute', top: 10, right: 10, gap: 8 },
+  bulkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  toggle: { width: 28, height: 28, borderRadius: 8, borderWidth: 2.5, borderColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
+  tray: { backgroundColor: colors.ground, borderRadius: 18, borderWidth: 2.5, borderColor: '#000', padding: 12, gap: 8 },
+  trayRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderTopWidth: 1.5, borderTopColor: colors.hairline },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.cream, borderWidth: 2.5, borderColor: '#000', justifyContent: 'center' },
 });
+
+/** What to do with everything in the basket at once. */
+function BasketActions({ tray, nav }: { tray: TrayItem[]; nav: Nav }) {
+  const st = useStore();
+  const [done, setDone] = useState<string | null>(null);
+  const found = tray.filter((x) => x.id);
+  const records = found.map((x) => st.history.find((h) => h.id === x.id)).filter(Boolean) as ScanRecord[];
+  if (!st.db || !records.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Btn
+        small
+        kind="secondary"
+        icon="box"
+        label={t('Save {n} to pantry', { n: records.length })}
+        onPress={async () => {
+          for (const r of records) await addToPantry(st.db!, productKeyOf(r));
+          st.bumpData();
+          st.rewardOnce('pantry-first', XP.pantry, 'pantry');
+          setDone(t('Saved to your pantry.'));
+        }}
+      />
+      <Btn
+        small
+        kind="secondary"
+        icon="list"
+        label={t('Add {n} to a shopping list', { n: records.length })}
+        onPress={async () => {
+          const ls = await allLists(st.db!);
+          const id = ls[0]?.id ?? (await createList(st.db!, t('Shopping list')));
+          for (const r of records) await addListItem(st.db!, id, { label: r.name, productKey: productKeyOf(r) });
+          st.bumpData();
+          nav.go({ name: 'list', id });
+        }}
+      />
+      {done && <T v="bodyBold">{done}</T>}
+    </View>
+  );
+}

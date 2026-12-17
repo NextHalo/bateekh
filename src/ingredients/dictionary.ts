@@ -127,3 +127,43 @@ export const CONCERN_TEXT: Record<Concern, { title: string; explain: string; ask
     ask: ['Does the finished product contain alcohol, and how much?', 'Is alcohol used as a carrier or solvent for the {x}?'],
   },
 };
+
+/** Best display name for an entry in the given language, falling back to English. */
+export function entryName(e: DictEntry, lang = 'en'): string {
+  return e.names[lang]?.[0] ?? e.names.en?.[0] ?? e.id.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ');
+}
+
+export function entryById(id: string): DictMatch | null {
+  for (const d of dictionaries) {
+    const entry = d.entries.find((x) => x.id === id);
+    if (entry) return { entry, dictionary: { id: d.id, name: d.name, version: d.version, licence: d.licence, reviewer: d.reviewer, commit: d.commit }, via: 'name', matchedName: entryName(entry) };
+  }
+  return null;
+}
+
+/** Ingredient and E-number search for Explore: exact E-number first, then names starting with the
+ *  query, then names containing it. Only entries that exist in a loaded dictionary. */
+export function searchIngredients(q: string, limit = 12): DictMatch[] {
+  const key = normKey(q);
+  if (key.length < 2) return [];
+  const e = /^e\s?(\d{3,4}[a-z]?)$/i.exec(q.trim());
+  const out: DictMatch[] = [];
+  const seen = new Set<string>();
+  const push = (m: DictMatch | undefined) => {
+    if (m && !seen.has(m.entry.id) && out.length < limit) {
+      seen.add(m.entry.id);
+      out.push(m);
+    }
+  };
+  if (e) push(byE.get(('E' + e[1]).toUpperCase()));
+  const starts: DictMatch[] = [];
+  const contains: DictMatch[] = [];
+  for (const [k, arr] of byName) {
+    if (k.startsWith(key)) starts.push(...arr);
+    else if (key.length >= 3 && k.includes(key)) contains.push(...arr);
+  }
+  const byLen = (a: DictMatch, b: DictMatch) => a.matchedName.length - b.matchedName.length;
+  starts.sort(byLen).forEach(push);
+  contains.sort(byLen).forEach(push);
+  return out;
+}

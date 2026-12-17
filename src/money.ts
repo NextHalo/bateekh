@@ -53,3 +53,13 @@ export function toMinor(amount: number, currency: string): number {
 export function fromMinor(minor: number, currency: string): number {
   return minor / 10 ** minorDigits(currency);
 }
+
+/** Formats an exact amount in minor units of its own currency (no conversion). */
+export function formatMinor(minor: number, currency: string): string {
+  const v = fromMinor(minor, currency);
+  try {
+    return new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
+  } catch {
+    return `${currency} ${v.toFixed(minorDigits(currency))}`;
+  }
+}

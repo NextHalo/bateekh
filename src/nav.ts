@@ -1,6 +1,17 @@
 export type Route =
   | { name: 'home' }
-  | { name: 'scan' }
+  | { name: 'explore'; q?: string }
+  | { name: 'pantry'; segment?: PantrySegment }
+  | { name: 'profile' }
+  | { name: 'brand'; brand: string }
+  | { name: 'ingredient'; key: string }
+  | { name: 'list'; id: string }
+  | { name: 'pantryItem'; id: string }
+  | { name: 'sources' }
+  | { name: 'data' }
+  | { name: 'household' }
+  | { name: 'market' }
+  | { name: 'scan'; mode?: 'barcode' | 'brand' | 'ingredient'; bulk?: boolean }
   | { name: 'result'; id: string }
   | { name: 'share'; id: string }
   | { name: 'pal' }
@@ -19,6 +30,11 @@ export type Route =
   | { name: 'owner'; query?: string }
   | { name: 'inbox' }
   | { name: 'avoid' };
+
+export type PantrySegment = 'products' | 'lists' | 'history';
+export type Tab = 'home' | 'explore' | 'pantry' | 'profile';
+/** Routes that are the root of a tab. Going to one switches tabs instead of stacking. */
+export const TAB_ROOT: Record<string, Tab> = { home: 'home', explore: 'explore', pantry: 'pantry', history: 'pantry', profile: 'profile', settings: 'profile' };
 
 export interface Nav {
   go: (r: Route) => void;

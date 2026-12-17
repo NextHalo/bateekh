@@ -15,7 +15,7 @@ import { t } from '../i18n';
 
 export function ScanRow({ r, onPress }: { r: ScanRecord; onPress: () => void }) {
   const st = useStore();
-  const a = assessmentOf(r, st.avoidIngredients);
+  const a = assessmentOf(r, st.avoidAll);
   const b = boycottMatchOf(r);
   const look = a?.state === 'flagged' ? [colors.haramBg, colors.haramText] : a?.state === 'needs-check' ? [colors.doubtBg, colors.doubtText] : a?.state === 'no-flags' ? [colors.halalBg, colors.halalText] : [colors.unknownBg, colors.unknownText];
   return (

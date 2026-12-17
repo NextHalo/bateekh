@@ -46,6 +46,8 @@ export interface BoycottMatch {
   /** Lists that were checked (for "not in these lists"). */
   checked: ListMeta[];
   candidates?: BoycottEntry[];
+  /** List matches the person marked as a different company (shown, with undo). */
+  dismissed?: { entry: BoycottEntry; list: ListMeta; name: string }[];
 }
 
 interface LoadedList {
@@ -95,6 +97,19 @@ export function listsInfo(): ListMeta[] {
 }
 
 const PERSONAL = 'bateekh:avoid:v1';
+const DISMISSED = 'bateekh:dismissed-matches:v1';
+// "This list entry is a different company from the one on my product", kept per list + entry name.
+const dismissed = new Set<string>();
+const dismissKey = (listId: string, entryName: string) => listId + '|' + normKey(entryName);
+export function isDismissed(listId: string, entryName: string) {
+  return dismissed.has(dismissKey(listId, entryName));
+}
+export async function setDismissed(listId: string, entryName: string, on: boolean) {
+  const k = dismissKey(listId, entryName);
+  if (on) dismissed.add(k);
+  else dismissed.delete(k);
+  await AsyncStorage.setItem(DISMISSED, JSON.stringify([...dismissed])).catch(() => {});
+}
 const IMPORTED = 'bateekh:lists:v1';
 
 /** Loads the personal avoid list and imported lists from the phone; legacy server copy only if enabled. */
@@ -102,6 +117,8 @@ export async function refreshBoycott() {
   try {
     const p = await AsyncStorage.getItem(PERSONAL);
     if (p) setList({ id: 'personal', name: 'Your avoid list', date: null, url: null, kind: 'personal' }, JSON.parse(p));
+    const dis = await AsyncStorage.getItem(DISMISSED);
+    if (dis) for (const k of JSON.parse(dis) as string[]) if (typeof k === 'string') dismissed.add(k);
     const imp = await AsyncStorage.getItem(IMPORTED);
     if (imp) for (const l of JSON.parse(imp) as { meta: ListMeta; entries: BoycottEntry[] }[]) setList(l.meta, l.entries);
   } catch {}
@@ -204,16 +221,23 @@ export function matchBoycott(p: { brands: (string | null | undefined)[]; owner?:
     ...p.brands.filter(Boolean).map((b) => ({ name: b as string, via: 'brand' as const })),
     ...(p.owner ? [{ name: p.owner, via: 'owner' as const }] : []),
   ];
+  const dismissedHits: NonNullable<BoycottMatch['dismissed']> = [];
+  const extra = () => (dismissedHits.length ? { dismissed: dismissedHits } : {});
   for (const tr of tries) {
     const k = normKey(tr.name);
     if (k.length < 2) continue;
     const hits: { entry: BoycottEntry; list: ListMeta }[] = [];
-    for (const l of available) for (const e of l.index.get(k) ?? []) if (e.s === 'avoid') hits.push({ entry: e, list: l.meta });
+    for (const l of available)
+      for (const e of l.index.get(k) ?? []) {
+        if (e.s !== 'avoid') continue;
+        if (dismissed.has(dismissKey(l.meta.id, e.n))) dismissedHits.push({ entry: e, list: l.meta, name: tr.name });
+        else hits.push({ entry: e, list: l.meta });
+      }
     const distinct = new Set(hits.map((h) => normKey(h.entry.n) + '|' + normKey(h.entry.o ?? '')));
-    if (hits.length && distinct.size > 1) return { state: 'ambiguous', checked, candidates: hits.map((h) => h.entry), matchedName: tr.name };
-    if (hits.length) return { state: 'listed', entry: hits[0].entry, list: hits[0].list, via: tr.via, matchedName: tr.name, checked };
+    if (hits.length && distinct.size > 1) return { state: 'ambiguous', checked, candidates: hits.map((h) => h.entry), matchedName: tr.name, ...extra() };
+    if (hits.length) return { state: 'listed', entry: hits[0].entry, list: hits[0].list, via: tr.via, matchedName: tr.name, checked, ...extra() };
   }
-  return { state: 'no-match', checked };
+  return { state: 'no-match', checked, ...extra() };
 }
 
 /** For a name the person typed or picked from suggestions. */
@@ -250,4 +274,19 @@ export function searchBrands(q: string, limit = 5): BoycottEntry[] {
 /** Tests only. */
 export function __resetLists() {
   lists.length = 0;
+  dismissed.clear();
+}
+
+/** Every entry, across loaded lists, whose name or alias is exactly this name, with its list. */
+export function entriesFor(name: string): { entry: BoycottEntry; list: ListMeta }[] {
+  const k = normKey(name);
+  const out: { entry: BoycottEntry; list: ListMeta }[] = [];
+  for (const l of lists) for (const e of l.index.get(k) ?? []) out.push({ entry: e, list: l.meta });
+  return out;
+}
+
+/** After "delete everything": drop the personal list, imported lists and dismissed matches from memory. */
+export function forgetLocalLists() {
+  for (let i = lists.length - 1; i >= 0; i--) if (lists[i].meta.kind === 'personal' || lists[i].meta.kind === 'imported') lists.splice(i, 1);
+  dismissed.clear();
 }
