@@ -8,6 +8,7 @@ import type { Nav, Route } from '../nav';
 import { DEMO } from '../demo';
 import { colors } from '../theme';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 const friendly = (e: any) => {
   const m = String(e?.message ?? e);
@@ -15,9 +16,8 @@ const friendly = (e: any) => {
   if (/Invalid login credentials/i.test(m)) return t('That email and password don’t match.');
   if (/Email not confirmed/i.test(m)) return t('Please tap the link in the email we sent you first.');
   if (/already registered/i.test(m)) return t('Check your inbox and tap the link to confirm your email, then sign in here.');
-  if (/Password should be/i.test(m)) return t('Use a password of at least 6 characters.');
-  if (/network|fetch/i.test(m)) return t('No connection. Check your internet and try again.');
-  return m;
+  if (/Password should be|weak password|pwned|leaked/i.test(m)) return t('Use a password of at least 8 characters.');
+  return niceError(e); // includes too-many-tries, no connection, and a plain message for anything else
 };
 
 /** Apple, Google and email sign-in. Used on the sign-in screen and the last onboarding step. */
@@ -62,12 +62,12 @@ export function SignInOptions({ onDone }: { onDone: () => void }) {
       <View style={{ gap: 12 }}>
         {up && <Field label={t("Your name")} value={name} onChangeText={setName} placeholder={t("Shown to your family circle")} autoComplete="name" />}
         <Field label={t("Email")} value={email} onChangeText={setEmail} placeholder={t("you@example.com")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        <Field label={t("Password")} value={password} onChangeText={setPassword} placeholder={t("At least 6 characters")} secureTextEntry autoComplete={up ? 'new-password' : 'password'} />
+        <Field label={t("Password")} value={password} onChangeText={setPassword} placeholder={up ? t('At least 8 characters') : ''} secureTextEntry autoComplete={up ? 'new-password' : 'password'} />
         {msg && <T v="bodyBold" style={{ color: colors.haramText }} accessibilityLiveRegion="polite">{msg}</T>}
         <Btn
           label={up ? t('Create account') : t('Sign in')}
           busy={busy === 'email'}
-          disabled={!email.includes('@') || password.length < 6}
+          disabled={!email.includes('@') || password.length < (up ? 8 : 6)}
           onPress={() => attempt('email', () => (up ? auth.signUpEmail(email, password, name) : auth.signInEmail(email, password)))}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>

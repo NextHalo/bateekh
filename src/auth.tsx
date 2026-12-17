@@ -93,7 +93,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
 
     async resetPassword(email) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+      // The email link opens bateekh's "Choose a new password" screen. It works once and expires.
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: Linking.createURL('reset') });
       if (error) throw error;
     },
 

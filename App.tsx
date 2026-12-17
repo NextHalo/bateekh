@@ -4,6 +4,7 @@ import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
+import * as Linking from 'expo-linking';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/auth';
@@ -26,6 +27,8 @@ import { ScanScreen } from './src/screens/ScanScreen';
 import { CurrencyScreen, LanguageScreen, SettingsScreen } from './src/screens/SettingsScreen';
 import { ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
+import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
+import { supabase } from './src/lib/supabase';
 import { StoreProvider, useStore } from './src/store';
 import { colors, font } from './src/theme';
 import { isRTL, t } from './src/i18n';
@@ -48,6 +51,21 @@ function Main() {
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     replace: (r) => setStack((s) => [...s.slice(0, -1), r]),
   };
+
+  // Password reset emails open bateekh://reset?code=… — swap the one-time code for a session, then ask for a new password.
+  useEffect(() => {
+    const handle = async (url: string | null) => {
+      if (!url) return;
+      const { path, queryParams } = Linking.parse(url);
+      if (path !== 'reset') return;
+      const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+      const ok = code ? !(await supabase.auth.exchangeCodeForSession(code)).error : false;
+      setStack([{ name: 'home' }, { name: 'newpassword', error: !ok }]);
+    };
+    Linking.getInitialURL().then(handle);
+    const sub = Linking.addEventListener('url', (e) => handle(e.url));
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -102,6 +120,7 @@ function Main() {
         {route.name === 'myreports' && <MyReportsScreen nav={nav} />}
         {route.name === 'admin' && <AdminScreen nav={nav} />}
         {route.name === 'family' && <FamilyScreen nav={nav} />}
+        {route.name === 'newpassword' && <NewPasswordScreen nav={nav} error={route.error} />}
       </View>
       {showTabs && (
         <SafeAreaView edges={['bottom']} style={s.tabs}>

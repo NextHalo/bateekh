@@ -9,6 +9,7 @@ import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 export function FamilyScreen({ nav }: { nav: Nav }) {
   const st = useStore();
@@ -36,7 +37,7 @@ export function FamilyScreen({ nav }: { nav: Nav }) {
       await fn();
       await load();
     } catch (e: any) {
-      Alert.alert(t('Something went wrong'), String(e?.message ?? e));
+      Alert.alert(t('Something went wrong'), niceError(e));
     } finally {
       setBusy(false);
     }

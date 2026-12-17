@@ -16,6 +16,7 @@ import { colors, font } from '../theme';
 import { DEMO } from '../demo';
 import { halalWord, verdict } from './ResultScreen';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 const CARD_W = 300;
 const FORMATS = { post: { label: 'Post 4:5', ratio: 5 / 4, out: [1080, 1350] }, story: { label: 'Story 9:16', ratio: 16 / 9, out: [1080, 1920] } } as const;
@@ -55,7 +56,7 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('Share your bateekh result') });
       done();
     } catch (e: any) {
-      Alert.alert(t('Could not share'), String(e?.message ?? e));
+      Alert.alert(t('Could not share'), niceError(e));
     } finally {
       setBusy(false);
     }

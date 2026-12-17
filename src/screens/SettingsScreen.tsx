@@ -10,6 +10,7 @@ import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 const Divider = () => <View style={ui.divider} />;
 
@@ -32,7 +33,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
               st.resetLocal();
               Alert.alert(t('Account deleted'));
             } catch (e: any) {
-              Alert.alert(t('Could not delete'), String(e?.message ?? e));
+              Alert.alert(t('Could not delete'), niceError(e));
             }
           },
         },

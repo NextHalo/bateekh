@@ -12,6 +12,7 @@ import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 type Kind = 'haram' | 'boycott';
 
@@ -52,7 +53,7 @@ export function ReportScreen({ nav, id }: { nav: Nav; id?: string }) {
       Alert.alert(t('Thanks! Report sent'), t("We'll check it and let you know in My reports."));
       nav.back();
     } catch (e: any) {
-      Alert.alert(t('Could not send'), String(e?.message ?? e));
+      Alert.alert(t('Could not send'), niceError(e));
     } finally {
       setBusy(false);
     }
@@ -214,7 +215,7 @@ function AdminItem({ sub, onDone }: { sub: Submission; onDone: () => void }) {
       refreshCommunity();
       onDone();
     } catch (e: any) {
-      Alert.alert(t('Could not save'), String(e?.message ?? e));
+      Alert.alert(t('Could not save'), niceError(e));
     } finally {
       setBusy(null);
     }

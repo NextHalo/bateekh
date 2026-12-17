@@ -11,6 +11,7 @@ import { getPlans, purchase, restore, type Plan } from '../purchases';
 import { useStore } from '../store';
 import { colors, font, OUTLINE, radius } from '../theme';
 import { t } from '../i18n';
+import { niceError } from '../errors';
 
 const perks = (): [string, string][] => [
   [t('Unlimited scans'), t('Free accounts get {n}.', { n: FREE_SCANS })],
@@ -36,7 +37,7 @@ export function PaywallScreen({ nav }: { nav: Nav }) {
         nav.back();
       }
     } catch (e: any) {
-      Alert.alert(t('Purchase did not finish'), String(e?.message ?? e));
+      Alert.alert(t('Purchase did not finish'), niceError(e));
     } finally {
       setBusy(false);
     }

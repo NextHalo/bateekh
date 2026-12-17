@@ -13,7 +13,8 @@ export type Route =
   | { name: 'admin' }
   | { name: 'family' }
   | { name: 'currency' }
-  | { name: 'language' };
+  | { name: 'language' }
+  | { name: 'newpassword'; error?: boolean };
 
 export interface Nav {
   go: (r: Route) => void;
