@@ -75,6 +75,13 @@ export function HomeScreen({ nav }: { nav: Nav }) {
       </Card>
 
       {st.pending.length > 0 && <PendingCard nav={nav} />}
+      {st.unread > 0 && (
+        <Card tint={colors.doubtBg}>
+          <T v="bodyBold">{t('{n} new changes', { n: st.unread })}</T>
+          <T v="small">{t('Some products you watch have changed.')}</T>
+          <Btn small kind="secondary" icon="inbox" label={t('See what changed')} onPress={() => nav.go({ name: 'inbox' })} />
+        </Card>
+      )}
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

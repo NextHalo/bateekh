@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanBarcode, lookupBarcode, ProductNotFound, productFromOff } from '../src/api/products';
 import { leaves } from '../src/ingredients/parse';
-import { setNetworkAllowed } from '../src/net';
+import { __resetNet, setNetworkAllowed } from '../src/net';
 
 function mockFetch(status: number, body: any) {
   (global.fetch as jest.Mock) = jest.fn(async () => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => body }) as any);
@@ -9,6 +9,7 @@ function mockFetch(status: number, body: any) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  __resetNet();
   setNetworkAllowed(true);
 });
 
@@ -57,4 +58,35 @@ test('a 429 backs off instead of retrying immediately', async () => {
   await expect(lookupBarcode('22345678')).rejects.toMatchObject({ kind: 'throttled' });
   await expect(lookupBarcode('22345679')).rejects.toMatchObject({ kind: 'throttled' });
   expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+describe('beauty and household products', () => {
+  function route(map: Record<string, any>) {
+    (global.fetch as jest.Mock) = jest.fn(async (url: string) => {
+      const host = new URL(url).host;
+      const body = map[host] ?? { status: 0 };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => body } as any;
+    });
+  }
+  test('not in Open Food Facts → found in Open Beauty Facts, typed as beauty', async () => {
+    route({ 'world.openbeautyfacts.org': { status: 1, product: { product_name: 'Hand cream', ingredients_text: 'aqua, glycerin' } } });
+    const p = await lookupBarcode('31234567');
+    expect(p.productType).toBe('beauty');
+    expect(p.source.name).toBe('Open Beauty Facts');
+    expect(p.source.url).toBe('https://world.openbeautyfacts.org/product/31234567');
+  });
+  test('Open Products Facts is tried last', async () => {
+    route({ 'world.openproductsfacts.org': { status: 1, product: { product_name: 'Dish soap' } } });
+    expect((await lookupBarcode('41234567')).productType).toBe('product');
+  });
+  test('in none of them → not found (not a service error)', async () => {
+    route({});
+    await expect(lookupBarcode('51234567')).rejects.toBeInstanceOf(ProductNotFound);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
+  });
+  test('a service error stops the search instead of hiding it', async () => {
+    (global.fetch as jest.Mock) = jest.fn(async () => ({ ok: false, status: 503, headers: { get: () => null }, json: async () => ({}) }) as any);
+    await expect(lookupBarcode('61234567')).rejects.toMatchObject({ kind: 'service' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
 });

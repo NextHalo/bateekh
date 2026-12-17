@@ -11,10 +11,12 @@ import { can } from './entitlements';
 import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
-import { setNetworkAllowed } from './net';
+import { networkAllowed, setNetworkAllowed } from './net';
 import { getDb, type SqlDriver } from './db';
 import { migrateLegacy } from './db/migrateLegacy';
-import { deleteAllData, recentScans, saveScan as saveScanLocal, setKept, updateScan } from './db/repo';
+import { refreshWatched, unreadCount } from './watch';
+import { addPrice, deleteAllData, productKeyOf, recentScans, saveScan as saveScanLocal, setKept, updateScan } from './db/repo';
+import type { PriceObservation } from './api/prices';
 
 interface Saved {
   onboarded: boolean;
@@ -83,7 +85,8 @@ interface Store extends Saved {
   clearNotice: () => void;
   finishOnboarding: () => void;
   addScan: (r: ScanRecord) => void;
-  putBack: (id: string, aud: number) => Promise<boolean>;
+  /** obs: a real Open Prices observation the person kept unchanged; saved as a price record. */
+  putBack: (id: string, aud: number, obs?: PriceObservation | null) => Promise<boolean>;
   addXP: (n: number) => void;
   setChar: (id: string) => void;
   wear: (id: string | null) => void;
@@ -98,6 +101,13 @@ interface Store extends Saved {
   addPending: (barcode: string, reason: string) => void;
   removePending: (barcode: string) => void;
   setNetwork: (on: boolean) => void;
+  /** The on-phone database, or null if it couldn't open (history then lives in AsyncStorage). */
+  db: SqlDriver | null;
+  /** Unread changes to watched products. */
+  unread: number;
+  /** Re-reads watched products that are due (or all, with force). Returns new inbox items. */
+  refreshWatch: (force?: boolean) => Promise<number>;
+  recountInbox: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -131,6 +141,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // The on-phone database holds scan history. Settings, XP and pals stay in AsyncStorage.
   const dbRef = useRef<SqlDriver | null>(null);
   const [dbOk, setDbOk] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const watching = useRef(false);
+  const recountInbox = () => {
+    if (dbRef.current) unreadCount(dbRef.current).then(setUnread, () => {});
+  };
+  const refreshWatch = async (force = false) => {
+    const db = dbRef.current;
+    if (!db || watching.current || !networkAllowed()) return 0;
+    watching.current = true;
+    try {
+      const r = await refreshWatched(db, { force });
+      recountInbox();
+      return r.newEvents;
+    } catch {
+      return 0;
+    } finally {
+      watching.current = false;
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -171,6 +200,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
 
   useEffect(() => setNetworkAllowed(state.network), [state.network]);
+
+  // Watched products: check what's due once the app has loaded (and when lookups are turned back on).
+  useEffect(() => {
+    if (!dbOk) return;
+    recountInbox();
+    if (state.network) refreshWatch();
+  }, [dbOk, state.network]);
 
   // On sign-in, bring back progress from another phone (the higher XP wins).
   useEffect(() => {
@@ -339,7 +375,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     },
 
-    putBack: async (id, aud) => {
+    putBack: async (id, aud, obs) => {
       const r = state.history.find((h) => h.id === id);
       const b = r && boycottOf(r);
       if (!r || !b || r.kept != null) return false;
@@ -350,7 +386,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (g.history.reduce((a, h) => a + (h.kept ?? 0), 0) >= 50) g = awardIn(g, 'kept50');
         return g;
       });
-      if (dbRef.current) setKept(dbRef.current, id, amount).catch(() => {});
+      if (dbRef.current) {
+        setKept(dbRef.current, id, amount).catch(() => {});
+        if (obs) addPrice(dbRef.current, { productKey: productKeyOf(r), amountMinor: obs.amountMinor, currency: obs.currency, packQuantity: obs.packQuantity, packUnit: obs.packUnit, place: obs.place, observedOn: obs.date, source: 'open-prices', confirmed: true }).catch(() => {});
+      }
       if (signedIn) {
         const key = r.barcode || r.name.toLowerCase().replace(/[^a-z0-9]/g, '');
         await serverPutBack({ scan_id: r.serverId, product_key: key, brand: b.name, amount_aud: amount, kept_on: dayKey() })
@@ -375,6 +414,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
     removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),
     setNetwork: (on) => setState((s) => ({ ...s, network: on })),
+    db: dbOk ? dbRef.current : null,
+    unread,
+    refreshWatch,
+    recountInbox,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

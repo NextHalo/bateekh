@@ -4,6 +4,14 @@ import { t } from './i18n';
 
 export function niceError(e: unknown): string {
   const m = String((e as any)?.message ?? e ?? '');
+  if ((e as any)?.name === 'NetError') {
+    const k = (e as any).kind;
+    if (k === 'disabled') return t('Online lookups are off. You can turn them on in Settings.');
+    if (k === 'throttled') return t('Too many tries. Please wait a few minutes and try again.');
+    if (k === 'not-found') return t('Nothing was found.');
+    if (k === 'cancelled') return t('Stopped.');
+    if (k === 'service') return t('The service isn’t answering right now. Try again later.');
+  }
   if (/network|fetch|timed? ?out|abort|offline/i.test(m)) return t('No connection. Check your internet and try again.');
   if (/daily limit/i.test(m)) return t('Daily limit reached. Try again tomorrow.');
   if (/invite code not found/i.test(m)) return t('That invite code wasn’t found.');

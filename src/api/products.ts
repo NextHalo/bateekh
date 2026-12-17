@@ -1,4 +1,5 @@
-// Barcode → product, from Open Food Facts (open database, ODbL; attribution shown in the app).
+// Barcode → product, from the Open Food Facts family of open databases (ODbL; attribution shown in the app):
+// Open Food Facts first, then Open Beauty Facts and Open Products Facts when the barcode isn't food.
 // Keeps the full printed ingredient text and parses it locally, so nothing is dropped.
 // Successful answers are cached on the phone with the time they were fetched; when the
 // service can't be reached, the cached copy is used and marked as possibly out of date.
@@ -45,6 +46,19 @@ const FIELDS = [
   'labels_tags', 'countries_tags', 'states_tags', 'image_front_small_url', 'categories_tags', 'product_type',
 ].join(',');
 
+export interface OpenSource {
+  id: 'off' | 'obf' | 'opf';
+  name: string;
+  host: string;
+  /** Used when the record doesn't say what kind of product it is. */
+  defaultType: ProductType;
+}
+export const SOURCES: OpenSource[] = [
+  { id: 'off', name: 'Open Food Facts', host: 'world.openfoodfacts.org', defaultType: 'food' },
+  { id: 'obf', name: 'Open Beauty Facts', host: 'world.openbeautyfacts.org', defaultType: 'beauty' },
+  { id: 'opf', name: 'Open Products Facts', host: 'world.openproductsfacts.org', defaultType: 'product' },
+];
+
 const CACHE_PREFIX = 'bateekh:off:v1:';
 const FRESH_MS = 24 * 3600 * 1000;
 
@@ -57,9 +71,10 @@ export function cleanBarcode(input: string): string | null {
 interface Cached {
   p: Record<string, any>;
   at: number;
+  src?: OpenSource['id'];
 }
 
-export function productFromOff(barcode: string, p: Record<string, any>, retrievedAt: number, stale: boolean): Product {
+export function productFromOff(barcode: string, p: Record<string, any>, retrievedAt: number, stale: boolean, source: OpenSource = SOURCES[0]): Product {
   const lang: string | null = typeof p.lang === 'string' ? p.lang : null;
   const langText = lang ? p[`ingredients_text_${lang}`] : null;
   const text: string = langText || p.ingredients_text || p.ingredients_text_en || '';
@@ -71,7 +86,7 @@ export function productFromOff(barcode: string, p: Record<string, any>, retrieve
     ingredients.complete = false;
     if (!ingredients.issues.includes('no-text')) ingredients.issues.push('truncated');
   }
-  const type = String(p.product_type || 'food') as ProductType;
+  const type = String(p.product_type || source.defaultType) as ProductType;
   return {
     barcode,
     name: p.product_name || p.product_name_en || '',
@@ -86,8 +101,8 @@ export function productFromOff(barcode: string, p: Record<string, any>, retrieve
     countries,
     imageUrl: p.image_front_small_url || null,
     category: categoryOf(p.categories_tags || []),
-    productType: ['food', 'beauty', 'product', 'petfood'].includes(type) ? type : 'food',
-    source: { name: 'Open Food Facts', url: `https://world.openfoodfacts.org/product/${barcode}`, retrievedAt, stale },
+    productType: ['food', 'beauty', 'product', 'petfood'].includes(type) ? type : source.defaultType,
+    source: { name: source.name, url: `https://${source.host}/product/${barcode}`, retrievedAt, stale },
   };
 }
 
@@ -109,20 +124,29 @@ export async function lookupBarcode(input: string, opts: { signal?: AbortSignal;
   const barcode = cleanBarcode(input);
   if (!barcode) throw new ProductNotFound(input);
   const cached = await readCache(barcode);
-  if (cached && (opts.preferCache || Date.now() - cached.at < FRESH_MS)) return productFromOff(barcode, cached.p, cached.at, false);
+  const cachedSource = SOURCES.find((x) => x.id === cached?.src) ?? SOURCES[0];
+  if (cached && (opts.preferCache || Date.now() - cached.at < FRESH_MS)) return productFromOff(barcode, cached.p, cached.at, false, cachedSource);
   try {
-    const data = await getJson<{ status?: number; product?: Record<string, any> }>(
-      `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${FIELDS}`,
-      { signal: opts.signal, timeoutMs: 12000, headers: { 'User-Agent': OFF_USER_AGENT } },
-    );
-    if (data.status !== 1 || !data.product) throw new ProductNotFound(barcode);
-    const at = Date.now();
-    AsyncStorage.setItem(CACHE_PREFIX + barcode, JSON.stringify({ p: data.product, at })).catch(() => {});
-    return productFromOff(barcode, data.product, at, false);
+    // Food first; only when a database says "not found" do we ask the next one.
+    for (const src of SOURCES) {
+      try {
+        const data = await getJson<{ status?: number; product?: Record<string, any> }>(
+          `https://${src.host}/api/v2/product/${barcode}.json?fields=${FIELDS}`,
+          { signal: opts.signal, timeoutMs: 12000, headers: { 'User-Agent': OFF_USER_AGENT } },
+        );
+        if (data.status !== 1 || !data.product) continue;
+        const at = Date.now();
+        AsyncStorage.setItem(CACHE_PREFIX + barcode, JSON.stringify({ p: data.product, at, src: src.id })).catch(() => {});
+        return productFromOff(barcode, data.product, at, false, src);
+      } catch (e) {
+        if (e instanceof NetError && e.kind === 'not-found') continue;
+        throw e;
+      }
+    }
+    throw new ProductNotFound(barcode);
   } catch (e) {
-    if (e instanceof NetError && e.kind === 'not-found') throw new ProductNotFound(barcode);
     if (e instanceof ProductNotFound) throw e;
-    if (e instanceof NetError && e.kind !== 'cancelled' && cached) return productFromOff(barcode, cached.p, cached.at, true);
+    if (e instanceof NetError && e.kind !== 'cancelled' && cached) return productFromOff(barcode, cached.p, cached.at, true, cachedSource);
     throw e;
   }
 }

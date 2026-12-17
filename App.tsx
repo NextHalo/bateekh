@@ -29,6 +29,9 @@ import { ShareScreen } from './src/screens/ShareScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
 import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
+import { OwnerScreen } from './src/screens/OwnerScreen';
+import { InboxScreen } from './src/screens/InboxScreen';
+import { AvoidScreen } from './src/screens/AvoidScreen';
 import { supabase } from './src/lib/supabase';
 import { FLAGS } from './src/flags';
 import { StoreProvider, useStore } from './src/store';
@@ -123,6 +126,9 @@ function Main() {
         {route.name === 'admin' && <AdminScreen nav={nav} />}
         {route.name === 'family' && <FamilyScreen nav={nav} />}
         {route.name === 'newpassword' && <NewPasswordScreen nav={nav} error={route.error} />}
+        {route.name === 'avoid' && <AvoidScreen nav={nav} />}
+        {route.name === 'inbox' && <InboxScreen nav={nav} />}
+        {route.name === 'owner' && <OwnerScreen nav={nav} query={route.query} />}
         {route.name === 'manual' && <ManualEntryScreen nav={nav} barcode={route.barcode} editId={route.editId} />}
       </View>
       {showTabs && (
@@ -163,8 +169,9 @@ export default function App() {
   const [fontsLoaded] = useFonts(DEMO ? {} : { Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold, BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, BalooBhaijaan2_800ExtraBold });
   useEffect(() => {
     configurePurchases();
-    if (DEMO) return;
+    // Lists on the phone (bundled, imported, personal) load in every build, the demo included.
     refreshBoycott();
+    if (DEMO) return;
     refreshCommunity();
   }, []);
   if (!fontsLoaded) return <View style={[s.fill, s.center]} />;

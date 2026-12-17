@@ -116,8 +116,8 @@ export const statusStyle = (st: HalalStatus) => STATUS[st] ?? STATUS.UNKNOWN;
 
 export function Pill({ label, fg = colors.ink, bg = colors.soft, shadow = true }: { label: string; fg?: string; bg?: string; shadow?: boolean }) {
   return (
-    <View style={[s.pill, { backgroundColor: bg }, shadow && chunky(SHADOW_SM)]}>
-      <Text style={[s.pillText, { color: fg }, isRTL() && { fontFamily: fontFor(font.bodyBold), textTransform: 'none', letterSpacing: 0 }]}>{label}</Text>
+    <View style={[s.pill, { backgroundColor: bg, maxWidth: '100%', flexShrink: 1 }, shadow && chunky(SHADOW_SM)]}>
+      <Text style={[s.pillText, { flexShrink: 1 }, { color: fg }, isRTL() && { fontFamily: fontFor(font.bodyBold), textTransform: 'none', letterSpacing: 0 }]}>{label}</Text>
     </View>
   );
 }

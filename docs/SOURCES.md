@@ -11,6 +11,9 @@ permission to use lives in `src/data/licensed/`. Anything with unclear redistrib
 | Source | Use | Licence / terms | Attribution | Notes |
 |---|---|---|---|---|
 | Open Food Facts API v2 — https://world.openfoodfacts.org | Product name, brands, owner, quantity, full ingredient text, labels, countries, image | Database: ODbL 1.0; images: CC BY-SA. https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/license-be-on-the-legal-side/ | "Products: Open Food Facts (ODbL)" in Profile → About the data; source + date on every result | User-Agent `bateekh/2.0 (support@getbateekh.com)`. Selected fields only. Cached on the phone with timestamp; 429 → back-off. Global database is not copied. |
+| Open Beauty Facts — https://world.openbeautyfacts.org | Barcode lookup when Open Food Facts has no match | ODbL (Open Food Facts project) | Source name + product link on the result | Read-only; shown as "not a food product", no food assessment. |
+| Open Products Facts — https://world.openproductsfacts.org | Barcode lookup after Open Beauty Facts | ODbL (Open Food Facts project) | Source name + product link | Read-only. |
+| Wikidata — https://www.wikidata.org | Owner / parent company (P749, P127) on request, for an entity the person picks | CC0 | "Wikidata, CC0" + a link to each statement | Read-only, on demand only. Anyone can edit Wikidata; the app says so. |
 | Open Prices — https://prices.openfoodfacts.org | Most recent observed shelf price for a barcode (read-only) | ODbL (Open Food Facts project) — confirm before showing prices outside the app | "Open Prices · date · place" next to the price | No uploads. No price shown when there is no observation. |
 | HalalLens public API — https://halallens.no (LEGACY, off by default) | Ingredient classifications | API terms not published in the reference client; client code reference github.com/halallens-no/halal-scanner (MIT) | "HalalLens says: …" per ingredient; listed in Sources | Only with `EXPO_PUBLIC_BATEEKH_LEGACY_HALALLENS=1`. Treated as a third-party opinion, never bateekh's ruling. |
 | bateekh Supabase (LEGACY, off by default) | Sign-in, sync, family, community reports | Own service | — | Only with `EXPO_PUBLIC_BATEEKH_LEGACY_CLOUD=1`. |
@@ -64,4 +67,4 @@ No other runtime dependencies were added.
 1. Tech for Palestine dataset — permission obtained (2026-12-17). Note: the newest upstream commit is from 2024-02-19, so the list may be out of date; the app shows its date.
 2. Open Food Facts taxonomy extract — permission obtained (2026-12-17). Attribution to Open Food Facts contributors (ODbL) is kept in the app.
 3. HalalLens — no published API terms found; kept off by default.
-4. Planned but not yet evaluated: Open Beauty Facts, Open Products Facts, Wikidata (CC0), PaddleOCR (Apache-2.0 code; check model weights separately), llama.rn (MIT), Qwen3-0.6B-GGUF (check model licence, revision and SHA-256 before any download is enabled).
+4. Planned but not yet evaluated: PaddleOCR (Apache-2.0 code; check model weights separately), llama.rn (MIT), Qwen3-0.6B-GGUF (check model licence, revision and SHA-256 before any download is enabled).

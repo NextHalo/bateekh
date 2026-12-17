@@ -83,6 +83,8 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
 
         <T v="label">{t("App")}</T>
         <Card style={{ padding: 0, gap: 0 }}>
+          <Row icon="inbox" title={t("Watched products")} detail={st.unread ? t("{n} new changes", { n: st.unread }) : undefined} onPress={() => nav.go({ name: 'inbox' })} />
+          <Row icon="list" title={t("Avoid lists")} onPress={() => nav.go({ name: 'avoid' })} />
           <Row icon="type" title={t("Language")} detail={st.lang ? LANGS.find((l) => l.code === st.lang)?.name : t("{x} (your phone)", { x: LANGS.find((l) => l.code === st.language)?.name ?? "English" })} onPress={() => nav.go({ name: 'language' })} />
           <Divider />
           <Row icon="settings" title={t("Currency")} detail={st.cur ? st.cur : t('{c} (your region)', { c: st.currency })} onPress={() => nav.go({ name: 'currency' })} />

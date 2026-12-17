@@ -163,6 +163,26 @@ CREATE TABLE IF NOT EXISTS receipt_drafts (
 );
 `,
   },
+  {
+    version: 2,
+    name: 'watches',
+    sql: `
+-- Products the person asked bateekh to keep an eye on. snapshot_json holds the last
+-- meaningful state seen; changes against it become watch_events (the inbox).
+CREATE TABLE IF NOT EXISTS watches (
+  profile_id TEXT NOT NULL,
+  product_key TEXT NOT NULL,
+  barcode TEXT NOT NULL,
+  name TEXT,
+  added_at INTEGER NOT NULL,
+  last_checked INTEGER,
+  last_error TEXT,
+  snapshot_json TEXT,
+  PRIMARY KEY (profile_id, product_key)
+);
+CREATE INDEX IF NOT EXISTS watch_events_reviewed ON watch_events (reviewed, at);
+`,
+  },
 ];
 
 export async function migrate(db: SqlDriver): Promise<number> {

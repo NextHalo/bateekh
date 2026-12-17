@@ -5,7 +5,7 @@ import { STATE_LABEL, type Finding, type IngredientAssessment, type IngredientSt
 import type { BoycottMatch, BoycottState } from './boycott';
 import { CONCERN_TEXT } from './ingredients/dictionary';
 import { t } from './i18n';
-import { assessmentOf, boycottMatchOf, type ScanRecord } from './scan';
+import { assessmentOf, boycottMatchOf, isNonFood, type ScanRecord } from './scan';
 
 export const ingredientWord = (s: IngredientState) => t(STATE_LABEL[s]);
 /** Symbol shown next to the words, so meaning never depends on colour alone. */
@@ -67,6 +67,13 @@ export function headline(r: ScanRecord, avoid: string[] = []): Headline {
   const a = assessmentOf(r, avoid);
   const b = boycottMatchOf(r);
   const listed = b.state === 'listed';
+  if (!a && isNonFood(r)) {
+    return {
+      head: t('Not a food product'),
+      sub: t('No food check applies. The ingredients are listed for reference.') + (listed ? ' · ' + boycottWord(b) : ''),
+      mood: listed ? 'worried' : 'thinking',
+    };
+  }
   if (!a) {
     // brand lookup
     return {

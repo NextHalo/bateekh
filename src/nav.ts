@@ -15,7 +15,10 @@ export type Route =
   | { name: 'currency' }
   | { name: 'language' }
   | { name: 'newpassword'; error?: boolean }
-  | { name: 'manual'; barcode?: string; editId?: string };
+  | { name: 'manual'; barcode?: string; editId?: string }
+  | { name: 'owner'; query?: string }
+  | { name: 'inbox' }
+  | { name: 'avoid' };
 
 export interface Nav {
   go: (r: Route) => void;

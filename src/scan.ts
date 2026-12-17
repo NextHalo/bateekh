@@ -209,6 +209,7 @@ function legacyListAndChecks(r: ScanRecord): { list: IngredientList; checks: Ing
 
 export function assessmentOf(r: ScanRecord, avoid: string[] = []): IngredientAssessment | null {
   if (r.kind === 'brand') return null; // brand lookups don't have ingredients
+  if (isNonFood(r)) return null; // skincare, cleaning products etc.: no food assessment
   if (r.v === 2) return assessIngredients(r.list, r.checks ?? [], avoid);
   const { list, checks } = legacyListAndChecks(r);
   const a = assessIngredients(list, checks, avoid);
@@ -216,14 +217,23 @@ export function assessmentOf(r: ScanRecord, avoid: string[] = []): IngredientAss
   return a;
 }
 
+/** Beauty, household and pet products get a product review, never a food check. */
+export function isNonFood(r: ScanRecord): boolean {
+  return !!r.productType && r.productType !== 'food';
+}
+
 export function certificationOf(r: ScanRecord): CertificationInfo {
   return certificationFrom(r.labels, r.kind === 'demo' ? 'Demo sample' : 'Open Food Facts');
 }
 
 /** The boycott answer. Older scans are matched again against the lists loaded now. */
+/** Saved scans are matched again against the lists on the phone now, so an imported list or a
+ * brand added to the avoid list applies to earlier scans too. */
 export function boycottMatchOf(r: ScanRecord): BoycottMatch {
-  if (r.boycottMatch) return r.boycottMatch;
-  return matchBoycott({ brands: [r.brand], owner: null });
+  const now = matchBoycott({ brands: r.brands?.length ? r.brands : [r.brand], owner: r.owner ?? null });
+  // Keep the saved answer if lists are missing now, or if the person already resolved an ambiguous name.
+  if (r.boycottMatch && (now.state === 'unavailable' || (now.state === 'ambiguous' && r.boycottMatch.state === 'listed'))) return r.boycottMatch;
+  return now;
 }
 
 /** Listed brand, if any (used by put-back, alternatives and share text). */

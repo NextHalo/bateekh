@@ -138,6 +138,7 @@ export interface ImportResult {
 }
 /** Imports a list file: { name, source, date, entries: [{ name, aliases?, reason?, evidence_url?, alternatives? }] }. */
 export async function importList(json: string): Promise<ImportResult> {
+  if (json.length > 5_000_000) return { ok: false, error: 'too-big' };
   let doc: any;
   try {
     doc = JSON.parse(json);
@@ -149,7 +150,7 @@ export async function importList(json: string): Promise<ImportResult> {
   const date = Date.parse(doc.date);
   if (!Number.isFinite(date)) return { ok: false, error: 'no-date' };
   const entries: BoycottEntry[] = [];
-  for (const e of doc.entries) {
+  for (const e of doc.entries.slice(0, 20000)) {
     if (!e || typeof e.name !== 'string' || normKey(e.name).length < 2) continue;
     entries.push({
       n: e.name.slice(0, 120),
@@ -171,6 +172,17 @@ export async function importList(json: string): Promise<ImportResult> {
     await AsyncStorage.setItem(IMPORTED, JSON.stringify(next));
   } catch {}
   return { ok: true, added: entries.length, meta };
+}
+
+/** Removes an imported list from the phone. Bundled lists can't be removed this way. */
+export async function removeImportedList(id: string) {
+  if (!id.startsWith('import:')) return;
+  const i = lists.findIndex((l) => l.meta.id === id);
+  if (i >= 0) lists.splice(i, 1);
+  try {
+    const prev = JSON.parse((await AsyncStorage.getItem(IMPORTED)) ?? '[]') as { meta: ListMeta }[];
+    await AsyncStorage.setItem(IMPORTED, JSON.stringify(prev.filter((p) => p.meta.id !== id)));
+  } catch {}
 }
 
 export const REASON_LABELS: Record<string, string> = {

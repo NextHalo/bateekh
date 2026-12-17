@@ -7,7 +7,7 @@ Single source of truth for picking this work up in a new session. Update it at t
 ```bash
 cd bateekh                     # GitHub: NextHalo/bateekh
 npm ci
-npm test                       # Jest (jest-expo), 61 tests
+npm test                       # Jest (jest-expo), 83 tests
 npm run typecheck              # tsc --noEmit
 npm run i18n:check             # missing translation keys / placeholder mismatches
 npx expo start                 # local build: no account, no cloud, no HalalLens
@@ -52,20 +52,23 @@ Also done early because they block the M1 journey or regression tests:
 - XP only for distinct products; "Find a halal product" challenge became "Complete a full ingredient check"; "Sharp eye" badge no longer implies a ruling.
 - Translations: 436 keys in code, 0 missing, 0 placeholder mismatches in ar/ur/ms/id/tr (`tools/check_i18n.js`). New strings in `src/i18n/v2.ts` are machine-assisted — **need native-speaker review**.
 
-### Milestone 2 — local storage and open data · 🟡 in progress
+### Milestone 2 — local storage and open data · ✅ done (not yet run on a phone)
 
 | Item | Status | Notes |
 |---|---|---|
-| SQLite storage | ✅ | `src/db/`: expo-sqlite 58.0.19 on phones (`open.native.ts`); sql.js 1.17.0 (same SQLite, WebAssembly) for the web preview and tests (`open.ts`), persisted to local storage. SQL only in `src/db/repo.ts`; parameterised queries; re-entrant transactions; numbered migrations (`schema.ts`). |
-| Schema | ✅ | profiles (guest), products (key = barcode\|market\|variant, barcode TEXT), product_versions (hash of evidence), scan_events, pantry (survives clearing history, soft delete/undo), lists + list_items (position), price_observations (integer minor units, currency, pack size/unit, place, date, source, confirmed), watch_events, achievements (idempotent), receipt_drafts. Indexes on dates, barcodes and normalised name/brand keys. |
-| AsyncStorage migration | ✅ | `migrateLegacy.ts`: backup copy first, idempotent by scan id, verifies every id arrived before marking done, retries next launch on failure, unreadable data left untouched. XP, pals, outfits, settings and language stay in AsyncStorage unchanged. Badges copied to achievements. Store reads history from the database and stops duplicating it in the settings blob only after a successful migration; if the database can't open, the old storage keeps working. |
-| Local search | 🟡 | `searchProducts` (barcode first, then Unicode-normalised name/brand keys). FTS5 not used: sql.js doesn't include it, and one code path is kept. No UI yet (Explore is Milestone 3). |
-| Export / delete | ✅ (data layer) | `exportData`, `deleteAllData`. Profile buttons come with Milestone 3. |
-| Typed providers | ⏸ | OFF done (M1). Open Beauty Facts, Open Products Facts, Wikidata P749/P127, Open Prices provider in minor units — next. |
-| Boycott list import | 🟡 | Import/validation done (M1); file picker UI next. |
-| Watchlist + inbox | ⏸ | Table exists; change detection next. |
+| SQLite storage | ✅ | `src/db/`: expo-sqlite 58.0.19 on phones (`open.native.ts`); sql.js 1.17.0 (same SQLite, WebAssembly) for the web preview and tests (`open.ts`). SQL only in `src/db/repo.ts` and `src/watch.ts`; parameterised; re-entrant transactions; numbered migrations (`schema.ts`, now v2). |
+| Schema | ✅ | v1: profiles, products, product_versions, scan_events, pantry, lists, list_items, price_observations, watch_events, achievements, receipt_drafts. v2: `watches` (what the person watches + last snapshot). |
+| AsyncStorage migration | ✅ | `migrateLegacy.ts`: backup first, idempotent, verified, retried on failure. |
+| Local search | 🟡 | `searchProducts` (barcode, then normalised name/brand). UI comes with Explore (M3). |
+| Export / delete | ✅ (data layer) | `exportData`, `deleteAllData` (includes watches). Buttons in M3. |
+| Beauty and household products | ✅ | `src/api/products.ts` tries Open Food Facts → Open Beauty Facts → Open Products Facts, moving on **only** on "not found" (a service error stops and is shown). Non-food results get no food check: headline "Not a food product", a Product details card listing the label for reference. |
+| Open Prices | ✅ | `src/api/prices.ts`: exact amounts in the currency's own minor units (`money.ts` `minorDigits` via Intl: BHD 3, JPY 0, AUD 2), with date, place and pack size. Saved to `price_observations` only when the person keeps the observed price unchanged in put-back. No made-up "typical" prices. |
+| Owner lookup (Wikidata) | ✅ | `src/api/wikidata.ts` + `OwnerScreen` ("Who owns this?" on results). Search → person picks the entity (never auto-matched) → P749 / P127 followed with start/end dates (P580/P582), deprecated statements ignored, past owners shown but not followed, depth limit 4, cycle detection, a link to each statement. Owners on a loaded boycott list get a pill. |
+| Watched products + inbox | ✅ | `src/watch.ts` + `InboxScreen`, "Watch for changes" on results, unread card on Home, row in More. Checked when the app opens with lookups on, at most every 12 h per product, or "Check now". Meaningful changes only: ingredient text, ingredient result, newly flagged avoid-list item, boycott listing, owner, halal label claim. Failed lookups never create changes and are retried; fields that come back empty aren't "removed"; the same change is stored once (UNIQUE on product+field+value). Note: a value that flips A→B→A→B reports the second B only once. |
+| Avoid lists + list import | ✅ | `AvoidScreen` (More → Avoid lists): ingredients and brands to avoid, the lists on the phone with dates and sources, import a JSON list file with expo-document-picker 58.0.5 (MIT, no account), remove imported lists. Files need a name, https source and date; 5 MB / 20,000-entry cap. |
+| Saved results use today's lists | ✅ | `boycottMatchOf` re-matches saved scans against the lists loaded now (keeps the saved answer if no lists load, or if the person already resolved an ambiguous name). Lists load in every build, the demo included. |
 
-Verified end to end in the web build (headless Chromium): a 1.x saved history moved into the database, backup created, XP unchanged, history survives reloads, a new scan survives reload, no page errors. Android bundle: expo-sqlite included, sql.js not included. **Not yet run on a phone** — expo-sqlite native behaviour is untested here.
+Verified in the web build (headless Chromium, demo + old saved scan): watch toggle persists across reload; owner search offline shows "No connection"; inbox lists the watched product, notes the failed check and shows no false change; avoid-list ingredient and brand both flag an earlier scan after reload; no page errors. Android bundle (3.99 MB): expo-sqlite and the file picker included, sql.js not. **Not run on a phone**, and Wikidata / Open Prices / Open Beauty Facts were only tested with mocked responses (those hosts are blocked from this workspace).
 
 ### Milestone 3 — UI/UX · ⏸
 Tabs Home | Explore | Scan | My Pantry | Profile; onboarding choices; Explore search; scanner modes/bulk/torch/gallery; results sticky actions and alternatives; pantry & lists; profile (avoid lists, import, export/delete, sources, credits).
@@ -82,11 +85,13 @@ Regression cases 1 and 2 automated (see `__tests__/`). Cases 3–7 pending the l
 ## Tests (latest run)
 
 ```
-Test Suites: 7 passed, 7 total
-Tests:       61 passed, 61 total
+Test Suites: 11 passed, 11 total
+Tests:       83 passed, 83 total
 tsc --noEmit: 0 errors
-i18n: 0 missing in ar/ur/ms/id/tr, 0 placeholder mismatches
+i18n: 0 missing in ar/ur/ms/id/tr (510 keys), 0 placeholder mismatches
 ```
+
+Added in M2 (part 2): OBF/OPF fallback order and error handling, non-food has no assessment, currency minor units and Open Prices parsing, Wikidata search/chain/dates/past owners/cycles/depth/deprecated, watch regression "one meaningful change = one inbox item" (case 4), failed lookups and network-off, empty-field handling, list import removal and refusals.
 
 Covered: database (migrations once, leading zeros, product vs scan identity, evidence versions, pantry survives history clear, undo, lists reorder, price validation, idempotent achievements, Unicode search, export/delete, legacy migration twice / lost marker / unreadable data / fresh install), parser (nesting, decimals, Arabic, E-numbers, truncation, long text), normalisation, assessment (31st flagged item, gelatin in filling, missing/empty/NOT_FOOD/ERROR/truncated never positive, avoid list, dictionary by E-number and Arabic name, agreeing vs conflicting duplicate entries), HalalLens reconciliation (no truncation, singles fallback, no first-result guess, conflicts, cancellation), boycott/community matching ("co" suggests only, Arabic alias evidence, unavailable ≠ clear, ambiguity, owner match, personal list, bad files), product lookup (leading zeros, not-found vs service error, stale cache, network off, 429 back-off).
 
@@ -96,6 +101,8 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 
 - 2026-12-17 — Owner confirmed permission for the Tech for Palestine dataset and Open Food Facts data. Both moved to `src/data/licensed/` and bundled by default; boycott snapshot rebuilt from upstream commit `56f371f` (dated 2024-02-19) with its date shown in the app.
 - 2026-12-17 — Owner: hold pushes until Milestone 2 is complete.
+- 2026-12-17 — Saved scans are re-matched against current lists (so imported lists and the personal avoid list apply to history).
+- 2026-12-17 — Watch refresh runs only in the foreground (no background task), to avoid new permissions and battery use.
 
 - 2026-12-17 — Tech for Palestine repo has no licence file → snapshot moved to `src/data/restricted/`, excluded from bundles by default. In-app text explains the gap; personal avoid list and JSON list import work without it.
 - 2026-12-17 — Dictionary source = OFF taxonomy (pinned `99cbbb7`), origin properties only, no description text copied. Restricted until licence confirmed.
@@ -112,7 +119,7 @@ Visual check (web export of the demo, headless Chromium, 390×844 and 360×740):
 
 ## Next steps (in order)
 
-1. Automated "no startup requests to legacy hosts" test (mock fetch + render App).
-2. Milestone 2: expo-sqlite storage + migration with tests (regression case 3: six scans, restart offline, migration twice = no duplicates).
-3. Profile screens for avoid lists, list import, network switch, sources and credits.
-4. Then Milestones 3 → 5 in order.
+1. **Ask the owner before pushing** — Milestone 2 is complete locally; pushing to `main` starts a TestFlight build.
+2. Automated "no startup requests to legacy hosts" test (mock fetch + render App).
+3. Milestone 3: tabs Home | Explore | Scan | My Pantry | Profile, Explore search over local products, pantry & lists screens, export/delete buttons, sources & credits screen.
+4. Then Milestones 4 → 6.

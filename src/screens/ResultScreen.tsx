@@ -3,7 +3,7 @@
 // then routine ones. Nothing here is a religious ruling.
 import React, { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { estimatePrice } from '../api/prices';
+import { estimatePrice, type PriceObservation } from '../api/prices';
 import type { Finding, IngredientAssessment } from '../assess';
 import type { BoycottMatch } from '../boycott';
 import { REASON_LABELS } from '../boycott';
@@ -14,7 +14,10 @@ import { FLAGS } from '../flags';
 import { CONCERN_TEXT, dictionaryInfo } from '../ingredients/dictionary';
 import { formatMoney } from '../money';
 import type { Nav } from '../nav';
-import { assessmentOf, boycottMatchOf, boycottOf, certificationOf, type ScanRecord } from '../scan';
+import { assessmentOf, boycottMatchOf, boycottOf, certificationOf, isNonFood, type ScanRecord } from '../scan';
+import { leaves } from '../ingredients/parse';
+import { productKeyOf } from '../db/repo';
+import { isWatched, unwatch, watch } from '../watch';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { t } from '../i18n';
@@ -77,7 +80,12 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         </Card>
 
         {a && <IngredientCard r={r} a={a} nav={nav} />}
+        {!a && isNonFood(r) && <NonFoodCard r={r} />}
         <BoycottCard m={b} />
+        {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} />}
+        {(r.owner || r.brand) && (
+          <Btn small kind="secondary" icon="search" label={t('Who owns this?')} onPress={() => nav.go({ name: 'owner', query: (r.owner || r.brand || '').split(',')[0].trim() })} />
+        )}
         {r.community.length > 0 && <CommunityCard r={r} />}
         {boycottOf(r) && <PutBackCard r={r} />}
         {r.list && r.list.originalText ? <OriginalText r={r} /> : null}
@@ -141,13 +149,11 @@ function IngredientCard({ r, a, nav }: { r: ScanRecord; a: IngredientAssessment;
   const look = STATE_LOOK[a.state];
   const attention = a.findings.filter((f) => f.kind === 'flagged' || f.kind === 'needs-check' || f.kind === 'unresolved' || f.kind === 'error');
   const routine = a.findings.filter((f) => f.kind === 'ok' || f.kind === 'not-food');
-  const nonFood = r.productType && r.productType !== 'food';
   return (
     <Card>
       <T v="label">{t('Ingredient evidence')}</T>
       <StatePill mark={ingredientMark[a.state]} label={ingredientWord(a.state)} bg={look.bg} fg={look.fg} />
       <T v="bodyBold">{coverageText(a)}</T>
-      {nonFood && <T v="small">{t('This is not a food product, so no food check applies.')}</T>}
       <View style={s.row}>
         <Icon name="shield" size={18} color={colors.muted} />
         <T v="small" style={{ flex: 1 }}>
@@ -181,6 +187,50 @@ function IngredientCard({ r, a, nav }: { r: ScanRecord; a: IngredientAssessment;
   );
 }
 
+const TYPE_WORD: Record<string, string> = { beauty: 'Beauty and personal care', product: 'Household product', petfood: 'Pet food' };
+
+/** Skincare, cleaning products and pet food: the label as printed, with no food assessment. */
+function NonFoodCard({ r }: { r: ScanRecord }) {
+  const items = r.list ? leaves(r.list.nodes) : [];
+  return (
+    <Card>
+      <T v="label">{t('Product details')}</T>
+      <Pill label={t(TYPE_WORD[r.productType ?? ''] ?? 'Not food')} />
+      <T>{t('bateekh doesn’t assess non-food products. Here is what the label lists, so you can decide.')}</T>
+      {items.length ? (
+        <T selectable>{items.map((i) => i.text).join(' · ')}</T>
+      ) : (
+        <T v="small">{t('No ingredient list for this product yet.')}</T>
+      )}
+      <T v="small">{t('Packaging is still the best guide for allergies. Always read the label.')}</T>
+    </Card>
+  );
+}
+
+function WatchToggle({ r }: { r: ScanRecord }) {
+  const st = useStore();
+  const key = productKeyOf(r);
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (st.db) isWatched(st.db, key).then(setOn, () => setOn(false));
+  }, [key, st.db]);
+  if (on === null || !st.db) return null;
+  return (
+    <Btn
+      small
+      kind={on ? 'green' : 'secondary'}
+      icon="bolt"
+      label={on ? t('Watching for changes') : t('Watch for changes')}
+      onPress={async () => {
+        if (!st.db) return;
+        if (on) await unwatch(st.db, key);
+        else await watch(st.db, r);
+        setOn(!on);
+      }}
+    />
+  );
+}
+
 function BoycottCard({ m }: { m: BoycottMatch }) {
   const look = m.state === 'listed' ? STATE_LOOK.flagged : m.state === 'no-match' ? STATE_LOOK['no-flags'] : STATE_LOOK.incomplete;
   const e = m.entry;
@@ -198,7 +248,7 @@ function BoycottCard({ m }: { m: BoycottMatch }) {
               ? t('Matched the owner company "{x}" given by Open Food Facts.', { x: m.matchedName ?? '' })
               : t('Matched the name "{x}".', { x: m.matchedName ?? e.n })}
           </T>
-          <T v="small">{t('List: {x} · copy from {d}', { x: t(m.list?.name ?? ''), d: when(m.list?.date) })}</T>
+          <T v="small">{m.list?.kind === 'personal' ? t(m.list.name) : t('List: {x} · copy from {d}', { x: t(m.list?.name ?? ''), d: when(m.list?.date) })}</T>
           {e.r.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {e.r.map((x) => <Pill key={x} label={t(REASON_LABELS[x] ?? x.replace(/_/g, ' '))} bg={colors.haramBg} fg={colors.haramText} />)}
@@ -279,15 +329,16 @@ function SourcesCard({ r, usedHalalLens }: { r: ScanRecord; usedHalalLens: boole
 function PutBackCard({ r }: { r: ScanRecord }) {
   const st = useStore();
   const [amount, setAmount] = useState<number | null>(null);
-  const [source, setSource] = useState<string | null>(null);
+  const [obs, setObs] = useState<PriceObservation | null>(null);
   const [busy, setBusy] = useState(false);
+  const source = obs?.label ?? null;
 
   useEffect(() => {
     if (r.kept != null) return;
     estimatePrice(r.barcode).then((p) => {
       if (p) {
         setAmount(p.aud);
-        setSource(p.label);
+        setObs(p);
       }
     });
   }, [r.id]);
@@ -304,7 +355,11 @@ function PutBackCard({ r }: { r: ScanRecord }) {
     );
   }
 
-  const step = (d: number) => setAmount((a) => Math.max(0, Math.min(200, Math.round(((a ?? 0) + d) * 2) / 2)));
+  // Changing the amount means it's the person's own estimate, not the Open Prices observation.
+  const step = (d: number) => {
+    setObs(null);
+    setAmount((a) => Math.max(0, Math.min(200, Math.round(((a ?? 0) + d) * 2) / 2)));
+  };
   return (
     <Card tint={colors.soft}>
       <T v="h3">{t('Putting it back?')}</T>
@@ -327,7 +382,7 @@ function PutBackCard({ r }: { r: ScanRecord }) {
         disabled={!amount}
         onPress={async () => {
           setBusy(true);
-          await st.putBack(r.id, amount ?? 0);
+          await st.putBack(r.id, amount ?? 0, obs?.source === 'open-prices' ? obs : null);
           setBusy(false);
         }}
       />

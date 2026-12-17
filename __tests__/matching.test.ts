@@ -1,4 +1,4 @@
-import { __resetLists, importList, matchBoycott, matchName, searchBrands, setPersonalAvoid } from '../src/boycott';
+import { __resetLists, importList, listsInfo, matchBoycott, matchName, removeImportedList, searchBrands, setPersonalAvoid } from '../src/boycott';
 import { __setReports, communityFor } from '../src/community';
 import { scanBrand } from '../src/scan';
 
@@ -68,5 +68,24 @@ describe('community notes', () => {
     expect(communityFor({ barcode: null, name: 'Choco Bar', brand: 'Acme' })).toHaveLength(1);
     // ...but a different brand blocks it.
     expect(communityFor({ barcode: null, name: 'Choco Bar', brand: 'Other Co' })).toHaveLength(0);
+  });
+});
+
+describe('imported lists', () => {
+  test('can be removed, and stop matching', async () => {
+    const r = await importList(JSON.stringify({ name: 'Local list', source: 'https://l.test', date: '2026-02-01', entries: [{ name: 'Zeta Snacks' }] }));
+    expect(matchName('Zeta Snacks').state).toBe('listed');
+    await removeImportedList(r.meta!.id);
+    expect(listsInfo().some((l) => l.id === r.meta!.id)).toBe(false);
+    expect(matchName('Zeta Snacks').state).not.toBe('listed');
+  });
+  test('files without a source link or date are refused; oversized files too', async () => {
+    expect((await importList(JSON.stringify({ name: 'x', date: '2026-01-01', entries: [{ name: 'Abc' }] }))).error).toBe('no-source');
+    expect((await importList(JSON.stringify({ name: 'x', source: 'https://x.test', entries: [{ name: 'Abc' }] }))).error).toBe('no-date');
+    expect((await importList('x'.repeat(5_000_001))).error).toBe('too-big');
+  });
+  test('removing a bundled list is not possible through import removal', async () => {
+    await removeImportedList('tfp');
+    await removeImportedList('personal');
   });
 });

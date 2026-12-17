@@ -1,6 +1,6 @@
 import { migrateLegacy, BACKUP_KEY, LEGACY_KEY, type KV } from '../src/db/migrateLegacy';
 import * as repo from '../src/db/repo';
-import { migrate } from '../src/db/schema';
+import { MIGRATIONS, migrate } from '../src/db/schema';
 import { parseIngredientText } from '../src/ingredients/parse';
 import type { ScanRecord } from '../src/scan';
 import { memoryDb } from './helpers/db';
@@ -17,8 +17,8 @@ function memoryKv(init: Record<string, string> = {}): KV & { data: Record<string
 
 test('migrations run once', async () => {
   const db = await memoryDb();
-  expect(await migrate(db)).toBe(1);
-  expect((await db.all('SELECT * FROM schema_migrations')).length).toBe(1);
+  expect(await migrate(db)).toBe(MIGRATIONS.length);
+  expect((await db.all('SELECT * FROM schema_migrations')).length).toBe(MIGRATIONS.length);
 });
 
 test('leading zeros kept; product identity separate from scan events', async () => {

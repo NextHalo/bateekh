@@ -37,3 +37,19 @@ export function formatMoney(aud: number, cur: string) {
 export const CATEGORY_PRICE: Record<string, number> = {
   sweets: 3.0, drinks: 3.5, snacks: 4.0, biscuits: 3.5, icecream: 6.0, water: 2.0, tea: 5.0, other: 4.0,
 };
+
+/** Decimal places a currency uses (BHD 3, JPY 0, AUD 2). */
+export function minorDigits(currency: string): number {
+  try {
+    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
+}
+/** 4.25 BHD → 4250. Rounds to the nearest minor unit. */
+export function toMinor(amount: number, currency: string): number {
+  return Math.round(amount * 10 ** minorDigits(currency));
+}
+export function fromMinor(minor: number, currency: string): number {
+  return minor / 10 ** minorDigits(currency);
+}

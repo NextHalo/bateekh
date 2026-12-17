@@ -98,3 +98,9 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i:
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
 }
+
+/** Tests only: forget back-off timers. */
+export function __resetNet() {
+  backoffUntil.clear();
+  allowed = true;
+}
