@@ -72,12 +72,14 @@ What the release build sends, from the code:
 | Ingredient lists of scanned products | HalalLens | No | No |
 | Leaderboard: random player ID, nickname, scores | bateekh (Supabase) | Yes, to the random player ID only | No |
 | Reports or suggestions you choose to send | bateekh | Only if you add contact details | No |
+| Updates sign-up: name, email, market, language, consent | bateekh (Supabase) | Yes | No |
+| Anonymous scan data: barcode, product, brand, results, market, language, app version, put-back values, random install ID | bateekh (Supabase) | No (random install ID only) | No |
 
 Suggested answers:
 - **Data Used to Track You:** none.
-- **Data Linked to You:** "Gameplay Content" and "User ID" (leaderboard), purpose App Functionality. This applies only if they play the game with a nickname.
-- **Data Not Linked to You:** "Other Usage Data / Product Interaction" is arguably the barcode lookups. You can also say it's not collected, since it goes to Open Food Facts rather than to you. Decide with whoever writes the privacy policy.
-- No analytics, no ads, no crash reporting, no location, no contacts.
+- **Data Linked to You:** "Name" and "Email Address" (updates sign-up), purposes Developer's Advertising or Marketing and App Functionality. "Gameplay Content" and "User ID" (leaderboard), purpose App Functionality.
+- **Data Not Linked to You:** "Product Interaction" and "Other Usage Data" (anonymous scan data), purposes Analytics and Product Personalization/App Functionality as you use it. Also "Coarse Location" is NOT collected: the market is a setting the person picks, not a location.
+- No ads, no crash reporting, no location, no contacts, no tracking across apps.
 - Reminders are local notifications set on the phone. No push server.
 
 ## Screenshots

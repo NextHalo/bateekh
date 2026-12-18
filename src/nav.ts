@@ -42,6 +42,7 @@ export type Route =
   | { name: 'game' }
   | { name: 'recap' }
   | { name: 'guide' }
+  | { name: 'updates' }
   | { name: 'tech'; query?: string; category?: string }
   | { name: 'techCompany'; company: string }
   | { name: 'halalSettings' };

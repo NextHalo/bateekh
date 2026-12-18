@@ -46,8 +46,8 @@ nav .wrap{display:flex;align-items:center;gap:8px;min-height:64px}
 </style>
 <header class="hero"><div class="wrap">
   <div>
-    <h1 id="hero-title">Your scans stay on your phone.</h1>
-    <p id="hero-text">bateekh has no accounts, no ads, no analytics and no tracking. It goes online only to look up a product, and you can switch that off.</p>
+    <h1 id="hero-title">Your privacy, plainly.</h1>
+    <p id="hero-text">bateekh has no accounts, no ads and no tracking. It goes online to look up products and, unless you turn it off, to share anonymous scan data. You can switch both off.</p>
   </div>
   <svg viewBox="0 0 240 200" role="img" aria-label="bateekh the watermelon holding a shield">
     <ellipse cx="120" cy="186" rx="70" ry="9" fill="#1C1C1C" opacity=".18"/>
@@ -80,13 +80,13 @@ th{background:var(--soft);font-weight:800}
 </style>
 <div class="wrap">
   <h2>Privacy policy</h2>
-  <p class="meta">Effective 17 December 2026 · applies to the bateekh app for iPhone, iPad and Android</p>
+  <p class="meta">Effective 18 December 2026 · applies to the bateekh app for iPhone, iPad and Android</p>
 
   <div class="short">
-    <div class="no"><b>No account</b>No sign-up, email, phone number or password. Ever.</div>
-    <div class="no"><b>No tracking</b>No ads, no analytics, no crash reporting, no advertising ID, no location.</div>
-    <div><b>On your phone</b>Scans, pantry, lists, receipts, notes and your pal are saved only on your device.</div>
-    <div><b>Only lookups go out</b>A barcode or ingredient list is sent to an open food database to get an answer. You can turn this off.</div>
+    <div class="no"><b>No account</b>No sign-up or password. Your email only if you choose to get updates.</div>
+    <div class="no"><b>No tracking</b>No ads, no advertising ID, no location, nothing that follows you across apps.</div>
+    <div><b>On your phone</b>Your scan history, pantry, lists, receipts, notes and your pal are saved on your device.</div>
+    <div><b>Anonymous scan data</b>What was scanned and its result, without your name or email. You can turn this off.</div>
   </div>
 
   <div class="doc">
@@ -94,9 +94,9 @@ th{background:var(--soft);font-weight:800}
     <p>bateekh is made and operated by Next Halo, Kingdom of Bahrain ("we", "us"). Contact: <a href="mailto:support@getbateekh.com">support@getbateekh.com</a> (support@getbateekh.com).</p>
 
     <h3>What stays on your phone</h3>
-    <p>These are stored only on your device, and we never receive them:</p>
+    <p>These are stored on your device. Apart from the anonymous scan data described below, we never receive them:</p>
     <ul>
-      <li>products you scan or type in, and their results</li>
+      <li>your scan history: products you scan or type in, and their results</li>
       <li>your pantry, shopping lists, watched products and prices</li>
       <li>receipts you paste in. Card, payment and loyalty lines are removed before anything is saved.</li>
       <li>avoid lists, household profiles and preferences</li>
@@ -107,7 +107,7 @@ th{background:var(--soft);font-weight:800}
     <p>If your phone backs up apps to iCloud or Google, that backup includes bateekh’s data. It is held in your own account under Apple’s or Google’s terms, and we can’t see it.</p>
 
     <h3>What leaves your phone, and why</h3>
-    <p>Only when "Use the internet for lookups" is on (it is on by default; switch it off in Profile). Each request goes straight from your phone to that service. We don't see it, and nothing in it names you.</p>
+    <p>Only when "Use the internet for lookups" is on (it is on by default; switch it off in Profile). Lookups go straight from your phone to that service, and nothing in them names you.</p>
     <div class="tbl"><table>
       <thead><tr><th>Service</th><th>What is sent</th><th>When</th></tr></thead>
       <tbody>
@@ -115,10 +115,27 @@ th{background:var(--soft);font-weight:800}
         <tr><td>Open Prices (Open Food Facts)</td><td>The barcode</td><td>Showing a recent shelf price</td></tr>
         <tr><td>Wikidata</td><td>A brand name</td><td>When you ask who owns a brand</td></tr>
         <tr><td>HalalLens</td><td>The ingredient names from the label, and a random number that changes every time the app starts</td><td>Checking ingredients</td></tr>
+        <tr><td>bateekh anonymous scan data (Supabase, Sydney, Australia)</td><td>See "Anonymous scan data" below</td><td>After each scan, unless you turn it off</td></tr>
+        <tr><td>bateekh updates list (Supabase, Sydney, Australia)</td><td>Your name, email, market and app language</td><td>Only if you sign up for updates</td></tr>
         <tr><td>bateekh leaderboard (Supabase, Sydney, Australia)</td><td>See "Catch the Halal" below</td><td>Only if you join the leaderboard</td></tr>
       </tbody>
     </table></div>
     <p>Like any website, these services can see your device's IP address when it connects. Their own privacy policies apply to what they do with it.</p>
+
+    <h3>Anonymous scan data</h3>
+    <p>"Share anonymous scan data" is on unless you turn it off in Profile → Privacy and data. After each scan the app sends us:</p>
+    <ul>
+      <li>the barcode, product name and brand</li>
+      <li>the kind of check (barcode, label photo, typed or brand) and when it happened</li>
+      <li>the halal and boycott results, and whether an ingredient list was available</li>
+      <li>your chosen market (for example Bahrain), app language and app version</li>
+      <li>when you tap “I put it back” on a boycotted product: its brand, barcode and the estimated value you confirmed. These are added up into the community total shown in the app.</li>
+      <li>a random ID made on your phone, so a product is counted once per phone</li>
+    </ul>
+    <p>It doesn't include your name, email, location, photos or anything from your lists or pantry, and it isn't linked to an updates sign-up or the leaderboard. We use it to see which products people check, which ones are missing ingredients, and how to improve bateekh. Turning the switch off, or "Delete everything", removes everything your phone sent. Scans made while the switch is off are never sent.</p>
+
+    <h3>Getting updates by email</h3>
+    <p>If you choose "Get updates from bateekh" in Profile and tick the box, we keep your name, email, market, app language and the time and wording you agreed to. We use them only to email you news, features and offers from bateekh, a few times a month at most. Every email has an unsubscribe link. "Stop emails" in the app, or "Delete everything", removes your details from our servers straight away. We never sell or rent your email.</p>
 
     <h3>Catch the Halal leaderboard</h3>
     <p>The game works without the leaderboard. If you choose to join, we store:</p>
@@ -141,7 +158,7 @@ th{background:var(--soft);font-weight:800}
 
     <h3>What we don't do</h3>
     <ul>
-      <li>We don't sell or rent data, and we don't share it for advertising.</li>
+      <li>We don't sell or rent data, and we don't share it for advertising. If we share findings from scan data with others, such as brands or halal certifiers, it is only as totals (for example, how often a product was checked), never per phone.</li>
       <li>We don't track you across other apps or websites.</li>
       <li>We don't collect location, contacts, health data or your photo library.</li>
     </ul>
@@ -149,16 +166,18 @@ th{background:var(--soft);font-weight:800}
     <h3>Your choices</h3>
     <ul>
       <li><b>Export:</b> Profile → Your data → Export my data gives you a copy of everything bateekh saved.</li>
-      <li><b>Delete:</b> Profile → Your data → Delete everything removes it all from your phone, and your leaderboard entry from our servers. Deleting the app also removes everything on the phone.</li>
+      <li><b>Stop sharing scan data:</b> Profile → Privacy and data → Share anonymous scan data. Turning it off also deletes what your phone already sent.</li>
+      <li><b>Stop emails:</b> Profile → Get updates from bateekh → Stop emails, or the unsubscribe link in any email.</li>
+      <li><b>Delete:</b> Profile → Your data → Delete everything removes it all from your phone, and your updates sign-up, scan data and leaderboard entry from our servers. Deleting the app removes everything on the phone, but not what is on our servers, so use Delete everything first or email us.</li>
       <li><b>Go offline:</b> switch off "Use the internet for lookups" and nothing leaves your phone.</li>
-      <li><b>Ask us:</b> email <a href="mailto:support@getbateekh.com">support@getbateekh.com</a> to access, correct or delete leaderboard data, or with any privacy question. We reply within 30 days.</li>
+      <li><b>Ask us:</b> email <a href="mailto:support@getbateekh.com">support@getbateekh.com</a> to access, correct or delete your data, or with any privacy question. We reply within 30 days.</li>
     </ul>
 
     <h3>Children</h3>
-    <p>bateekh is for a general audience and doesn't ask for anyone's age. The only thing a child could share with us is a leaderboard nickname, so we ask that they don't use their real name. A parent can delete it as described above.</p>
+    <p>bateekh is for a general audience and doesn't ask for anyone's age. Children shouldn't sign up for email updates, and we ask that they don't use their real name as a leaderboard nickname. A parent can delete either as described above, and can turn off anonymous scan data in Profile.</p>
 
     <h3>Security and storage</h3>
-    <p>Your data is protected by your phone's own security. Leaderboard data is held by our hosting provider, Supabase, in Sydney, Australia. It is kept while you play and deleted when you remove yourself. Only our own server functions can read or change it.</p>
+    <p>Your data is protected by your phone's own security. Updates sign-ups, anonymous scan data and leaderboard data are held by our hosting provider, Supabase, in Sydney, Australia. The app can only add or remove its own entries through our server functions; it can't read anyone's data. Sign-ups are kept until you stop emails. Scan data is kept for up to 3 years and then deleted. Leaderboard data is kept while you play.</p>
 
     <h3>Changes</h3>
     <p>If this policy changes, we'll update the date at the top and say what changed in the app's release notes.</p>
@@ -212,7 +231,8 @@ const faq = [
   ['How do I cancel bateekh+?', 'For the current demo: Profile → bateekh+ → End demo subscription. If paid plans are added, you’ll manage them in your App Store or Google Play subscriptions.'],
   ['How do streaks, XP and challenges work?', 'Scanning, playing Catch the Halal or finishing a challenge keeps your streak going. Each streak day adds 10% XP, up to 50%. There are three new challenges every day; finish all three for a bonus one.'],
   ['How do I turn reminders on or off?', 'Profile → Reminders. They’re set on your phone, and there are at most two a day.'],
-  ['How do I delete my data?', 'Profile → Your data → Delete everything. It removes everything bateekh saved on your phone, and your name and scores from the Catch the Halal leaderboard. Deleting the app also removes everything on the phone.'],
+  ['How do I delete my data?', 'Profile → Your data → Delete everything. It removes everything bateekh saved on your phone, plus your email sign-up, your anonymous scan data and your leaderboard entry from our servers.'],
+  ['Does bateekh collect my scans?', 'Only as anonymous scan data: the product, brand and result, with no name or email. You can turn it off in Profile → Privacy and data, which also deletes what your phone already sent.'],
   ['Does bateekh work offline?', 'Yes for the halal rules, the boycott list, the ingredient guide, reading a label from a photo, Travel mode, your pantry and lists. Looking up a new barcode needs the internet.'],
   ['Can I choose how strict the halal check is?', 'Yes: Profile → Halal settings. Choose Standard or Strict, whether all seafood or only fish is halal for you, and how to treat insect-based ingredients like carmine (E120) and shellac (E904). Every result updates straight away.'],
   ['Who is bateekh for?', 'Anyone who wants to know what’s in their food: Muslims checking halal, people who boycott, and anyone who reads labels. It’s available in English, Arabic, Urdu, Malay, Indonesian and Turkish.'],
@@ -221,7 +241,7 @@ const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>
 document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><div><p>${esc(a)}</p></div></details>`).join('');
 
 const hero = {
-  privacy: ['Your scans stay on your phone.', 'bateekh has no accounts, no ads, no analytics and no tracking. It goes online only to look up a product, and you can switch that off.'],
+  privacy: ['Your privacy, plainly.', 'bateekh has no accounts, no ads and no tracking. It goes online to look up products and, unless you turn it off, to share anonymous scan data. You can switch both off.'],
   support: ['How can we help?', 'Answers to common questions about bateekh, and how to reach us.'],
 };
 function show() {

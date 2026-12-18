@@ -10,10 +10,11 @@ import { niceError } from '../errors';
 import { scanBarcode, scanSample } from '../scan';
 import { DEMO, SAMPLES } from '../demo';
 import { Icon } from '../components/Icon';
-import { Pal, Slice, type Mood } from '../components/Pal';
+import { Pal, type Mood } from '../components/Pal';
 import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
 import { BONUS_XP, CHALLENGE_XP, charById, streakBonus } from '../game';
 import { formatMoney } from '../money';
+import { CommunityPutBack } from '../components/CommunityPutBack';
 import { marketName } from '../markets';
 import { MysteryPal } from '../catch/Mystery';
 import type { Nav } from '../nav';
@@ -243,16 +244,7 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </Section>
       )}
 
-      {st.keptTotal > 0 && (
-        <Card tint={colors.redCard}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Slice size={30} />
-            <T v="label" style={{ color: colors.ink }}>{t('Estimated value put back')}</T>
-          </View>
-          <T v="h1">{formatMoney(st.keptTotal, st.currency)}</T>
-          <T v="small" style={{ color: colors.ink }}>{t('From the prices you confirmed when putting products back. Not money saved.')}</T>
-        </Card>
-      )}
+      <CommunityPutBack />
     </Screen>
   );
 }

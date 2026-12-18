@@ -4,6 +4,9 @@ import * as WebBrowser from 'expo-web-browser';
 import { PRIVACY_URL, SUPPORT_URL } from '../config';
 import * as Game from '../catch/board';
 import { remindersSupported } from '../reminders';
+import { forgetInsights } from '../api/insights';
+import { unsubscribe } from '../api/updates';
+import { CommunityPutBack } from '../components/CommunityPutBack';
 import { Icon } from '../components/Icon';
 // Profile: everything about you and this phone. Preferences, household, your data, sources and
 // your pal. Nothing here needs an account.
@@ -18,7 +21,7 @@ import { CHARITY_NAME, DONATION_PERCENT } from '../config';
 import { deleteHouseholdProfile, exportData, householdProfiles, saveHouseholdProfile, type HouseholdProfile } from '../db/repo';
 import { niceError } from '../errors';
 import { FLAGS } from '../flags';
-import { BADGES, charById } from '../game';
+import { BADGES, charById, xpFor } from '../game';
 import { dictionaryInfo } from '../ingredients/dictionary';
 import { LANGS, t } from '../i18n';
 import { MARKETS, marketName } from '../markets';
@@ -72,11 +75,22 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
       </Pressable>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pal size={64} mood="happy" char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="h3">{ch.name}</T>
-            <T v="small">{t('Level {n}', { n: st.level })} · {t('{a} of {b} badges', { a: st.badges.filter((b) => BADGES.some((x) => x.id === b)).length, b: BADGES.length })}</T>
+        {/* Looks like something to open: tinted card, level bar and a clear "Open" button. */}
+        <Card tint={colors.greenBg} style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pal size={64} mood="happy" char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} label={ch.name} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T v="label">{t('Your pal')}</T>
+              <T v="h3">{ch.name}</T>
+              <T v="small">{t('Level {n}', { n: st.level })} · {t('{a} of {b} badges', { a: st.badges.filter((b) => BADGES.some((x) => x.id === b)).length, b: BADGES.length })}</T>
+              <View style={{ height: 8, borderRadius: 99, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line, overflow: 'hidden' }}>
+                <View style={{ height: '100%', width: `${Math.round(Math.min(1, Math.max(0, (st.xp - xpFor(st.level)) / Math.max(1, xpFor(st.level + 1) - xpFor(st.level)))) * 100)}%`, backgroundColor: colors.green }} />
+              </View>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.ink, borderRadius: 99, paddingHorizontal: 16, minHeight: 44 }}>
+            <T v="bodyBold" style={{ color: colors.cream }}>{t('Dress up, unlock pals & badges')}</T>
+            <Icon name="chevron" size={18} color={colors.cream} />
           </View>
         </Card>
       </Pressable>
@@ -153,9 +167,27 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
       </Card>
       <T v="small">{t('Text size, bold text and reduced motion follow your phone’s settings.')}</T>
 
+      <T v="label">{t('Stay in touch')}</T>
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row icon="mail" title={t('Get updates from bateekh')} detail={st.updates ? st.updates.email : t('News and offers by email')} onPress={() => nav.go({ name: 'updates' })} />
+      </Card>
+
       <T v="label">{t('Privacy and data')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
         <Row icon="offline" title={t('Use the internet for lookups')} toggle={{ value: st.network, onChange: st.setNetwork }} />
+        <Divider />
+        <Row
+          icon="stack"
+          title={t('Share anonymous scan data')}
+          toggle={{
+            value: st.shareScans,
+            onChange: (on: boolean) => {
+              st.setShareScans(on);
+              // Turning it off also removes what this phone already sent.
+              if (!on) void forgetInsights();
+            },
+          }}
+        />
         <Divider />
         <Row icon="box" title={t('Your data')} detail={t('Export or delete')} onPress={() => nav.go({ name: 'data' })} />
         <Divider />
@@ -165,9 +197,10 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Divider />
         <Row icon="chat" title={t('Help and support')} onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL).catch(() => st.say(t('Couldn’t open the page. It’s at {x}', { x: SUPPORT_URL })))} />
       </Card>
-      <T v="small">{t('When lookups are off, nothing leaves your phone. Your scans, lists and pal are stored on this phone only. There is no account and nothing syncs.')}</T>
+      <T v="small">{t('Your scans, lists and pal are stored on this phone. Anonymous scan data tells bateekh which products were scanned and their results, with no name or email, to improve the app. Turning it off removes what this phone sent. When lookups are off, nothing leaves your phone.')}</T>
 
       <T v="label">{t('Impact')}</T>
+      <CommunityPutBack />
       <Card>
         {st.keptTotal > 0 ? (
           <T v="bodyBold">{t('Estimated value put back: {x}', { x: formatMoney(st.keptTotal, st.currency) })}</T>
@@ -321,6 +354,9 @@ export function DataScreen({ nav }: { nav: Nav }) {
       }
       await Game.clearLocal();
     } catch {}
+    // Also remove the email sign-up and this phone's anonymous scan data from bateekh's server.
+    if (!(await unsubscribe())) leftBoard = false;
+    if (!(await forgetInsights())) leftBoard = false;
     st.resetLocal();
     setConfirming(false);
     setMsg(leftBoard ? t('Everything bateekh stored on this phone has been deleted.') : t('Everything on this phone has been deleted. bateekh couldn’t reach the leaderboard to remove your name; email support@getbateekh.com and we’ll remove it.'));

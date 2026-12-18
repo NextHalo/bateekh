@@ -28,7 +28,7 @@ type Mode = 'barcode' | 'brand' | 'ingredient';
 type Failure = { kind: 'not-found' | 'offline' | 'timeout' | 'throttled' | 'service' | 'disabled'; barcode: string | null };
 
 const FAIL_TEXT: Record<Failure['kind'], string> = {
-  'not-found': 'Open Food Facts doesn’t have this product yet. You can add it by hand from the label.',
+  'not-found': 'This product isn’t in the database yet. Take a photo of the ingredients and bateekh will check them.',
   offline: 'No connection right now. Retry, save it for later, or add it by hand.',
   timeout: 'The product database took too long to answer. Retry, save it for later, or add it by hand.',
   throttled: 'The product database asked us to slow down. Wait a minute and retry, or save it for later.',
@@ -250,7 +250,14 @@ export function ScanScreen({ nav, mode: initialMode, bulk: initialBulk }: { nav:
             {failure.barcode && failure.kind !== 'not-found' && (
               <Btn label={t('Save for later')} kind="secondary" onPress={() => { st.addPending(failure.barcode!, failure.kind); setMessage(t('Saved. Find it on Home under “Waiting to check”.')); setFailure(null); }} />
             )}
-            <Btn label={failure.kind === 'not-found' ? t('Add it from the label') : t('Add it by hand')} icon="edit" kind={failure.kind === 'not-found' ? 'green' : 'secondary'} onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined })} />
+            {failure.kind === 'not-found' ? (
+              <>
+                <Btn label={t('Scan the ingredients')} icon="camera" kind="green" onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined, photo: true })} />
+                <Btn label={t('Type them instead')} icon="edit" kind="secondary" small onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined })} />
+              </>
+            ) : (
+              <Btn label={t('Add it by hand')} icon="edit" kind="secondary" onPress={() => nav.replace({ name: 'manual', barcode: failure.barcode ?? undefined })} />
+            )}
             {!DEMO && <Btn label={t('Scan again')} icon="scan" kind="secondary" small onPress={resume} />}
           </View>
         )}

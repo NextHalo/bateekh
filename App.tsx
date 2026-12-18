@@ -40,6 +40,7 @@ import { NewPasswordScreen } from './src/screens/NewPasswordScreen';
 import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { OwnerScreen } from './src/screens/OwnerScreen';
 import { TechCompanyScreen, TechScreen } from './src/screens/TechScreen';
+import { UpdatesScreen } from './src/screens/UpdatesScreen';
 import { InboxScreen } from './src/screens/InboxScreen';
 import { AskScreen } from './src/screens/AskScreen';
 import { ReceiptScreen, ReceiptsScreen } from './src/screens/ReceiptScreen';
@@ -76,6 +77,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'share': return <ShareScreen nav={nav} id={route.id} />;
     case 'recap': return <RecapShareScreen nav={nav} />;
     case 'guide': return <GuideScreen nav={nav} />;
+    case 'updates': return <UpdatesScreen nav={nav} />;
     case 'tech': return <TechScreen nav={nav} query={route.query} category={route.category} />;
     case 'techCompany': return <TechCompanyScreen nav={nav} company={route.company} />;
     case 'halalSettings': return <HalalSettingsScreen nav={nav} />;

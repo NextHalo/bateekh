@@ -28,6 +28,7 @@ import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
 import { networkAllowed, setNetworkAllowed } from './net';
+import { flush as flushInsights, logPutBack, logScan, setInsights } from './api/insights';
 import { getDb, type SqlDriver } from './db';
 import { migrateLegacy } from './db/migrateLegacy';
 import { refreshWatched, unreadCount } from './watch';
@@ -58,6 +59,11 @@ interface Saved {
   rewarded: string[];
   /** "Use the internet for lookups" setting. */
   network: boolean;
+  /** Send anonymous scan data to bateekh (on unless turned off in Profile). */
+  shareScans: boolean;
+  /** "Get updates from bateekh" sign-up on this phone, and whether we've asked once already. */
+  updates: { name: string; email: string } | null;
+  updatesAsked: boolean;
   /** Open Food Facts country tag for online search and price context, e.g. "en:australia". null = all markets. */
   market: string | null;
   /** Brands followed from Explore (shown there for quick access). */
@@ -116,6 +122,9 @@ const initial: Saved = {
   pending: [],
   rewarded: [],
   network: true,
+  shareScans: true,
+  updates: null,
+  updatesAsked: false,
   market: null,
   followed: [],
   dietary: [],
@@ -181,6 +190,9 @@ interface Store extends Saved {
   addPending: (barcode: string, reason: string) => void;
   removePending: (barcode: string) => void;
   setNetwork: (on: boolean) => void;
+  setShareScans: (on: boolean) => void;
+  setUpdates: (u: { name: string; email: string } | null) => void;
+  markUpdatesAsked: () => void;
   setMarket: (m: string | null) => void;
   startTravel: (dest: string, days: number | null) => void;
   endTravel: () => void;
@@ -319,6 +331,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
 
   useEffect(() => setNetworkAllowed(state.network), [state.network]);
+  // Anonymous scan data follows the Profile switch; anything queued offline is sent when back online.
+  useEffect(() => {
+    setInsights(state.shareScans, { market: state.market, lang: state.lang });
+    if (state.shareScans && state.network) void flushInsights();
+  }, [state.shareScans, state.network, state.market, state.lang]);
 
   // Watched products: check what's due once the app has loaded (and when lookups are turned back on).
   useEffect(() => {
@@ -493,6 +510,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     finishOnboarding: () => setState((s) => ({ ...s, onboarded: true })),
 
     addScan: (r) => {
+      void logScan(r);
       setState((s) => {
         // Rewards are for distinct products: scanning the same thing again gives no XP.
         const key = productKey(r);
@@ -543,6 +561,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (g.history.reduce((a, h) => a + (h.kept ?? 0), 0) >= 50) g = awardIn(g, 'kept50');
         return g;
       });
+      if (r.kind !== 'demo') void logPutBack(amount, b.name, r.barcode); // the community total
       if (dbRef.current) {
         setKept(dbRef.current, id, amount).catch(() => {});
         if (obs) addPrice(dbRef.current, { productKey: productKeyOf(r), amountMinor: obs.amountMinor, currency: obs.currency, packQuantity: obs.packQuantity, packUnit: obs.packUnit, place: obs.place, observedOn: obs.date, source: 'open-prices', confirmed: true }).catch(() => {});
@@ -579,6 +598,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addPending: (barcode, reason) => setState((s) => ({ ...s, pending: [{ barcode, at: Date.now(), reason }, ...s.pending.filter((p) => p.barcode !== barcode)].slice(0, 50) })),
     removePending: (barcode) => setState((s) => ({ ...s, pending: s.pending.filter((p) => p.barcode !== barcode) })),
     setNetwork: (on) => setState((s) => ({ ...s, network: on })),
+    setShareScans: (on) => setState((s) => ({ ...s, shareScans: on })),
+    setUpdates: (u) => setState((s) => ({ ...s, updates: u, updatesAsked: true })),
+    markUpdatesAsked: () => setState((s) => ({ ...s, updatesAsked: true })),
     // Picking a market by hand while travelling ends the trip without restoring the old market.
     setMarket: (m) => setState((s) => ({ ...s, market: m, travel: null })),
     startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),

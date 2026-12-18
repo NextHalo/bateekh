@@ -37,8 +37,20 @@ const STATE_LOOK = {
 } as const;
 
 const openWeb = (u: string | null | undefined) => {
-  if (u && /^https?:\/\//i.test(u)) Linking.openURL(u);
+  if (u && /^https?:\/\//i.test(u)) Linking.openURL(u).catch(() => {});
 };
+/** Drop tracking and cache-view bits some list links carry (e.g. "?cf-view"), which some sites refuse. */
+export const cleanSource = (u: string): string => {
+  try {
+    const x = new URL(u);
+    for (const k of [...x.searchParams.keys()]) if (/^(cf-view|utm_.*|fbclid|gclid|ref)$/i.test(k)) x.searchParams.delete(k);
+    return x.toString().replace(/\?$/, '');
+  } catch {
+    return u;
+  }
+};
+/** The Internet Archive's saved copy, for articles that have moved, closed or block visitors. */
+export const archiveOf = (u: string) => `https://web.archive.org/web/2024/${cleanSource(u)}`;
 const when = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleDateString() : t('date unknown'));
 const marketName = (tag: string | null | undefined) => (tag ? tag.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ') : null);
 
@@ -102,6 +114,8 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
           </Tile>
         </View>
 
+        {hv.verdict === 'unknown' && r.kind !== 'demo' && <ScanLabelPrompt r={r} unsure={hv.unsure} nav={nav} />}
+
         <PrimaryAction r={r} a={a} nav={nav} />
 
         {b.state === 'listed' && <WhyBoycotted m={b} nav={nav} />}
@@ -111,6 +125,7 @@ export function ResultScreen({ nav, id }: { nav: Nav; id: string }) {
         {r.health && <HealthCard h={r.health} nav={nav} />}
         {!a && isNonFood(r) && <NonFoodCard r={r} />}
         {b.state !== 'listed' && <BoycottCard m={b} />}
+        {st.rewarded.length >= 3 && !st.updates && !st.updatesAsked && r.kind !== 'demo' && st.history[0]?.id === r.id && <UpdatesAsk nav={nav} />}
         {r.barcode && !r.barcode.startsWith('demo-') && st.db && <WatchToggle r={r} nav={nav} />}
         {r.community.length > 0 && <CommunityCard r={r} />}
         <T v="label">{t('More about this product')}</T>
@@ -221,9 +236,14 @@ function WhyBoycotted({ m, nav }: { m: BoycottMatch; nav: Nav }) {
         </View>
       )}
       {e.u ? (
-        <Pressable accessibilityRole="link" onPress={() => openWeb(e.u)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Read the source')}</T>
-        </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 }}>
+          <Pressable accessibilityRole="link" onPress={() => openWeb(cleanSource(e.u!))} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Read the source')}</T>
+          </Pressable>
+          <Pressable accessibilityRole="link" accessibilityHint={t('Opens a saved copy on the Internet Archive')} onPress={() => openWeb(archiveOf(e.u!))} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Won’t open? Saved copy')}</T>
+          </Pressable>
+        </View>
       ) : null}
       <T v="small" style={{ color: colors.muted }}>
         {personal ? t(m.list!.name) : t('From the Tech for Palestine boycott list.') + (m.list?.date ? ' · ' + t('copy from {d}', { d: when(m.list.date) }) : '')}
@@ -305,12 +325,6 @@ function HalalCard({ r, h, listed, lens, onRetry, nav, details }: { r: ScanRecor
       )}
       {/* The banner above already says this in the original look; only repeat it on the standalone card. */}
       {(!details || h.reasons.length === 0) && <T>{sub}</T>}
-      {h.verdict === 'unknown' && h.unsure === 'no-ingredients' && r.kind !== 'demo' && (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}><Btn small icon="camera" label={t('Take a photo')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined, photo: true })} /></View>
-          <View style={{ flex: 1 }}><Btn small kind="secondary" icon="edit" label={t('Type them')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} /></View>
-        </View>
-      )}
       {shown.length > 0 && (
         <View style={{ gap: 8 }}>
           {h.verdict === 'certified' && <T v="bodyBold">{t('Without the label, these would be doubtful:')}</T>}
@@ -514,6 +528,48 @@ function SaveButton({ r, nav }: { r: ScanRecord; nav: Nav }) {
 }
 
 /** One clear next step: finish an incomplete check, otherwise save or add to a list. */
+/** Asked once, after a few scans: join the email list. "No thanks" means it's never shown again. */
+function UpdatesAsk({ nav }: { nav: Nav }) {
+  const st = useStore();
+  return (
+    <Card tint={colors.goldBg} style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pal size={52} mood="excited" char={st.char} worn={st.worn} extra={st.extra} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="h3">{t('Enjoying bateekh?')}</T>
+          <T v="small">{t('Get new features, Ramadan specials and offers by email.')}</T>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}><Btn small icon="mail" label={t('Sign me up')} onPress={() => { st.markUpdatesAsked(); nav.go({ name: 'updates' }); }} /></View>
+        <View style={{ flex: 1 }}><Btn small kind="secondary" label={t('No thanks')} onPress={st.markUpdatesAsked} /></View>
+      </View>
+    </Card>
+  );
+}
+
+/** When bateekh can't decide, the answer is on the pack: ask for a photo of the ingredients. */
+function ScanLabelPrompt({ r, unsure, nav }: { r: ScanRecord; unsure: HalalResult['unsure']; nav: Nav }) {
+  const edit = r.kind === 'brand' ? {} : { editId: r.id, barcode: r.barcode ?? undefined };
+  return (
+    <Card tint={colors.greenBg} style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Icon name="camera" size={28} color={colors.ink} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="h3">{t('Scan the ingredients')}</T>
+          <T v="small">
+            {unsure === 'incomplete'
+              ? t('The list we have looks cut off. Take a photo of the ingredients on the pack and bateekh will check every one.')
+              : t('Take a photo of the ingredients on the pack and bateekh will give you an answer in seconds.')}
+          </T>
+        </View>
+      </View>
+      <Btn kind="green" icon="camera" label={t('Scan the ingredients')} onPress={() => nav.go({ name: 'manual', ...edit, photo: true })} />
+      <Btn small kind="secondary" icon="edit" label={t('Type them instead')} onPress={() => nav.go({ name: 'manual', ...edit })} />
+    </Card>
+  );
+}
+
 function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof assessmentOf>; nav: Nav }) {
   const st = useStore();
   const key = productKeyOf(r);
@@ -522,7 +578,7 @@ function PrimaryAction({ r, a, nav }: { r: ScanRecord; a: ReturnType<typeof asse
     if (st.db) pantryItemFor(st.db, key).then((x) => setInPantry(!!x));
   }, [key, st.db, st.dataVersion]);
   // Only when the ingredient text itself is cut off; a missing list has its own button on the verdict card.
-  const incomplete = !!a && halalOf(r).unsure === 'incomplete' && r.kind !== 'demo';
+  const incomplete = false; // the Scan the ingredients card above covers a cut-off list
   async function addToList() {
     if (!st.db) return;
     const ls = await allLists(st.db);
