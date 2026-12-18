@@ -15,7 +15,11 @@ import { getLang, t } from '../i18n';
 import type { Nav } from '../nav';
 import { NetError } from '../net';
 import { useStore } from '../store';
-import { colors } from '../theme';
+import { colors, isDark } from '../theme';
+
+// The play area is always a light, sunny scene, so text drawn on it stays dark in dark mode too.
+const SCENE_INK = colors.onFill;
+const SCENE_GREEN = '#2E7D3A';
 
 const BOSS = [require('../../assets/game/boss1.png'), require('../../assets/game/boss2.png'), require('../../assets/game/boss3.png')];
 type Phase = 'start' | 'play' | 'paused' | 'over';
@@ -283,7 +287,7 @@ export function GameScreen({ nav }: { nav: Nav }) {
               />
             )}
             {game?.pops.map((p) => (
-              <T key={p.id} v="h3" style={[s.pop, { left: p.x - 60, top: p.y - 14, opacity: Math.max(0, p.t), color: p.good ? colors.halalText : '#e8434f' }]}>
+              <T key={p.id} v="h3" style={[s.pop, { left: p.x - 60, top: p.y - 14, opacity: Math.max(0, p.t), color: p.good ? SCENE_GREEN : '#e8434f' }]}>
                 {p.good ? p.text : t('Not halal!')}
               </T>
             ))}
@@ -293,8 +297,8 @@ export function GameScreen({ nav }: { nav: Nav }) {
             <View style={s.overlay}>
               <T v="h1" style={{ textAlign: 'center' }}>{t('Ready, pal?')}</T>
               <View style={s.rules}>
-                <T v="small" style={[s.rule, { backgroundColor: '#cdeccf' }]}>{t('Catch: dates, apple, milk, bread, rice')}</T>
-                <T v="small" style={[s.rule, { backgroundColor: '#ffd3d6' }]}>{t('Dodge: wine, beer, pork')}</T>
+                <T v="small" style={[s.rule, { backgroundColor: '#cdeccf', color: SCENE_INK }]}>{t('Catch: dates, apple, milk, bread, rice')}</T>
+                <T v="small" style={[s.rule, { backgroundColor: '#ffd3d6', color: SCENE_INK }]}>{t('Dodge: wine, beer, pork')}</T>
                 <T v="small" style={[s.rule, { backgroundColor: colors.ink, color: colors.cream }]}>{t('Dodge The Fake Peacekeeper!')}</T>
               </View>
               <T v="small" style={{ textAlign: 'center', maxWidth: 300 }}>{t('Drag to move. A streak of 5 doubles your points. Every 15–20 seconds The Fake Peacekeeper drops in, angrier each time. If he lands on you, the game ends.')}</T>
@@ -343,7 +347,7 @@ export function GameScreen({ nav }: { nav: Nav }) {
           <View style={{ flex: 1, gap: 4 }}>
             <T v="h3" style={{ color: colors.cream }}>{t('This month’s 1-of-1 pal')}</T>
             <T v="small" style={{ color: colors.cream }}>{t('Finish #1 when the month ends to unlock a one-of-a-kind golden pal. Only the winner ever gets it.')}</T>
-            {ends && <T v="small" style={{ color: '#ffd166' }}>{t('Ends in {n} days', { n: ends })}</T>}
+            {ends && <T v="small" style={{ color: isDark ? '#8A5A00' : '#ffd166' }}>{t('Ends in {n} days', { n: ends })}</T>}
           </View>
         </View>
 
@@ -393,9 +397,9 @@ const s = StyleSheet.create({
   sky: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#ffefd2' },
   sun: { position: 'absolute', top: 36, width: 68, height: 68, borderRadius: 34, backgroundColor: '#ffd166' },
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#7cc576', borderTopWidth: 3, borderTopColor: colors.ink },
-  label: { fontSize: 12, lineHeight: 14, color: colors.ink, backgroundColor: 'rgba(255,246,229,.8)', paddingHorizontal: 3, borderRadius: 4, marginTop: -2 },
+  label: { fontSize: 12, lineHeight: 14, color: SCENE_INK, backgroundColor: 'rgba(255,246,229,.8)', paddingHorizontal: 3, borderRadius: 4, marginTop: -2 },
   pop: { position: 'absolute', width: 120, textAlign: 'center' },
-  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(255,246,229,.92)', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 10 },
+  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: isDark ? 'rgba(23,26,22,.94)' : 'rgba(255,246,229,.92)', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 10 },
   rules: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   rule: { borderWidth: 2.5, borderColor: colors.ink, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: 'hidden' },
   big: { fontSize: 56, lineHeight: 62, fontWeight: '700' },
