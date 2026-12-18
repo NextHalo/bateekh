@@ -50,7 +50,7 @@ interface Entity {
   claims?: Record<string, any[]>;
 }
 
-async function getEntities(ids: string[], lang: string, props: string, signal?: AbortSignal): Promise<Record<string, Entity>> {
+export async function getEntities(ids: string[], lang: string, props: string, signal?: AbortSignal): Promise<Record<string, Entity>> {
   const out: Record<string, Entity> = {};
   for (let i = 0; i < ids.length; i += 50) {
     const params = new URLSearchParams({ action: 'wbgetentities', ids: ids.slice(i, i + 50).join('|'), props, languages: `${lang}|en`, format: 'json', origin: '*' });

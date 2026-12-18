@@ -1308,6 +1308,11 @@ const R: Record<string, Row> = {
   'Other': { ar: 'أخرى', ur: 'دیگر', ms: 'Lain-lain', id: 'Lainnya', tr: 'Diğer' },
   'See all {n}': { ar: 'عرض الكل ({n})', ur: 'سب {n} دیکھیں', ms: 'Lihat semua {n}', id: 'Lihat semua {n}', tr: '{n} sonucun tümünü gör' },
   '1 alternative': { ar: 'بديل واحد', ur: '1 متبادل', ms: '1 alternatif', id: '1 alternatif', tr: '1 alternatif' },
+  'Logos from Wikidata and Wikimedia Commons, where available.': { ar: 'الشعارات من ويكي بيانات وويكيميديا كومنز، عند توفرها.', ur: 'لوگو، جہاں دستیاب ہوں، وکی ڈیٹا اور وکی میڈیا کامنز سے۔', ms: 'Logo daripada Wikidata dan Wikimedia Commons, jika ada.', id: 'Logo dari Wikidata dan Wikimedia Commons, jika tersedia.', tr: 'Logolar, varsa Wikidata ve Wikimedia Commons’tan.' },
+  'Added by bateekh': { ar: 'أضافها bateekh', ur: 'bateekh نے شامل کیا', ms: 'Ditambah oleh bateekh', id: 'Ditambahkan oleh bateekh', tr: 'bateekh ekledi' },
+  'Includes': { ar: 'يشمل', ur: 'اس میں شامل', ms: 'Termasuk', id: 'Termasuk', tr: 'Şunları kapsar' },
+  'bateekh added this one itself. It isn’t from the Tech for Palestine list.': { ar: 'أضاف bateekh هذه الشركة بنفسه، وهي ليست من قائمة Tech for Palestine.', ur: 'اسے bateekh نے خود شامل کیا ہے۔ یہ Tech for Palestine کی فہرست سے نہیں ہے۔', ms: 'bateekh menambah yang ini sendiri. Ia bukan daripada senarai Tech for Palestine.', id: 'bateekh menambahkan yang ini sendiri. Ini bukan dari daftar Tech for Palestine.', tr: 'Bunu bateekh kendisi ekledi. Tech for Palestine listesinden değil.' },
+  'Social media': { ar: 'وسائل التواصل', ur: 'سوشل میڈیا', ms: 'Media sosial', id: 'Media sosial', tr: 'Sosyal medya' },
 };
 
 export const V2: Record<string, Record<string, string>> = { ar: {}, ur: {}, ms: {}, id: {}, tr: {} };

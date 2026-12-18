@@ -69,3 +69,9 @@ No other runtime dependencies were added.
 2. Open Food Facts taxonomy extract — permission obtained (2026-12-17). Attribution to Open Food Facts contributors (ODbL) is kept in the app.
 3. HalalLens — no published API terms found; kept off by default.
 4. Planned but not yet evaluated: PaddleOCR (Apache-2.0 code; check model weights separately), llama.rn (MIT), Qwen3-0.6B-GGUF (check model licence, revision and SHA-256 before any download is enabled).
+
+## bateekh's own entries in Tech & apps
+
+`BATEEKH_PICKS` in `src/tech.ts` holds entries the owner added (currently Meta, with Wahda as the alternative). They are pinned first and shown as "Added by bateekh", never credited to Tech for Palestine.
+
+Logos in Tech & apps come from Wikidata (P154) and Wikimedia Commons. A logo is only used when the Wikidata item's official website (P856) matches the website on the list. The answer is kept on the phone for 30 days.

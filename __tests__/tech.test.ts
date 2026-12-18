@@ -4,6 +4,7 @@ import { safeLink, searchTech, TECH, TECH_CATEGORIES } from '../src/tech';
 
 test('bundled tech list loads, one entry per company', () => {
   expect(TECH.length).toBeGreaterThan(150);
+  expect(TECH.filter((c) => !c.by).length).toBe(197);
   const names = TECH.map((c) => c.n.toLowerCase());
   expect(new Set(names).size).toBe(names.length);
   expect(TECH.find((c) => c.n === 'Wix')?.c.length).toBeGreaterThan(1); // listed under two categories, merged
@@ -11,7 +12,7 @@ test('bundled tech list loads, one entry per company', () => {
 
 test('search finds by start of name first, then inside the name', () => {
   expect(searchTech('wix')[0].n).toBe('Wix');
-  expect(searchTech('w').every((c) => c.n.toLowerCase().startsWith('w'))).toBe(true);
+  expect(searchTech('w').every((c) => [c.n, ...(c.aka ?? [])].some((x) => x.toLowerCase().startsWith('w')))).toBe(true);
   expect(searchTech('zzzz-not-a-company')).toEqual([]);
 });
 
@@ -25,4 +26,13 @@ test('only plain https links are opened', () => {
   expect(safeLink('http://example.com')).toBeNull();
   expect(safeLink('javascript:alert(1)')).toBeNull();
   expect(safeLink(null)).toBeNull();
+});
+
+test('Meta is first, credited to bateekh, found by its apps, with Wahda as the alternative', () => {
+  expect(TECH[0].n).toBe('Meta');
+  expect(TECH[0].by).toBe('bateekh');
+  expect(searchTech('insta')[0].n).toBe('Meta');
+  expect(searchTech('whatsapp')[0].n).toBe('Meta');
+  expect(TECH[0].a[0]).toMatchObject({ n: 'Wahda', w: 'https://wahda.com/' });
+  expect(TECH_CATEGORIES[0].id).toBe('Social');
 });

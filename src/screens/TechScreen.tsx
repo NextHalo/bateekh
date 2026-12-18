@@ -2,8 +2,9 @@
 // No barcodes here: people find a company by name or by category. Works offline (bundled list).
 import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { CompanyLogo } from '../components/CompanyLogo';
 import { Icon } from '../components/Icon';
-import { Card, Field, Header, Pill, Row, Screen, T } from '../components/ui';
+import { Card, Field, Header, Pill, Screen, T } from '../components/ui';
 import { t } from '../i18n';
 import type { Nav } from '../nav';
 import { safeLink, searchTech, TECH, TECH_CATEGORIES, TECH_CATEGORY_NAME, TECH_LIST } from '../tech';
@@ -44,20 +45,30 @@ export function TechScreen({ nav, query, category }: { nav: Nav; query?: string;
           </Card>
         ) : (
           <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-            {hits.map((c) => (
-              <Row
+            {hits.map((c, i) => (
+              <Pressable
                 key={c.n}
-                icon="flag"
-                title={c.n}
-                detail={c.a.length === 1 ? t('1 alternative') : c.a.length ? t('{n} alternatives', { n: c.a.length }) : t(TECH_CATEGORY_NAME[c.c[0]] ?? c.c[0])}
+                accessibilityRole="button"
+                accessibilityLabel={c.n}
                 onPress={() => nav.go({ name: 'techCompany', company: c.n })}
-              />
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 60 }, i > 0 && { borderTopWidth: 1.5, borderTopColor: colors.hairline }, pressed && { backgroundColor: colors.soft }]}
+              >
+                <CompanyLogo name={c.n} website={c.w} size={40} />
+                <View style={{ flex: 1 }}>
+                  <T v="bodyBold" numberOfLines={1}>{c.n}</T>
+                  <T v="small" numberOfLines={1}>
+                    {c.aka?.length ? c.aka.slice(0, 3).join(', ') : t(TECH_CATEGORY_NAME[c.c[0]] ?? c.c[0])}
+                    {c.a.length ? ' · ' + (c.a.length === 1 ? t('1 alternative') : t('{n} alternatives', { n: c.a.length })) : ''}
+                  </T>
+                </View>
+                <Icon name="chevron" size={18} color={colors.muted} />
+              </Pressable>
             ))}
           </Card>
         )}
 
         <T v="small" style={{ color: colors.muted }}>
-          {t('Source: {x}, copy from {d}. Used with permission.', { x: TECH_LIST.name, d: listDate() })}
+          {t('Source: {x}, copy from {d}. Used with permission.', { x: TECH_LIST.name, d: listDate() })} {t('Logos from Wikidata and Wikimedia Commons, where available.')}
         </T>
         <Pressable accessibilityRole="link" onPress={() => open(TECH_LIST.url)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <T v="small" style={{ textDecorationLine: 'underline' }}>{t('See the list on GitHub')}</T>
@@ -79,13 +90,16 @@ export function TechCompanyScreen({ nav, company }: { nav: Nav; company: string 
           <>
             <Card style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Pill label={'✕ ' + t('Listed')} bg={colors.haramBg} fg={colors.haramText} />
+                <Pill label={'✕ ' + (c.by === 'bateekh' ? t('Added by bateekh') : t('Listed'))} bg={colors.haramBg} fg={colors.haramText} />
                 {c.c.map((x) => <Pill key={x} label={t(TECH_CATEGORY_NAME[x] ?? x)} shadow={false} />)}
               </View>
-              <T v="h2">{c.n}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <CompanyLogo name={c.n} website={c.w} size={64} />
+                <T v="h2" style={{ flex: 1 }}>{c.n}</T>
+              </View>
               {c.d ? (
                 <>
-                  <T v="label">{t('Why it’s listed, in the list’s words')}</T>
+                  <T v="label">{c.by === 'bateekh' ? t('Includes') : t('Why it’s listed, in the list’s words')}</T>
                   <T>{c.d}</T>
                 </>
               ) : null}
@@ -113,7 +127,9 @@ export function TechCompanyScreen({ nav, company }: { nav: Nav; company: string 
               ))
             )}
             <T v="small" style={{ color: colors.muted }}>
-              {t('bateekh hasn’t checked these alternatives. Source: {x}, copy from {d}.', { x: TECH_LIST.name, d: listDate() })}
+              {c.by === 'bateekh'
+                ? t('bateekh added this one itself. It isn’t from the Tech for Palestine list.')
+                : t('bateekh hasn’t checked these alternatives. Source: {x}, copy from {d}.', { x: TECH_LIST.name, d: listDate() })}
             </T>
           </>
         )}
