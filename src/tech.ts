@@ -15,6 +15,8 @@ export interface TechCompany {
   by?: 'bateekh';
   /** Other names people search for, e.g. the company's apps. */
   aka?: string[];
+  /** A link to evidence, for bateekh's own entries. */
+  u?: string;
   c: string[];
   d: string;
   w: string | null;
@@ -33,7 +35,8 @@ export const BATEEKH_PICKS: TechCompany[] = [
     by: 'bateekh',
     aka: ['Facebook', 'Instagram', 'WhatsApp', 'Messenger', 'Threads'],
     c: ['Social'],
-    d: 'Facebook, Instagram, WhatsApp, Messenger and Threads.',
+    d: 'bateekh lists Meta for its ties to Israel, and because its algorithms and account bans have hidden what is happening to Muslims and Palestinians. Human Rights Watch documented systemic censorship of Palestine content on Instagram and Facebook in 2023.',
+    u: 'https://www.hrw.org/report/2023/12/21/metas-broken-promises/systemic-censorship-palestine-content-instagram-and',
     w: 'https://www.meta.com/',
     a: [{ n: 'Wahda', d: 'A Muslim-built app for messaging, social and community, with prayer times, qibla and Quran.', w: 'https://wahda.com/' }],
   },

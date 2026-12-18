@@ -99,8 +99,14 @@ export function TechCompanyScreen({ nav, company }: { nav: Nav; company: string 
               </View>
               {c.d ? (
                 <>
-                  <T v="label">{c.by === 'bateekh' ? t('Includes') : t('Why it’s listed, in the list’s words')}</T>
-                  <T>{c.d}</T>
+                  <T v="label">{c.by === 'bateekh' ? t('Why bateekh lists it') : t('Why it’s listed, in the list’s words')}</T>
+                  <T>{c.by === 'bateekh' ? t(c.d) : c.d}</T>
+                  {c.aka?.length ? <T v="small">{t('Includes: {x}', { x: c.aka.join(', ') })}</T> : null}
+                  {safeLink(c.u ?? null) && (
+                    <Pressable accessibilityRole="link" onPress={() => open(c.u!)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                      <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Read the Human Rights Watch report')}</T>
+                    </Pressable>
+                  )}
                 </>
               ) : null}
               {safeLink(c.w) && (
