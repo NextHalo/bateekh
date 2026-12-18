@@ -3,7 +3,7 @@ import { weekOf } from '../recap';
 // The phone's share sheet lists every installed app (Instagram, TikTok, Facebook, WhatsApp, Messages…).
 import * as Sharing from 'expo-sharing';
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Image, Pressable, Share, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { Pal, Slice } from '../components/Pal';
 import { Btn, Header, Screen, T } from '../components/ui';
@@ -46,6 +46,7 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
   const [fmt, setFmt] = useState<keyof typeof FORMATS>('story');
   const [busy, setBusy] = useState(false);
   const card = useRef<any>(null); // the native view that gets captured as an image
+  const [photoFailed, setPhotoFailed] = useState(false);
   if (!r) return <View style={{ flex: 1 }}><Header onBack={nav.back} /></View>;
 
   const done = () => {
@@ -75,6 +76,7 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
   const hs = verdictColours(hv, colors);
   const story = fmt === 'story';
   const listed = m.state === 'listed';
+  const photo = !photoFailed && r.imageUrl && /^https:\/\//.test(r.imageUrl) ? r.imageUrl : null;
 
   return (
     <View style={{ flex: 1 }}>
@@ -95,7 +97,17 @@ export function ShareScreen({ nav, id }: { nav: Nav; id: string }) {
             <T style={s.logo}>bateekh</T>
           </View>
           <View style={{ alignItems: 'center', gap: story ? 10 : 6 }}>
-            <Pal size={story ? 120 : 84} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
+            {photo ? (
+              // The product photo, so whoever sees the card knows what was scanned; the pal stands beside it.
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+                <View style={[s.photoBox, { width: story ? 132 : 74, height: story ? 132 : 74 }]}>
+                  <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" onError={() => setPhotoFailed(true)} accessibilityLabel={t('Product photo')} />
+                </View>
+                <Pal size={story ? 92 : 56} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
+              </View>
+            ) : (
+              <Pal size={story ? 120 : 84} mood={v.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
+            )}
             <T v="label" style={{ color: colors.muted, textAlign: 'center' }} numberOfLines={1}>{r.brand || t('I checked')}</T>
             <T style={[s.name, { fontSize: story ? 22 : 19 }]} numberOfLines={2}>{r.name}</T>
             <View style={[s.banner, { backgroundColor: BANNER_BG[v.tone] }]}>
@@ -156,6 +168,8 @@ const s = StyleSheet.create({
   opt: { flex: 1, minHeight: 44, borderRadius: 22, borderWidth: 2.5, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', boxShadow: `2px 2px 0px 0px ${colors.shadow}` },
   card: { backgroundColor: colors.cream, borderRadius: 24, borderWidth: 3, borderColor: colors.line, padding: 18, justifyContent: 'space-between', overflow: 'hidden' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
+  // Always white behind the photo: product shots are made on white, in light or dark mode.
+  photoBox: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 2.5, borderColor: colors.line, padding: 6, overflow: 'hidden', transform: [{ rotate: '-3deg' }], boxShadow: `3px 3px 0px 0px ${colors.shadow}` },
   logo: { fontFamily: font.display, fontSize: 22, color: colors.ink },
   name: { fontFamily: font.displayMed, color: colors.ink, textAlign: 'center' },
   verdict: { fontFamily: font.display, color: colors.ink, textAlign: 'center', lineHeight: 28 },

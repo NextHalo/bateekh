@@ -42,6 +42,8 @@ export type Route =
   | { name: 'game' }
   | { name: 'recap' }
   | { name: 'guide' }
+  | { name: 'tech'; query?: string; category?: string }
+  | { name: 'techCompany'; company: string }
   | { name: 'halalSettings' };
 
 export type PantrySegment = 'products' | 'lists' | 'history';

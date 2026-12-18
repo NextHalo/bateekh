@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { entriesFor, isDismissed, REASON_LABELS, setDismissed } from '../boycott';
 import { Icon } from '../components/Icon';
+import { searchTech, TECH } from '../tech';
 import { Slice } from '../components/Pal';
 import { Btn, Card, Field, Header, Pill, Row, Screen, T } from '../components/ui';
 import { niceError } from '../errors';
@@ -73,7 +74,9 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
   useEffect(() => () => ctl.current?.abort(), []);
 
   const show = (f: Filter) => filter === 'all' || filter === f;
-  const total = res ? res.products.length + res.brands.length + res.ingredients.length : 0;
+  // Tech companies have no barcodes: they come from the bundled tech list, matched by name.
+  const techHits = useMemo(() => (q.trim().length >= 2 ? searchTech(q) : []), [q]);
+  const total = res ? res.products.length + res.brands.length + res.ingredients.length + techHits.length : 0;
 
   async function goOnline() {
     ctl.current?.abort();
@@ -163,10 +166,20 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
             )}
             <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'guide' })}>
               <Card tint={colors.greenBg} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Icon name="book" size={26} />
+                <Icon name="book" size={26} color={colors.ink} />
                 <View style={{ flex: 1 }}>
                   <T v="bodyBold">{t('Ingredient guide')}</T>
                   <T v="small">{t('Every E-number and ingredient bateekh knows, A to Z. Works offline.')}</T>
+                </View>
+                <Icon name="chevron" size={18} color={colors.muted} />
+              </Card>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'tech' })}>
+              <Card tint={colors.haramBg} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Icon name="bolt" size={26} color={colors.ink} />
+                <View style={{ flex: 1 }}>
+                  <T v="bodyBold">{t('Tech & apps')}</T>
+                  <T v="small">{t('{n} tech companies on a boycott list, with apps to switch to.', { n: TECH.length })}</T>
                 </View>
                 <Icon name="chevron" size={18} color={colors.muted} />
               </Card>
@@ -215,6 +228,14 @@ export function ExploreScreen({ nav, q: initial }: { nav: Nav; q?: string }) {
                     }}
                   />
                 ))}
+              </Section>
+            )}
+            {res && show('brands') && techHits.length > 0 && (
+              <Section title={t('Tech & apps')}>
+                {techHits.slice(0, 5).map((c) => (
+                  <Row key={c.n} icon="flag" title={c.n} detail={t('Tech list')} onPress={() => { remember(); nav.go({ name: 'techCompany', company: c.n }); }} />
+                ))}
+                {techHits.length > 5 && <Row icon="search" title={t('See all {n}', { n: techHits.length })} onPress={() => nav.go({ name: 'tech', query: q.trim() })} />}
               </Section>
             )}
             {res && show('ingredients') && res.ingredients.length > 0 && (
