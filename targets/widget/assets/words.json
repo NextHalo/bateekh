@@ -1,0 +1,1329 @@
+{
+ "version": 1,
+ "moments": [
+  {
+   "id": "morning",
+   "from": 5,
+   "label": "GOOD MORNING",
+   "mood": "happy",
+   "lines": [
+    {
+     "id": "mo00",
+     "t": "New day, clean slate. Start with bismillah and go gently.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo01",
+     "t": "Good morning! You woke up today. That's already a gift.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo02",
+     "t": "Breathe in. Today doesn't need to be perfect to be good.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo03",
+     "t": "Start small: one kind word, one good intention, one glass of water.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo04",
+     "t": "Whatever yesterday was, today gets a fresh start.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo05",
+     "t": "Your intentions count before you've even begun. Make them good.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo06",
+     "t": "Be gentle with yourself this morning. You're still learning.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo07",
+     "t": "A good morning starts with gratitude. Name one thing.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo08",
+     "t": "You don't have to do everything today. Just the next right thing.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo09",
+     "t": "Smile at someone today. It costs nothing and means a lot.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo10",
+     "t": "Morning! Remember you're loved, even on slow days.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo11",
+     "t": "Today you can choose kindness, starting with how you talk to yourself.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo12",
+     "t": "Open the window, let some light in. You deserve a bright start.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo13",
+     "t": "You are more than your to-do list.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo14",
+     "t": "Take a moment before rushing. Allah's plan is bigger than your schedule.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo15",
+     "t": "Eat something good, drink some water, then take on the world.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo16",
+     "t": "Every morning is a little mercy. Make the most of this one.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo17",
+     "t": "Be the reason someone feels welcome today.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo18",
+     "t": "Progress, not perfection. Let's go.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo19",
+     "t": "Your best today might look different from yesterday. That's okay.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo20",
+     "t": "Say alhamdulillah for three small things before you check your phone.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo21",
+     "t": "Bring your whole heart to one thing today.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo22",
+     "t": "It's a good day to be patient, with others and with yourself.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo23",
+     "t": "Morning reminder: you can start again at any moment.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo24",
+     "t": "Fresh air, fresh thoughts. You've got this.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo25",
+     "t": "Let today be a little lighter than you expect.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo26",
+     "t": "Plan with hope. Trust Allah with the rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo27",
+     "t": "Kindness is a habit. Practise it early.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo28",
+     "t": "You're allowed to take today one step at a time.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo29",
+     "t": "Good things are being written for you. Keep going.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo30",
+     "t": "Begin with what you can control. Let go of what you can't.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo31",
+     "t": "Someone is glad you're in their life today.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo32",
+     "t": "Your heart knows what matters. Listen to it this morning.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo33",
+     "t": "Make your first choice of the day a kind one.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo34",
+     "t": "New morning, new chances to do good.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo35",
+     "t": "Be proud of how far you've come, then take one more step.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo36",
+     "t": "Don't carry yesterday's worries into today's light.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo37",
+     "t": "Today, try to leave every place a little better than you found it.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo38",
+     "t": "Rise slowly, think clearly, act kindly.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo39",
+     "t": "You are allowed to be both a work in progress and enough.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo40",
+     "t": "Say salaam first today. Peace spreads.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo41",
+     "t": "Gratitude turns what we have into enough.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo42",
+     "t": "Choose one thing to do really well today.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo43",
+     "t": "Morning light, gentle heart. Off you go.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo44",
+     "t": "You're doing better than you think.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo45",
+     "t": "Let your first thought be thanks.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo46",
+     "t": "A little effort every day becomes something beautiful.",
+     "kind": "pal"
+    },
+    {
+     "id": "mo47",
+     "t": "Start where you are. Use what you have. Do what you can.",
+     "kind": "pal"
+    }
+   ]
+  },
+  {
+   "id": "midday",
+   "from": 11,
+   "label": "A LITTLE REMINDER",
+   "mood": "thinking",
+   "lines": [
+    {
+     "id": "mi00",
+     "t": "You don't have to be perfect to be good. Drink some water.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi01",
+     "t": "Halfway through the day! Stretch, breathe, carry on.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi02",
+     "t": "Pause. Unclench your jaw. Drop your shoulders. Better.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi03",
+     "t": "Check in with yourself: are you hungry, tired or just busy?",
+     "kind": "pal"
+    },
+    {
+     "id": "mi04",
+     "t": "Eat something that makes your body thankful.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi05",
+     "t": "A short walk can reset a long day.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi06",
+     "t": "You've already done things today worth being proud of.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi07",
+     "t": "Be kind to the people serving you lunch. They're having a day too.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi08",
+     "t": "If the morning was hard, the afternoon can still be good.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi09",
+     "t": "Take five quiet minutes. You'll get them back in focus.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi10",
+     "t": "Whatever you're working on, do it with ihsan: your best, gently.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi11",
+     "t": "Pick one task and give it your full attention.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi12",
+     "t": "Reply to someone you've been meaning to check on.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi13",
+     "t": "Mistakes are proof you're trying.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi14",
+     "t": "It's okay to ask for help. It's a strength, not a weakness.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi15",
+     "t": "Read the label, choose with care. Small choices add up.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi16",
+     "t": "Drink some water. Your pal insists.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi17",
+     "t": "Kind words to a stranger can change their whole day.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi18",
+     "t": "Stop comparing your middle to someone else's highlight reel.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi19",
+     "t": "You're allowed to rest before you're exhausted.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi20",
+     "t": "Be honest today, even when it's inconvenient.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi21",
+     "t": "A grateful heart finds more to be grateful for.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi22",
+     "t": "Let someone go ahead of you today. Feel how good that is.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi23",
+     "t": "Busy is not the same as important. What matters most right now?",
+     "kind": "pal"
+    },
+    {
+     "id": "mi24",
+     "t": "Lunchtime thought: who could use a smile from you today?",
+     "kind": "pal"
+    },
+    {
+     "id": "mi25",
+     "t": "You can't pour from an empty cup. Refill yours.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi26",
+     "t": "Don't let a small mistake grow into a bad day.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi27",
+     "t": "Speak well or stay quiet. Both are kind.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi28",
+     "t": "Look up from your screen for a moment. The sky's still there.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi29",
+     "t": "Your worth isn't measured by how much you got done.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi30",
+     "t": "Share something good today, even if it's just a compliment.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi31",
+     "t": "If you're stuck, take a breath and try one small step.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi32",
+     "t": "Good intentions plus small actions equal real change.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi33",
+     "t": "Forgive someone in your heart today. It frees you too.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi34",
+     "t": "Some days are for growing, some are for resting. Both count.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi35",
+     "t": "Lower your voice, raise your patience.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi36",
+     "t": "Nourish your body, it carries you everywhere.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi37",
+     "t": "Be someone who makes things easier for others.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi38",
+     "t": "A clean conscience is the best kind of rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi39",
+     "t": "Keep your promises small and your effort big.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi40",
+     "t": "Remember why you started this morning.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi41",
+     "t": "You're stronger than the stress you're feeling.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi42",
+     "t": "There's barakah in doing things with care.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi43",
+     "t": "Gentle reminder: you are not behind in life.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi44",
+     "t": "Take what you need from today and leave the rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi45",
+     "t": "Treat your future self kindly with the choices you make now.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi46",
+     "t": "You can be busy and still be kind.",
+     "kind": "pal"
+    },
+    {
+     "id": "mi47",
+     "t": "Halfway there. Keep your heart soft and your aim steady.",
+     "kind": "pal"
+    }
+   ]
+  },
+  {
+   "id": "afternoon",
+   "from": 15,
+   "label": "A MOMENT TO REFLECT",
+   "mood": "happy",
+   "lines": [
+    {
+     "id": "af00",
+     "t": "Hardship is never the whole story. Ease comes with it.",
+     "kind": "quran",
+     "ref": "Quran 94:5–6"
+    },
+    {
+     "id": "af01",
+     "t": "Allah doesn't place on a soul more than it can carry. You can carry today.",
+     "kind": "quran",
+     "ref": "Quran 2:286"
+    },
+    {
+     "id": "af02",
+     "t": "Hearts find rest in the remembrance of Allah. Take a quiet moment.",
+     "kind": "quran",
+     "ref": "Quran 13:28"
+    },
+    {
+     "id": "af03",
+     "t": "Whoever puts their trust in Allah, He is enough for them.",
+     "kind": "quran",
+     "ref": "Quran 65:3"
+    },
+    {
+     "id": "af04",
+     "t": "Remember Allah, and He remembers you.",
+     "kind": "quran",
+     "ref": "Quran 2:152"
+    },
+    {
+     "id": "af05",
+     "t": "Never lose hope in Allah's mercy. It's wider than any mistake.",
+     "kind": "quran",
+     "ref": "Quran 39:53"
+    },
+    {
+     "id": "af06",
+     "t": "Your Lord has not left you, and He is not displeased with you.",
+     "kind": "quran",
+     "ref": "Quran 93:3"
+    },
+    {
+     "id": "af07",
+     "t": "Allah is with those who are patient.",
+     "kind": "quran",
+     "ref": "Quran 2:153"
+    },
+    {
+     "id": "af08",
+     "t": "Call on your Lord. He says He will answer.",
+     "kind": "quran",
+     "ref": "Quran 40:60"
+    },
+    {
+     "id": "af09",
+     "t": "Allah is near. He answers the one who calls on Him.",
+     "kind": "quran",
+     "ref": "Quran 2:186"
+    },
+    {
+     "id": "af10",
+     "t": "Allah is closer to you than your own jugular vein.",
+     "kind": "quran",
+     "ref": "Quran 50:16"
+    },
+    {
+     "id": "af11",
+     "t": "Say alhamdulillah: be grateful, and Allah gives you more.",
+     "kind": "quran",
+     "ref": "Quran 14:7"
+    },
+    {
+     "id": "af12",
+     "t": "Speak to people kindly. Good words are part of faith.",
+     "kind": "quran",
+     "ref": "Quran 2:83"
+    },
+    {
+     "id": "af13",
+     "t": "Repel bad with what is better, and enemies can become friends.",
+     "kind": "quran",
+     "ref": "Quran 41:34"
+    },
+    {
+     "id": "af14",
+     "t": "Don't lose heart and don't grieve. Faith lifts you.",
+     "kind": "quran",
+     "ref": "Quran 3:139"
+    },
+    {
+     "id": "af15",
+     "t": "Allah does not change a people's state until they change what is in themselves.",
+     "kind": "quran",
+     "ref": "Quran 13:11"
+    },
+    {
+     "id": "af16",
+     "t": "The most loved deeds to Allah are the consistent ones, even if small.",
+     "kind": "hadith",
+     "ref": "Sahih al-Bukhari 6464"
+    },
+    {
+     "id": "af17",
+     "t": "Your smile for your brother or sister is charity.",
+     "kind": "hadith",
+     "ref": "Jami' at-Tirmidhi 1956"
+    },
+    {
+     "id": "af18",
+     "t": "Allah looks at your hearts and your deeds, not your looks or wealth.",
+     "kind": "hadith",
+     "ref": "Sahih Muslim 2564"
+    },
+    {
+     "id": "af19",
+     "t": "Make things easy, not hard. Bring good news, don't push people away.",
+     "kind": "hadith",
+     "ref": "Sahih al-Bukhari 69"
+    },
+    {
+     "id": "af20",
+     "t": "Say something good, or stay quiet.",
+     "kind": "hadith",
+     "ref": "Sahih al-Bukhari 6018"
+    },
+    {
+     "id": "af21",
+     "t": "Want for others what you want for yourself.",
+     "kind": "hadith",
+     "ref": "Sahih al-Bukhari 13"
+    },
+    {
+     "id": "af22",
+     "t": "Real strength is keeping calm when you're angry.",
+     "kind": "hadith",
+     "ref": "Sahih al-Bukhari 6114"
+    },
+    {
+     "id": "af23",
+     "t": "Gentleness makes everything more beautiful.",
+     "kind": "hadith",
+     "ref": "Sahih Muslim 2594"
+    },
+    {
+     "id": "af24",
+     "t": "Afternoon slump? A few deep breaths and a glass of water.",
+     "kind": "pal"
+    },
+    {
+     "id": "af25",
+     "t": "Look how much of today you've already handled.",
+     "kind": "pal"
+    },
+    {
+     "id": "af26",
+     "t": "You're allowed to change your mind when you learn something new.",
+     "kind": "pal"
+    },
+    {
+     "id": "af27",
+     "t": "Choose your words like you'd choose your food: with care.",
+     "kind": "pal"
+    },
+    {
+     "id": "af28",
+     "t": "Be patient with slow progress. Seeds grow quietly.",
+     "kind": "pal"
+    },
+    {
+     "id": "af29",
+     "t": "Every halal choice is a small act of worship.",
+     "kind": "pal"
+    },
+    {
+     "id": "af30",
+     "t": "Your efforts are seen, even when no one says so.",
+     "kind": "pal"
+    },
+    {
+     "id": "af31",
+     "t": "Take a break from the news. Your heart needs rest too.",
+     "kind": "pal"
+    },
+    {
+     "id": "af32",
+     "t": "Do one thing now that your evening self will thank you for.",
+     "kind": "pal"
+    },
+    {
+     "id": "af33",
+     "t": "It's okay if today didn't go to plan. Plans aren't promises.",
+     "kind": "pal"
+    },
+    {
+     "id": "af34",
+     "t": "Make dua for someone who doesn't know you're thinking of them.",
+     "kind": "pal"
+    },
+    {
+     "id": "af35",
+     "t": "What you're building takes time. Keep laying bricks.",
+     "kind": "pal"
+    },
+    {
+     "id": "af36",
+     "t": "Stay close to people who make you better.",
+     "kind": "pal"
+    },
+    {
+     "id": "af37",
+     "t": "You can be firm and still be kind.",
+     "kind": "pal"
+    },
+    {
+     "id": "af38",
+     "t": "Notice the blessings hiding in ordinary moments.",
+     "kind": "pal"
+    },
+    {
+     "id": "af39",
+     "t": "Honest work, honest food, honest heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "af40",
+     "t": "Small charity counts. Even a kind word is sadaqah.",
+     "kind": "pal"
+    },
+    {
+     "id": "af41",
+     "t": "Your feelings are real. You don't have to act on all of them.",
+     "kind": "pal"
+    },
+    {
+     "id": "af42",
+     "t": "Let go of the need to win every argument.",
+     "kind": "pal"
+    },
+    {
+     "id": "af43",
+     "t": "Something you're worried about will turn out fine.",
+     "kind": "pal"
+    },
+    {
+     "id": "af44",
+     "t": "Gratitude is a muscle. Use it now: name one thing.",
+     "kind": "pal"
+    },
+    {
+     "id": "af45",
+     "t": "You've survived every hard day so far.",
+     "kind": "pal"
+    },
+    {
+     "id": "af46",
+     "t": "Be a little braver than you feel.",
+     "kind": "pal"
+    },
+    {
+     "id": "af47",
+     "t": "Choose people who choose kindness.",
+     "kind": "pal"
+    }
+   ]
+  },
+  {
+   "id": "evening",
+   "from": 18,
+   "label": "THIS EVENING",
+   "mood": "excited",
+   "lines": [
+    {
+     "id": "ev00",
+     "t": "Whatever today was, you showed up. That counts.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev01",
+     "t": "You made it through today. Be proud of that.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev02",
+     "t": "Let go of what went wrong. Keep what went right.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev03",
+     "t": "Tell someone at home you're glad they're in your life.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev04",
+     "t": "Eat together tonight if you can. Shared meals have barakah.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev05",
+     "t": "Phone down for a bit. The people near you matter more.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev06",
+     "t": "Think of one person who helped you today. Make dua for them.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev07",
+     "t": "It's okay to leave some things for tomorrow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev08",
+     "t": "You were kinder today than you give yourself credit for.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev09",
+     "t": "Evening is for slowing down. You've earned it.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev10",
+     "t": "Did today teach you something? That's a good day.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev11",
+     "t": "Forgive yourself for the things you couldn't finish.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev12",
+     "t": "Count your blessings before you count your worries.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev13",
+     "t": "Call your parents, or someone who feels like home.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev14",
+     "t": "Some days you bloom, some days you grow roots.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev15",
+     "t": "Your home doesn't need to be perfect to be peaceful.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev16",
+     "t": "Not every day is good, but there is good in every day.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev17",
+     "t": "Wind down gently. Tomorrow is a new page.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev18",
+     "t": "You don't have to earn rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev19",
+     "t": "A calm evening is a gift you can give yourself.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev20",
+     "t": "Say sorry if you need to. Say thank you even more.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev21",
+     "t": "Look back at today with mercy, not judgement.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev22",
+     "t": "Even small good deeds today were seen.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev23",
+     "t": "You handled more today than anyone knows.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev24",
+     "t": "Evening thought: what made you smile today?",
+     "kind": "pal"
+    },
+    {
+     "id": "ev25",
+     "t": "Be soft with your family tonight. They're tired too.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev26",
+     "t": "The sun sets, the worries can set too.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev27",
+     "t": "You don't need to fix everything tonight.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev28",
+     "t": "Write down one good thing that happened today.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev29",
+     "t": "Let your last words today be kind ones.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev30",
+     "t": "Your effort today matters, even if the results come later.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev31",
+     "t": "Make space for quiet. Your soul will thank you.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev32",
+     "t": "Today is done. Let it go with alhamdulillah.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev33",
+     "t": "Kindness at home is the best kind.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev34",
+     "t": "Close your eyes for a moment and breathe out the day.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev35",
+     "t": "Some answers come after rest. Give yourself some.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev36",
+     "t": "You're allowed to feel tired and still be thankful.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev37",
+     "t": "Good people aren't perfect. They keep trying. Like you.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev38",
+     "t": "Tidy one small thing, then sit and rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev39",
+     "t": "Check on a friend tonight. A short message is enough.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev40",
+     "t": "Hold your loved ones a little closer this evening.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev41",
+     "t": "You did your part today. Leave the rest to Allah.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev42",
+     "t": "The day doesn't define you. How you treat people does.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev43",
+     "t": "Peace isn't the absence of problems. It's a calm heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev44",
+     "t": "End the day lighter than you started it.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev45",
+     "t": "Be proud of the choices you made with care today.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev46",
+     "t": "Evening reminder: you are loved, as you are.",
+     "kind": "pal"
+    },
+    {
+     "id": "ev47",
+     "t": "Thank yourself for getting through today.",
+     "kind": "pal"
+    }
+   ]
+  },
+  {
+   "id": "night",
+   "from": 21,
+   "label": "BEFORE SLEEP",
+   "mood": "sleepy",
+   "lines": [
+    {
+     "id": "ni00",
+     "t": "Rest is part of the work. Your heart did enough today.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni01",
+     "t": "Sleep well. Tomorrow is a fresh start.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni02",
+     "t": "Put your worries down for the night. They'll keep.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni03",
+     "t": "Before you sleep, forgive. Wake up lighter.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni04",
+     "t": "You did your best today. That is enough.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni05",
+     "t": "Say bismillah and rest. You're in good hands.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni06",
+     "t": "Night thought: three things you're grateful for.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni07",
+     "t": "Let your mind rest. Not everything needs solving tonight.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni08",
+     "t": "Close the day with peace in your heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni09",
+     "t": "Screens off soon. Your sleep deserves protecting.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni10",
+     "t": "Whatever is meant for you will not miss you. Sleep easy.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni11",
+     "t": "You were enough today, and you'll be enough tomorrow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni12",
+     "t": "Breathe slowly. In for four, out for six.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni13",
+     "t": "A good night's sleep is self-care too.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni14",
+     "t": "Leave tomorrow's problems to tomorrow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni15",
+     "t": "You're safe to rest now.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni16",
+     "t": "Make a small dua before you sleep. It's never too small.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni17",
+     "t": "Tonight, be as kind to yourself as you were to others.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni18",
+     "t": "Sleep is a mercy. Accept it.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni19",
+     "t": "The stars are out. Your worries can go quiet.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni20",
+     "t": "Rest well, pal. Big day of being kind tomorrow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni21",
+     "t": "Let go of today's mistakes. You're allowed to grow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni22",
+     "t": "Even the moon has phases. Rest is natural.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni23",
+     "t": "Your body worked hard today. Thank it with rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni24",
+     "t": "Tomorrow will bring new mercies.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni25",
+     "t": "Lay your head down with a light heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni26",
+     "t": "You don't have to be productive to be worthy.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni27",
+     "t": "Sleep with gratitude, wake with hope.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni28",
+     "t": "Quiet room, quiet mind, quiet heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni29",
+     "t": "Today's chapter is done. Close the book gently.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni30",
+     "t": "Pray for the people you love, then rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni31",
+     "t": "Don't replay today's hard moments. Replay the kind ones.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni32",
+     "t": "Your worries are not as big as Allah's mercy.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni33",
+     "t": "Night reminder: you're doing better than you think.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni34",
+     "t": "Rest now. Good things can wait until morning.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni35",
+     "t": "Every night is a chance to reset.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni36",
+     "t": "Sleep is not giving up. It's getting ready.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni37",
+     "t": "Breathe out the stress of the day.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni38",
+     "t": "Turn the lights down and your heart up to thanks.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni39",
+     "t": "You've earned this rest. Truly.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni40",
+     "t": "Let tonight be soft and slow.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni41",
+     "t": "Sweet dreams, and may you wake up refreshed.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni42",
+     "t": "Peace be with you tonight.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni43",
+     "t": "One last alhamdulillah before sleep.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni44",
+     "t": "Tomorrow you can try again. Tonight you rest.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni45",
+     "t": "Rest your eyes, rest your heart.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni46",
+     "t": "The night is for healing. Let it work.",
+     "kind": "pal"
+    },
+    {
+     "id": "ni47",
+     "t": "Goodnight. Your pal's proud of you.",
+     "kind": "pal"
+    }
+   ]
+  }
+ ],
+ "rain": {
+  "dua": {
+   "ar": "اللَّهُمَّ صَيِّبًا نَافِعًا",
+   "tr": "Allahumma sayyiban nafi‘an",
+   "en": "O Allah, make it a beneficial rain.",
+   "ref": "Sahih al-Bukhari 1032"
+  },
+  "follow": [
+   {
+    "id": "ra00",
+    "t": "Rain is a time to make dua. What will you ask for?",
+    "kind": "pal"
+   },
+   {
+    "id": "ra01",
+    "t": "Every drop is a mercy. Take a moment to be grateful.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra02",
+    "t": "Make dua for someone you love while it's raining.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra03",
+    "t": "Rain renews the earth. Let it renew your heart too.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra04",
+    "t": "A quiet moment in the rain is a good moment for dua.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra05",
+    "t": "Ask Allah for something big today. It's raining mercy.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra06",
+    "t": "Thank Allah for the rain, the water and every green thing.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra07",
+    "t": "Rainy day plan: warm drink, kind words, sincere dua.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra08",
+    "t": "Let the sound of the rain remind you to slow down.",
+    "kind": "pal"
+   },
+   {
+    "id": "ra09",
+    "t": "Pray for places that need rain as much as this.",
+    "kind": "pal"
+   }
+  ]
+ }
+}

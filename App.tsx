@@ -40,6 +40,7 @@ import { ManualEntryScreen } from './src/screens/ManualEntryScreen';
 import { OwnerScreen } from './src/screens/OwnerScreen';
 import { TechCompanyScreen, TechScreen } from './src/screens/TechScreen';
 import { UpdatesScreen } from './src/screens/UpdatesScreen';
+import { WordsScreen } from './src/screens/WordsScreen';
 import { InboxScreen } from './src/screens/InboxScreen';
 import { AskScreen } from './src/screens/AskScreen';
 import { ReceiptScreen, ReceiptsScreen } from './src/screens/ReceiptScreen';
@@ -77,6 +78,7 @@ function screenFor(route: Route, nav: Nav) {
     case 'recap': return <RecapShareScreen nav={nav} />;
     case 'guide': return <GuideScreen nav={nav} />;
     case 'updates': return <UpdatesScreen nav={nav} />;
+    case 'words': return <WordsScreen nav={nav} id={route.id} rain={route.rain} />;
     case 'tech': return <TechScreen nav={nav} query={route.query} category={route.category} />;
     case 'techCompany': return <TechCompanyScreen nav={nav} company={route.company} />;
     case 'halalSettings': return <HalalSettingsScreen nav={nav} />;
@@ -242,6 +244,22 @@ function Main() {
     };
     Linking.getInitialURL().then(handle);
     const sub = Linking.addEventListener('url', (e) => handle(e.url));
+    return () => sub.remove();
+  }, []);
+
+  // Tapping the home screen widget opens bateekh://words (?id=<line> or ?rain=1) on the Home tab.
+  useEffect(() => {
+    const open = (url: string | null) => {
+      if (!url) return;
+      const { hostname, path, queryParams } = Linking.parse(url);
+      if (hostname !== 'words' && path !== 'words') return;
+      const id = typeof queryParams?.id === 'string' ? queryParams.id : undefined;
+      const rain = queryParams?.rain === '1';
+      setTab('home');
+      setStacks((s) => ({ ...s, home: [ROOT.home, { name: 'words', id, rain }] }));
+    };
+    Linking.getInitialURL().then(open);
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
     return () => sub.remove();
   }, []);
 

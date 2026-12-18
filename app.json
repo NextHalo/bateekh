@@ -13,6 +13,12 @@
         "NSCameraUsageDescription": "bateekh uses the camera to scan product barcodes.",
         "NSPhotoLibraryUsageDescription": "bateekh lets you attach a photo of a product label to a suggestion you write. The photo stays on your phone unless you share it.",
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "appleTeamId": "KH25ML42VG",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.getbateekh.app"
+        ]
       }
     },
     "android": {
@@ -64,7 +70,18 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-quick-actions"
+      "expo-quick-actions",
+      "@bacons/apple-targets",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "bateekh uses your approximate area to show the rain dua on your widget when it’s raining. Your location stays on your phone; only rough coordinates are sent to Apple Weather.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
+        }
+      ]
     ],
     "scheme": "bateekh",
     "extra": {

@@ -116,12 +116,16 @@ th{background:var(--soft);font-weight:800}
         <tr><td>Wikidata</td><td>A brand name</td><td>When you ask who owns a brand</td></tr>
         <tr><td>HalalLens</td><td>The ingredient names from the label, and a random number that changes every time the app starts</td><td>Checking ingredients</td></tr>
         <tr><td>bateekh anonymous scan data (Supabase, Sydney, Australia)</td><td>See "Anonymous scan data" below</td><td>After each scan, unless you turn it off</td></tr>
+        <tr><td>Apple Weather (WeatherKit)</td><td>Your approximate area, rounded to about 1 km</td><td>Only with rain reminders on, about every 30 minutes</td></tr>
         <tr><td>RevenueCat</td><td>A random app ID and your purchase details from Apple</td><td>When you open bateekh+ or subscribe</td></tr>
         <tr><td>bateekh updates list (Supabase, Sydney, Australia)</td><td>Your name, email, market and app language</td><td>Only if you sign up for updates</td></tr>
         <tr><td>bateekh leaderboard (Supabase, Sydney, Australia)</td><td>See "Catch the Halal" below</td><td>Only if you join the leaderboard</td></tr>
       </tbody>
     </table></div>
     <p>Like any website, these services can see your device's IP address when it connects. Their own privacy policies apply to what they do with it.</p>
+
+    <h3>Rain reminders and the home screen widget</h3>
+    <p>Rain reminders are off unless you turn them on in Profile → Words from your pal. Then bateekh asks for your location "while using the app", and your iPhone lets you share only an approximate one. bateekh rounds it to about 1 km and keeps it on your phone, where the widget reads it. Every 30 minutes or so the widget asks Apple Weather (WeatherKit) whether it is raining there. Apple receives those rough coordinates but not who you are, and we never receive your location. Turning rain reminders off deletes the saved location. Weather data comes from Apple Weather; its data sources are listed at <a href="https://weatherkit.apple.com/legal-attribution.html">weatherkit.apple.com/legal-attribution.html</a>.</p>
 
     <h3>Anonymous scan data</h3>
     <p>"Share anonymous scan data" is on unless you turn it off in Profile → Privacy and data. After each scan the app sends us:</p>

@@ -15,6 +15,7 @@ import { Bubble, Btn, Card, Pill, Screen, T, Wordmark } from '../components/ui';
 import { BONUS_XP, CHALLENGE_XP, charById, streakBonus } from '../game';
 import { formatMoney } from '../money';
 import { CommunityPutBack } from '../components/CommunityPutBack';
+import { current } from '../words';
 import { marketName } from '../markets';
 import { MysteryPal } from '../catch/Mystery';
 import type { Nav } from '../nav';
@@ -244,6 +245,8 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         </Section>
       )}
 
+      <PalWords nav={nav} />
+
       <CommunityPutBack />
     </Screen>
   );
@@ -319,5 +322,24 @@ function PendingCard({ nav }: { nav: Nav }) {
       ))}
       {msg && <T v="small">{msg}</T>}
     </Card>
+  );
+}
+
+/** Today's line from the pal (the same one the widget shows). Tap for the day's words. */
+function PalWords({ nav }: { nav: Nav }) {
+  const st = useStore();
+  const { moment, line } = current(st.wordsSeed ?? 0);
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint={t('Opens today’s words from your pal')} onPress={() => nav.go({ name: 'words' })}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pal size={56} mood={moment.mood} char={st.char} worn={st.worn} extra={st.extra} evolved={st.evolved} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="label">{t('From your pal')}</T>
+          <T v="bodyBold">{line.t}</T>
+          {line.ref && <T v="small">{line.ref}</T>}
+        </View>
+        <Icon name="chevron" size={18} color={colors.muted} />
+      </Card>
+    </Pressable>
   );
 }

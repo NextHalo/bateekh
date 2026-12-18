@@ -28,6 +28,9 @@ import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
 import { networkAllowed, setNetworkAllowed } from './net';
+import { newSeed } from './words';
+import { roughly, syncWidget } from './widget';
+import { roughArea } from './location';
 import { configurePurchases, purchasesAvailable, type Active } from './purchases';
 import { flush as flushInsights, logPutBack, logScan, setInsights } from './api/insights';
 import { getDb, type SqlDriver } from './db';
@@ -65,6 +68,12 @@ interface Saved {
   /** "Get updates from bateekh" sign-up on this phone, and whether we've asked once already. */
   updates: { name: string; email: string } | null;
   updatesAsked: boolean;
+  /** Pal's words: random per install so friends see different lines; kept lines; rain reminders. */
+  wordsSeed: number | null;
+  keptWords: string[];
+  rainOn: boolean;
+  /** Approximate area (about 1 km) for the widget's rain check, only while rain reminders are on. */
+  rainSpot: { lat: number; lon: number; at: number } | null;
   /** Open Food Facts country tag for online search and price context, e.g. "en:australia". null = all markets. */
   market: string | null;
   /** Brands followed from Explore (shown there for quick access). */
@@ -126,6 +135,10 @@ const initial: Saved = {
   shareScans: true,
   updates: null,
   updatesAsked: false,
+  wordsSeed: null,
+  keptWords: [],
+  rainOn: false,
+  rainSpot: null,
   market: null,
   followed: [],
   dietary: [],
@@ -201,6 +214,8 @@ interface Store extends Saved {
   setShareScans: (on: boolean) => void;
   setUpdates: (u: { name: string; email: string } | null) => void;
   markUpdatesAsked: () => void;
+  toggleKeepWord: (id: string) => void;
+  setRain: (on: boolean, spot?: { lat: number; lon: number } | null) => void;
   setMarket: (m: string | null) => void;
   startTravel: (dest: string, days: number | null) => void;
   endTravel: () => void;
@@ -354,6 +369,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
 
   useEffect(() => setNetworkAllowed(state.network), [state.network]);
+  // The home screen widget: give this install its own words order, and share rain settings.
+  useEffect(() => {
+    if (!ready) return;
+    if (state.wordsSeed == null) {
+      setState((s) => ({ ...s, wordsSeed: newSeed() }));
+      return;
+    }
+    syncWidget({ seed: state.wordsSeed, rainOn: state.rainOn, lat: state.rainSpot?.lat ?? null, lon: state.rainSpot?.lon ?? null });
+  }, [ready, state.wordsSeed, state.rainOn, state.rainSpot]);
+  // Rain reminders: refresh the approximate area at most every 6 hours, only with permission already given.
+  useEffect(() => {
+    if (!ready || !state.rainOn || (state.rainSpot && Date.now() - state.rainSpot.at < 6 * 3600e3)) return;
+    roughArea(false).then((spot) => spot && setState((s) => (s.rainOn ? { ...s, rainSpot: { ...spot, at: Date.now() } } : s)));
+  }, [ready, state.rainOn]);
   // Anonymous scan data follows the Profile switch; anything queued offline is sent when back online.
   useEffect(() => {
     setInsights(state.shareScans, { market: state.market, lang: state.lang });
@@ -628,6 +657,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setShareScans: (on) => setState((s) => ({ ...s, shareScans: on })),
     setUpdates: (u) => setState((s) => ({ ...s, updates: u, updatesAsked: true })),
     markUpdatesAsked: () => setState((s) => ({ ...s, updatesAsked: true })),
+    toggleKeepWord: (id) => setState((s) => ({ ...s, keptWords: s.keptWords.includes(id) ? s.keptWords.filter((x) => x !== id) : [id, ...s.keptWords].slice(0, 300) })),
+    setRain: (on, spot) =>
+      setState((s) => ({ ...s, rainOn: on, rainSpot: on && spot ? { lat: roughly(spot.lat), lon: roughly(spot.lon), at: Date.now() } : on ? s.rainSpot : null })),
     // Picking a market by hand while travelling ends the trip without restoring the old market.
     setMarket: (m) => setState((s) => ({ ...s, market: m, travel: null })),
     startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),

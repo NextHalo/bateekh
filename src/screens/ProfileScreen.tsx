@@ -169,6 +169,8 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
 
       <T v="label">{t('Stay in touch')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
+        <Row icon="heart" title={t('Words from your pal')} detail={t('Widget, kept words and rain reminders')} onPress={() => nav.go({ name: 'words' })} />
+        <Divider />
         <Row icon="mail" title={t('Get updates from bateekh')} detail={st.updates ? st.updates.email : t('News and offers by email')} onPress={() => nav.go({ name: 'updates' })} />
       </Card>
 

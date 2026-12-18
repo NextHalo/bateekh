@@ -78,8 +78,9 @@ What the release build sends, from the code:
 Suggested answers:
 - **Data Used to Track You:** none.
 - **Data Linked to You:** "Name" and "Email Address" (updates sign-up), purposes Developer's Advertising or Marketing and App Functionality. "Gameplay Content" and "User ID" (leaderboard), purpose App Functionality.
-- **Data Not Linked to You:** "Product Interaction" and "Other Usage Data" (anonymous scan data), purposes Analytics and Product Personalization/App Functionality as you use it. Also "Coarse Location" is NOT collected: the market is a setting the person picks, not a location.
-- No ads, no crash reporting, no location, no contacts, no tracking across apps.
+- **Data Not Linked to You:** "Product Interaction" and "Other Usage Data" (anonymous scan data), purposes Analytics and Product Personalization/App Functionality as you use it. The market is a setting the person picks, not a location.
+- **Coarse Location**: collected only with rain reminders on, used for App Functionality, not linked to the user, sent to Apple Weather only.
+- No ads, no crash reporting, no precise location, no contacts, no tracking across apps.
 - Reminders are local notifications set on the phone. No push server.
 
 ## Screenshots

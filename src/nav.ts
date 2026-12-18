@@ -43,6 +43,7 @@ export type Route =
   | { name: 'recap' }
   | { name: 'guide' }
   | { name: 'updates' }
+  | { name: 'words'; id?: string; rain?: boolean }
   | { name: 'tech'; query?: string; category?: string }
   | { name: 'techCompany'; company: string }
   | { name: 'halalSettings' };
