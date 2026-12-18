@@ -116,6 +116,7 @@ th{background:var(--soft);font-weight:800}
         <tr><td>Wikidata</td><td>A brand name</td><td>When you ask who owns a brand</td></tr>
         <tr><td>HalalLens</td><td>The ingredient names from the label, and a random number that changes every time the app starts</td><td>Checking ingredients</td></tr>
         <tr><td>bateekh anonymous scan data (Supabase, Sydney, Australia)</td><td>See "Anonymous scan data" below</td><td>After each scan, unless you turn it off</td></tr>
+        <tr><td>RevenueCat</td><td>A random app ID and your purchase details from Apple</td><td>When you open bateekh+ or subscribe</td></tr>
         <tr><td>bateekh updates list (Supabase, Sydney, Australia)</td><td>Your name, email, market and app language</td><td>Only if you sign up for updates</td></tr>
         <tr><td>bateekh leaderboard (Supabase, Sydney, Australia)</td><td>See "Catch the Halal" below</td><td>Only if you join the leaderboard</td></tr>
       </tbody>
@@ -154,7 +155,8 @@ th{background:var(--soft);font-weight:800}
     <p>When you share a result, your week or a suggestion, it goes through your phone's share sheet to the app you pick. We don't receive a copy.</p>
 
     <h3>bateekh+</h3>
-    <p>bateekh+ is currently a demo: no payment is taken. If paid plans are added, payments will be handled by Apple or Google. We will never see your card details, and this policy will be updated first.</p>
+    <h3>bateekh+ subscriptions</h3>
+    <p>Payments for bateekh+ are taken by Apple (or Google) through your App Store account. We never see your card details. We use RevenueCat, Inc. to check whether your subscription is active. RevenueCat receives a random ID made by the app, your purchase and renewal details from Apple, your device type and country, but not your name or email. Its privacy policy is at <a href="https://www.revenuecat.com/privacy">revenuecat.com/privacy</a>. Cancel or change your plan in your App Store subscription settings.</p>
 
     <h3>What we don't do</h3>
     <ul>
@@ -227,8 +229,9 @@ const faq = [
   ['A product is wrong or missing. What do I do?', 'Product details come from Open Food Facts, an open database anyone can improve. In bateekh, open the product and tap “Suggest a change”, or type the label in with Label on the Home screen to get an answer straight away. You can also email us the barcode.'],
   ['Why does it say “Not sure yet”?', 'The product has no ingredient list in the database, or the list looks cut off. Tap “Add the ingredients” on the result, or check the pack.'],
   ['How many scans do I get for free?', '10 different products a month. Scanning something you’ve already checked doesn’t count, and brand-only boycott lookups are always free. Your free scans come back on the 1st of each month. bateekh+ has no limit.'],
-  ['What is bateekh+?', 'Unlimited scans, Travel mode (label words and questions in the local language for 35+ countries), receipt prices, unlimited pantry, lists and watched products, comparing 4 products at once, and extra pals. In this version bateekh+ is a demo and no payment is taken.'],
-  ['How do I cancel bateekh+?', 'For the current demo: Profile → bateekh+ → End demo subscription. If paid plans are added, you’ll manage them in your App Store or Google Play subscriptions.'],
+  ['What is bateekh+?', 'Unlimited scans, Travel mode (label words and questions in the local language for 35+ countries), receipt prices, unlimited pantry, lists and watched products, comparing 4 products at once, and extra pals. Payment goes through your App Store account.'],
+  ['How do I cancel bateekh+?', 'Profile → bateekh+ → Manage subscription, or your App Store subscription settings. You keep bateekh+ until the end of the period you paid for.'],
+  ['I got a new phone. How do I get bateekh+ back?', 'Open bateekh+ and tap Restore purchases, signed in with the same Apple ID.'],
   ['How do streaks, XP and challenges work?', 'Scanning, playing Catch the Halal or finishing a challenge keeps your streak going. Each streak day adds 10% XP, up to 50%. There are three new challenges every day; finish all three for a bonus one.'],
   ['How do I turn reminders on or off?', 'Profile → Reminders. They’re set on your phone, and there are at most two a day.'],
   ['How do I delete my data?', 'Profile → Your data → Delete everything. It removes everything bateekh saved on your phone, plus your email sign-up, your anonymous scan data and your leaderboard entry from our servers.'],

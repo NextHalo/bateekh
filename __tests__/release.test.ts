@@ -27,17 +27,17 @@ describe('release build', () => {
     });
   });
 
-  test('nothing can be bought, charged or restored, and nothing reports success', async () => {
+  test('without a RevenueCat key nothing can be bought, and no offers are shown', async () => {
     const p = require('../src/purchases');
-    expect(p.BILLING_AVAILABLE).toBe(false);
-    await expect(p.purchase('plus-yearly')).rejects.toThrow('Billing is not available');
-    await expect(p.restore()).resolves.toBe(false);
+    expect(p.purchasesAvailable()).toBe(false);
+    await expect(p.loadOffers()).resolves.toEqual([]);
   });
 
-  test('no billing, analytics or crash-reporting SDKs are installed', () => {
+  // The owner chose RevenueCat for real bateekh+ subscriptions (Dec 2026); nothing else is allowed.
+  test('no analytics or crash-reporting SDKs; RevenueCat is the only billing SDK', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
-    expect(deps.filter((d) => /purchases|revenuecat|analytics|firebase|sentry|amplitude|mixpanel|segment|posthog|appsflyer|adjust|mlkit/i.test(d))).toEqual([]);
+    expect(deps.filter((d) => d !== 'react-native-purchases' && /purchases|revenuecat|analytics|firebase|sentry|amplitude|mixpanel|segment|posthog|appsflyer|adjust|mlkit/i.test(d))).toEqual([]);
   });
 
   test('no screen claims cross-device sync', () => {

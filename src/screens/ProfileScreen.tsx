@@ -69,9 +69,9 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
         <Pal size={58} mood="excited" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
         <View style={{ flex: 1, gap: 4 }}>
           <PlusMark size={20} />
-          <T v="small">{st.plusDemo ? t('bateekh+ is active (demo). Tap to manage.') : t('Unlimited scans, Travel mode, receipts, Qamar and more.')}</T>
+          <T v="small">{st.sub ? t('bateekh+ is active. Tap to manage.') : st.hasPlus ? t('bateekh+ is active (demo). Tap to manage.') : t('Unlimited scans, Travel mode, receipts, Qamar and more.')}</T>
         </View>
-        {!st.plusDemo && <View style={ui.plusCta}><T v="bodyBold" style={{ color: colors.cream }}>{t('Get it')}</T></View>}
+        {!st.hasPlus && <View style={ui.plusCta}><T v="bodyBold" style={{ color: colors.cream }}>{t('Get it')}</T></View>}
       </Pressable>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, open your pal', { name: ch.name })} onPress={() => nav.go({ name: 'pal' })}>

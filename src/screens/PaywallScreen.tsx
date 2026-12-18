@@ -1,7 +1,9 @@
-// Plans. This build has no billing: everything that works is free, and nothing here can be bought.
-// Development builds can preview the planned limits; release builds only see the explanation.
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+// bateekh+. With a RevenueCat key in the build, plans are bought through the App Store at Apple's
+// prices; without one (web preview, test builds) it stays the demo, which takes no payment.
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { PRIVACY_URL } from '../config';
+import { buy, loadOffers, manageSubscription, restore, TERMS_URL, type Offer } from '../purchases';
 import { Pal } from '../components/Pal';
 import { Btn, Card, chunky, Pill, PlusMark, RoundBtn, Screen, T } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -50,7 +52,45 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
   const [checkout, setCheckout] = useState(false);
   const save = Math.round((1 - AUD[plan].yearly / (AUD[plan].monthly * 12)) * 100);
   const price = (p: 'monthly' | 'yearly') => formatMoney(AUD[plan][p], st.currency);
-  const active = st.plusDemo;
+  const active = st.realBilling ? null : st.plusDemo;
+  const real = st.realBilling;
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const [offerError, setOfferError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fetchOffers = () => {
+    setOfferError(false);
+    loadOffers().then(setOffers, () => { setOffers([]); setOfferError(true); });
+  };
+  useEffect(() => {
+    if (real) fetchOffers();
+  }, [real]);
+  const offer = (p: 'monthly' | 'yearly') => offers?.find((o) => o.plan === plan && o.period === p) ?? null;
+  const realPrice = (p: 'monthly' | 'yearly') => offer(p)?.price ?? '…';
+  async function subscribe() {
+    const o = offer(period);
+    if (!o || busy) return;
+    setBusy(true);
+    const r = await buy(o);
+    setBusy(false);
+    if (r.active) {
+      st.setSub(r.active);
+      successHaptic();
+      st.say(t('Welcome to bateekh+!'));
+    } else if (r.result === 'pending') st.say(t('Your purchase is waiting for approval. bateekh+ unlocks as soon as it goes through.'));
+    else if (r.result === 'failed') st.say(t('The purchase didn’t go through. You haven’t been charged.'));
+  }
+  async function doRestore() {
+    setBusy(true);
+    try {
+      const a = await restore();
+      st.setSub(a);
+      st.say(a ? t('bateekh+ is back. Welcome!') : t('No bateekh+ subscription was found for this Apple ID.'));
+    } catch {
+      st.say(t('Couldn’t reach the App Store. Try again in a moment.'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -63,10 +103,10 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
             <Pal size={130} mood="excited" char="melon" worn="crown" label={t('bateekh wearing a crown')} />
           </View>
           <PlusMark size={30} />
-          <T style={s.heroText}>{active ? t('You’re on bateekh+. Thank you!') : t('Unlock the extras and support bateekh.')}</T>
+          <T style={s.heroText}>{active || st.sub ? t('You’re on bateekh+. Thank you!') : t('Unlock the extras and support bateekh.')}</T>
         </View>
 
-        {reason && REASON[reason] && !active && (
+        {reason && REASON[reason] && !active && !st.sub && (
           <Card tint={colors.goldBg}>
             <T v="bodyBold">{t(REASON[reason])}</T>
             {reason === 'scan-limit' && <T v="small">{t('Your free scans come back on {d}.', { d: scansResetOn() })}</T>}
@@ -87,7 +127,63 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
           <T v="small" style={{ color: colors.muted }}>{t('Every result shows the full halal and boycott evidence, on every plan.')}</T>
         </Card>
 
-        {active ? (
+        {real && st.sub ? (
+          <Card tint={colors.halalBg} style={{ gap: 8 }}>
+            <T v="h3">{t('bateekh+ is active')}</T>
+            <T v="small">
+              {t(st.sub.plan === 'family' ? 'Family' : 'Plus')}
+              {st.sub.period ? ', ' + t(st.sub.period === 'yearly' ? 'Yearly' : 'Monthly') : ''}
+              {st.sub.until ? '. ' + (st.sub.willRenew ? t('Renews {d}.', { d: new Date(st.sub.until).toLocaleDateString() }) : t('Ends {d}.', { d: new Date(st.sub.until).toLocaleDateString() })) : ''}
+            </T>
+            <Btn label={t('Choose your pal')} icon="pal" onPress={() => nav.go({ name: 'pal' })} />
+            <Btn label={t('Manage subscription')} kind="secondary" small onPress={manageSubscription} />
+          </Card>
+        ) : real ? (
+          <>
+            <View style={s.seg} accessibilityRole="radiogroup">
+              {(['plus', 'family'] as const).map((p) => (
+                <Pressable key={p} accessibilityRole="radio" accessibilityState={{ checked: plan === p }} onPress={() => setPlan(p)} style={[s.segBtn, plan === p && s.segOn]}>
+                  <T v="bodyBold" style={{ color: plan === p ? colors.cream : colors.ink }}>{t(p === 'plus' ? 'Plus' : 'Family')}</T>
+                </Pressable>
+              ))}
+            </View>
+            {plan === 'family' && <T v="small" style={{ textAlign: 'center' }}>{t('Share bateekh+ with up to 5 family members through Apple Family Sharing.')}</T>}
+            {offers === null ? (
+              <ActivityIndicator color={colors.ink} style={{ marginVertical: 20 }} />
+            ) : !offer('monthly') && !offer('yearly') ? (
+              <Card tint={colors.doubtBg} style={{ gap: 8 }}>
+                <T v="small">{offerError ? t('Couldn’t load prices from the App Store.') : t('This plan isn’t available yet.')}</T>
+                <Btn small kind="secondary" icon="refresh" label={t('Try again')} onPress={fetchOffers} />
+              </Card>
+            ) : (
+              (['yearly', 'monthly'] as const).filter((p) => offer(p)).map((p) => (
+                <Pressable key={p} accessibilityRole="radio" accessibilityState={{ checked: period === p }} onPress={() => setPeriod(p)} style={[s.planCard, period === p && s.planOn, chunky(period === p ? 4 : 0)]}>
+                  <View style={[s.radio, period === p && s.radioOn]}>{period === p && <View style={s.radioDot} />}</View>
+                  <View style={{ flex: 1 }}>
+                    <T v="bodyBold">{t(p === 'yearly' ? 'Yearly' : 'Monthly')}</T>
+                    <T v="small">{p === 'yearly' ? (offer('yearly')!.pricePerMonth ? t('{x} a year · {m} a month', { x: realPrice('yearly'), m: offer('yearly')!.pricePerMonth! }) : t('{x} a year', { x: realPrice('yearly') })) : t('{x} a month', { x: realPrice('monthly') })}</T>
+                  </View>
+                  {p === 'yearly' && <Pill label={t('Best value')} bg="#FFD166" shadow={false} />}
+                </Pressable>
+              ))
+            )}
+            <Btn label={busy ? t('One moment…') : t('Subscribe to bateekh+')} kind="scan" disabled={busy || !offer(period)} onPress={subscribe} />
+            <Pressable accessibilityRole="button" onPress={doRestore} disabled={busy} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <T v="bodyBold" style={{ textDecorationLine: 'underline' }}>{t('Restore purchases')}</T>
+            </Pressable>
+            <T v="small" style={{ textAlign: 'center', color: colors.muted }}>
+              {t('Payment is charged to your Apple ID. The subscription renews automatically unless you cancel at least 24 hours before the end of the period. Manage or cancel in your App Store settings.')}
+            </T>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
+              <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL).catch(() => {})} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Terms of Use')}</T>
+              </Pressable>
+              <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T v="small" style={{ textDecorationLine: 'underline' }}>{t('Privacy policy')}</T>
+              </Pressable>
+            </View>
+          </>
+        ) : active ? (
           <Card tint={colors.halalBg}>
             <T v="h3">{t('bateekh+ is active (demo)')}</T>
             <T v="small">{t('{plan}, {period}. Started {d}.', { plan: t(active.plan === 'plus' ? 'Plus' : 'Family'), period: t(active.period === 'yearly' ? 'Yearly' : 'Monthly'), d: new Date(active.since).toLocaleDateString() })}</T>

@@ -28,6 +28,7 @@ import { assessmentOf, boycottOf, type ScanRecord } from './scan';
 import { FLAGS } from './flags';
 import { normKey } from './text/normalize';
 import { networkAllowed, setNetworkAllowed } from './net';
+import { configurePurchases, purchasesAvailable, type Active } from './purchases';
 import { flush as flushInsights, logPutBack, logScan, setInsights } from './api/insights';
 import { getDb, type SqlDriver } from './db';
 import { migrateLegacy } from './db/migrateLegacy';
@@ -146,6 +147,13 @@ const initial: Saved = {
 interface Store extends Saved {
   ready: boolean;
   isPro: boolean;
+  /** The App Store subscription, when bateekh+ is bought for real. */
+  sub: Active | null;
+  setSub: (a: Active | null) => void;
+  /** This build takes real payments (RevenueCat key present); otherwise bateekh+ is the demo. */
+  realBilling: boolean;
+  /** bateekh+ is on: a real subscription, or the demo in builds without billing. */
+  hasPlus: boolean;
   level: number;
   levelInto: number;
   levelNeed: number;
@@ -245,6 +253,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<Saved>(initial);
   const [ready, setReady] = useState(false);
   const [isPro, setIsPro] = useState(false);
+  // Real bateekh+ from the App Store (RevenueCat). When the build has no key, the demo stays.
+  const [sub, setSub] = useState<Active | null>(null);
+  useEffect(() => configurePurchases(setSub), []);
+  const realBilling = purchasesAvailable();
+  const demo = realBilling ? null : state.plusDemo;
+  const paid = !!sub || !!demo;
+  // When a real subscription ends (paid -> not paid), do what ending the demo does:
+  // bateekh+-only pals and items go back to the free ones, and Travel mode ends.
+  const wasPaid = useRef(false);
+  useEffect(() => {
+    if (!realBilling) return;
+    if (wasPaid.current && !paid)
+      setState((s) => ({ ...s, ...(s.travel ? endTravel(s) : {}), char: s.char === 'cat' || (s.char === 'lamp' && !isRamadan()) ? 'melon' : s.char, worn: s.worn === 'eid' ? null : s.worn }));
+    wasPaid.current = paid;
+  }, [paid, realBilling]);
   const [notices, setNotices] = useState<string[]>([]);
   // Messages that arrive together (XP, a badge and a challenge after one scan) become one line.
   const burst = useRef<{ msgs: string[]; timer: ReturnType<typeof setTimeout> | null }>({ msgs: [], timer: null });
@@ -461,7 +484,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, state.reminders, state.streak.last, state.streak.count, todayDone]);
   // Daily challenges move forward from what screens report (see activity.ts).
   useEffect(() => onActivity((id) => setState((s) => progressIn(s, id))), []);
-  setSubscription(state.plusDemo ? state.plusDemo.plan : 'free'); // plan rules follow the (demo) subscription
+  setSubscription(sub ? sub.plan : demo ? demo.plan : 'free'); // plan rules follow the subscription (real, or the demo when billing isn't set up)
   setHalalStrictness({ ...DEFAULT_STRICTNESS, ...state.strictness }); // results follow the person's halal settings
   const L = levelInfo(state.xp);
   const currency = state.cur ?? detected;
@@ -471,7 +494,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Store = {
     ...state,
     ready,
-    isPro: isPro || !!state.plusDemo,
+    isPro: isPro || paid,
+    sub,
+    setSub,
+    realBilling,
+    hasPlus: paid,
     level: L.level,
     levelInto: L.into,
     levelNeed: L.need,
@@ -479,8 +506,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     streakNow: liveStreak(state.streak),
     currency,
     // Free plan: 10 different products a month. bateekh+ (demo for now): unlimited.
-    scansLeft: isPro || state.plusDemo ? Infinity : Math.max(0, FREE_SCANS - (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0)),
-    canScan: !!(isPro || state.plusDemo) || (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0) < FREE_SCANS,
+    scansLeft: isPro || paid ? Infinity : Math.max(0, FREE_SCANS - (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0)),
+    canScan: !!(isPro || paid) || (state.scanMonth.month === monthKey() ? state.scanMonth.keys.length : 0) < FREE_SCANS,
     markActive: () => setState((s) => ({ ...s, streak: bumpStreak(s.streak) })),
     keptTotal: state.history.reduce((a, h) => a + (h.kept ?? 0), 0),
     notice: notices[0] ?? null,

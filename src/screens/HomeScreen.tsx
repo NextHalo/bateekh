@@ -66,10 +66,10 @@ export function HomeScreen({ nav }: { nav: Nav }) {
               <T v="bodyBold">{st.streakNow}</T>
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" accessibilityLabel={st.plusDemo ? t('bateekh+ is active') : t('Get bateekh+')} onPress={() => nav.go({ name: 'paywall' })} style={s.plusChip}>
+          <Pressable accessibilityRole="button" accessibilityLabel={st.hasPlus ? t('bateekh+ is active') : t('Get bateekh+')} onPress={() => nav.go({ name: 'paywall' })} style={s.plusChip}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Icon name="star" size={16} />
-              <T v="bodyBold" style={{ fontSize: 14 }}>{st.plusDemo ? 'bateekh+' : t('Get bateekh+')}</T>
+              <T v="bodyBold" style={{ fontSize: 14 }}>{st.hasPlus ? 'bateekh+' : t('Get bateekh+')}</T>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={st.unread ? t('Watched products, {n} new changes', { n: st.unread }) : t('Watched products')} onPress={() => nav.go({ name: 'inbox' })} style={s.round}>

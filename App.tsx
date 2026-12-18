@@ -21,7 +21,6 @@ import { GuideScreen } from './src/screens/GuideScreen';
 import { emitTabReselect, TAB_ROOT, type Nav, type Route, type Tab } from './src/nav';
 import { setHapticsEnabled, tapHaptic } from './src/haptics';
 import { DEMO } from './src/demo';
-import { configurePurchases } from './src/purchases';
 import { FamilyScreen } from './src/screens/FamilyScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -366,7 +365,6 @@ export default function App() {
   // The Claude preview embeds the fonts in its page, so it skips loading them here.
   const [fontsLoaded] = useFonts(DEMO ? {} : { Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_800ExtraBold, BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, BalooBhaijaan2_800ExtraBold });
   useEffect(() => {
-    configurePurchases();
     // Lists on the phone (bundled, imported, personal) load in every build, the demo included.
     refreshBoycott();
     if (DEMO) return;
