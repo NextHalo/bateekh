@@ -1277,6 +1277,7 @@ const R: Record<string, Row> = {
   "Processed cooking ingredient": { ar: "مكوّن طبخ مُصنّع", ur: "پروسیس شدہ پکانے کا جزو", ms: "Bahan masakan diproses", id: "Bahan masak olahan", tr: "İşlenmiş mutfak malzemesi" },
   "Processed food": { ar: "طعام مُصنّع", ur: "پروسیس شدہ غذا", ms: "Makanan diproses", id: "Makanan olahan", tr: "İşlenmiş gıda" },
   "Ultra-processed food": { ar: "طعام فائق التصنيع", ur: "انتہائی پروسیس شدہ غذا", ms: "Makanan ultra-proses", id: "Makanan ultra-olahan", tr: "Ultra işlenmiş gıda" },
+  'Type them': { ar: 'اكتبها', ur: 'ٹائپ کریں', ms: 'Taipkan', id: 'Ketik', tr: 'Yaz' },
 };
 
 export const V2: Record<string, Record<string, string>> = { ar: {}, ur: {}, ms: {}, id: {}, tr: {} };

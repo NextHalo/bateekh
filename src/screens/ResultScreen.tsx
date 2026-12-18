@@ -306,7 +306,10 @@ function HalalCard({ r, h, listed, lens, onRetry, nav, details }: { r: ScanRecor
       {/* The banner above already says this in the original look; only repeat it on the standalone card. */}
       {(!details || h.reasons.length === 0) && <T>{sub}</T>}
       {h.verdict === 'unknown' && h.unsure === 'no-ingredients' && r.kind !== 'demo' && (
-        <Btn small icon="edit" label={t('Add the ingredients')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Btn small icon="camera" label={t('Take a photo')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined, photo: true })} /></View>
+          <View style={{ flex: 1 }}><Btn small kind="secondary" icon="edit" label={t('Type them')} onPress={() => nav.go({ name: 'manual', editId: r.id, barcode: r.barcode ?? undefined })} /></View>
+        </View>
       )}
       {shown.length > 0 && (
         <View style={{ gap: 8 }}>

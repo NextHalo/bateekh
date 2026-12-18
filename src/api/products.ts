@@ -48,6 +48,7 @@ export class ProductNotFound extends Error {
 export const FIELDS = [
   'code', 'product_name', 'product_name_en', 'brands', 'brand_owner', 'quantity', 'lang',
   'ingredients_text', 'ingredients_text_en', 'ingredients_text_ar', 'ingredients_text_fr', 'ingredients_text_ms', 'ingredients_text_id', 'ingredients_text_tr',
+  'ingredients_text_ur', 'ingredients_text_de', 'ingredients_text_es', 'ingredients_text_it', 'ingredients_text_nl', 'ingredients_text_pt',
   'labels_tags', 'countries_tags', 'states_tags', 'image_front_small_url', 'categories_tags', 'product_type',
   'nutriscore_grade', 'nova_group', 'allergens_tags', 'traces_tags', 'additives_tags', 'ingredients_analysis_tags', 'manufacturing_places', 'origins',
 ].join(',');
@@ -83,8 +84,11 @@ interface Cached {
 export function productFromOff(barcode: string, p: Record<string, any>, retrievedAt: number, stale: boolean, source: OpenSource = SOURCES[0]): Product {
   const lang: string | null = typeof p.lang === 'string' ? p.lang : null;
   const langText = lang ? p[`ingredients_text_${lang}`] : null;
-  const text: string = langText || p.ingredients_text || p.ingredients_text_en || '';
-  const textLang = langText ? lang : p.ingredients_text ? lang : p.ingredients_text_en ? 'en' : null;
+  // Many records only have the list in another language than the record's main one
+  // (a French list on an English record, an English list on an Arabic one): use whichever exists.
+  const other = otherLanguageText(p);
+  const text: string = langText || p.ingredients_text || p.ingredients_text_en || other?.text || '';
+  const textLang = langText ? lang : p.ingredients_text ? lang : p.ingredients_text_en ? 'en' : other?.lang ?? null;
   const countries: string[] = Array.isArray(p.countries_tags) ? p.countries_tags : [];
   const ingredients = parseIngredientText(text, { language: textLang, source: 'off-text', retrievedAt, market: countries[0] ?? null });
   // Open Food Facts' own "to be completed" flag means the ingredient list may be partial.
@@ -112,6 +116,17 @@ export function productFromOff(barcode: string, p: Record<string, any>, retrieve
     source: { name: source.name, url: `https://${source.host}/product/${barcode}`, retrievedAt, stale },
     health: source.id === 'off' ? healthFromOff(p) : null,
   };
+}
+
+/** The longest ingredient list in any language the record has, when the usual ones are empty. */
+function otherLanguageText(p: Record<string, any>): { text: string; lang: string } | null {
+  let best: { text: string; lang: string } | null = null;
+  for (const k of Object.keys(p)) {
+    const m = /^ingredients_text_([a-z]{2})$/.exec(k);
+    const v = p[k];
+    if (m && typeof v === 'string' && v.trim() && (!best || v.length > best.text.length)) best = { text: v, lang: m[1] };
+  }
+  return best;
 }
 
 async function readCache(barcode: string): Promise<Cached | null> {

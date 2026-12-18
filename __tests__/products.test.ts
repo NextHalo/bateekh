@@ -90,3 +90,14 @@ describe('beauty and household products', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
+
+test('uses an ingredient list in another language when the main ones are empty', () => {
+  const p = productFromOff('3000000000001', { product_name: 'Gum', lang: 'en', ingredients_text: '', ingredients_text_fr: 'édulcorants (sorbitol, maltitol), gomme base, arômes' }, 0, false);
+  expect(p.ingredients.nodes.length).toBeGreaterThan(0);
+  expect(p.ingredients.language).toBe('fr');
+});
+
+test('still says there is no list when no language has one', () => {
+  const p = productFromOff('3000000000002', { product_name: 'Granola', lang: 'ar' }, 0, false);
+  expect(p.ingredients.nodes.length).toBe(0);
+});
