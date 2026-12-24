@@ -15,3 +15,26 @@ test('no entitlement means no bateekh+', () => {
 test('builds without a RevenueCat key stay on the demo', () => {
   expect(purchasesAvailable()).toBe(false);
 });
+
+describe('the free demo subscription', () => {
+  const g = globalThis as { __DEV__?: boolean };
+  const was = g.__DEV__;
+  const env = process.env.EXPO_PUBLIC_DEMO;
+  afterEach(() => { g.__DEV__ = was; process.env.EXPO_PUBLIC_DEMO = env; });
+
+  test('is never offered in a store or TestFlight build', () => {
+    const { demoSubscriptionAllowed } = require('../src/purchases');
+    g.__DEV__ = false;
+    delete process.env.EXPO_PUBLIC_DEMO;
+    expect(demoSubscriptionAllowed()).toBe(false);
+  });
+
+  test('stays in development and the web preview', () => {
+    const { demoSubscriptionAllowed } = require('../src/purchases');
+    g.__DEV__ = true;
+    expect(demoSubscriptionAllowed()).toBe(true);
+    g.__DEV__ = false;
+    process.env.EXPO_PUBLIC_DEMO = '1';
+    expect(demoSubscriptionAllowed()).toBe(true);
+  });
+});

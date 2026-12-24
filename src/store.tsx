@@ -31,7 +31,7 @@ import { networkAllowed, setNetworkAllowed } from './net';
 import { newSeed } from './words';
 import { roughly, syncWidget } from './widget';
 import { roughArea } from './location';
-import { configurePurchases, purchasesAvailable, type Active } from './purchases';
+import { configurePurchases, demoSubscriptionAllowed, purchasesAvailable, type Active } from './purchases';
 import { flush as flushInsights, logPutBack, logScan, setInsights } from './api/insights';
 import { getDb, type SqlDriver } from './db';
 import { migrateLegacy } from './db/migrateLegacy';
@@ -272,7 +272,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [sub, setSub] = useState<Active | null>(null);
   useEffect(() => configurePurchases(setSub), []);
   const realBilling = purchasesAvailable();
-  const demo = realBilling ? null : state.plusDemo;
+  const demo = realBilling || !demoSubscriptionAllowed() ? null : state.plusDemo;
   const paid = !!sub || !!demo;
   // When a real subscription ends (paid -> not paid), do what ending the demo does:
   // bateekh+-only pals and items go back to the free ones, and Travel mode ends.
@@ -665,7 +665,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     startTravel: (dest, days) => setState((s) => ({ ...s, ...startTravel(s, dest, days, Date.now()) })),
     endTravel: () => setState((s) => ({ ...s, ...endTravel(s) })),
     // Returns the months that are new, so the game can celebrate them once.
-    startPlusDemo: (plan, period) => setState((s) => ({ ...s, plusDemo: { plan, period, since: Date.now() } })),
+    startPlusDemo: (plan, period) => { if (demoSubscriptionAllowed()) setState((s) => ({ ...s, plusDemo: { plan, period, since: Date.now() } })); },
     endPlusDemo: () => setState((s) => ({ ...s, ...(s.travel ? endTravel(s) : {}), plusDemo: null, char: s.char === 'cat' || (s.char === 'lamp' && !isRamadan()) ? 'melon' : s.char, worn: s.worn === 'eid' ? null : s.worn })),
     addGameWins: (months) => {
       const fresh = months.filter((m) => /^\d{4}-\d{2}$/.test(m) && !state.gameWins.includes(m));

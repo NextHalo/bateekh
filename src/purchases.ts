@@ -35,6 +35,11 @@ export interface Offer {
 }
 
 /** True only in a real phone build that has a RevenueCat key. */
+/**
+ * The free "demo subscription" only exists in development and the web preview. A store or
+ * TestFlight build without a RevenueCat key must not hand out bateekh+ for free.
+ */
+export const demoSubscriptionAllowed = () => (typeof __DEV__ !== 'undefined' && __DEV__) || process.env.EXPO_PUBLIC_DEMO === '1';
 export const purchasesAvailable = () => !!KEY && /^(appl|goog)_[A-Za-z0-9]{10,}$/.test(KEY) && Platform.OS !== 'web';
 
 let configured = false;

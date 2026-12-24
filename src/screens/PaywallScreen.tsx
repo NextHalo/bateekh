@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { PRIVACY_URL } from '../config';
-import { buy, loadOffers, manageSubscription, restore, TERMS_URL, type Offer } from '../purchases';
+import { buy, demoSubscriptionAllowed, loadOffers, manageSubscription, restore, TERMS_URL, type Offer } from '../purchases';
 import { Pal } from '../components/Pal';
 import { Btn, Card, chunky, Pill, PlusMark, RoundBtn, Screen, T } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -209,8 +209,14 @@ export function PaywallScreen({ nav, reason }: { nav: Nav; reason?: string }) {
                 {p === 'yearly' && <Pill label={plan === 'plus' ? t('Most popular · save {n}%', { n: save }) : t('Save {n}%', { n: save })} bg="#FFD166" shadow={false} />}
               </Pressable>
             ))}
-            <Btn label={t('Subscribe to bateekh+')} kind="scan" onPress={() => setCheckout(true)} />
-            <T v="small" style={{ textAlign: 'center', color: colors.muted }}>{t('Demo: these are example prices. This version of bateekh can’t take payments, so nothing is charged.')}</T>
+            {demoSubscriptionAllowed() ? (
+              <>
+                <Btn label={t('Subscribe to bateekh+')} kind="scan" onPress={() => setCheckout(true)} />
+                <T v="small" style={{ textAlign: 'center', color: colors.muted }}>{t('Demo: these are example prices. This version of bateekh can’t take payments, so nothing is charged.')}</T>
+              </>
+            ) : (
+              <T v="bodyBold" style={{ textAlign: 'center' }}>{t('bateekh+ is coming soon to this version of the app.')}</T>
+            )}
           </>
         )}
 

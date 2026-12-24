@@ -45,6 +45,8 @@ export function AvoidScreen({ nav }: { nav: Nav }) {
       const a = res.assets[0];
       if ((a.size ?? 0) > 5_000_000) return setMsg(t(IMPORT_ERRORS['too-big']));
       const text = a.file ? await a.file.text() : await (await fetch(a.uri)).text();
+      // Some file providers don't report a size: check what was actually read too.
+      if (text.length > 5_000_000) return setMsg(t(IMPORT_ERRORS['too-big']));
       const r = await importList(text);
       if (!r.ok) return setMsg(t(IMPORT_ERRORS[r.error ?? ''] ?? 'Couldn’t read that file.'));
       setInfo(listsInfo());

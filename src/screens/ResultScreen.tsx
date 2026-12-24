@@ -37,7 +37,8 @@ const STATE_LOOK = {
 } as const;
 
 const openWeb = (u: string | null | undefined) => {
-  if (u && /^https?:\/\//i.test(u)) Linking.openURL(u).catch(() => {});
+  // Links come from outside data: only web links, and always over HTTPS.
+  if (u && /^https?:\/\//i.test(u)) Linking.openURL(u.replace(/^http:\/\//i, 'https://')).catch(() => {});
 };
 /** Drop tracking and cache-view bits some list links carry (e.g. "?cf-view"), which some sites refuse. */
 export const cleanSource = (u: string): string => {
