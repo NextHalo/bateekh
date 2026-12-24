@@ -81,7 +81,8 @@
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "scheme": "bateekh",
     "extra": {

@@ -41,7 +41,7 @@ Don't repeat words already in the name or subtitle if you need room. Apple index
 > • Watch products and get told when a recipe or verdict changes.
 >
 > YOUR PAL
-> Level up, unlock pals and outfits, keep a streak and finish three new challenges every day. Play Catch the Halal and win the month's one-of-a-kind golden pal.
+> Level up, unlock pals and outfits, keep a streak and finish three new challenges every day. Play Bateekh Dash, a 3D runner through the old city, to earn XP for your pal.
 >
 > PRIVATE BY DESIGN
 > No account needed. Your scans, pantry and pal stay on your phone. bateekh only goes online to look up a product, and you can switch that off.
@@ -92,14 +92,14 @@ Required: **6.9" iPhone** (1320 × 2868). iPad **13"** (2064 × 2752) only if iP
 3. **Home** with your pal, Today's challenges and Your week. Caption: "A pal that grows as you scan"
 4. **Travel mode** in Japan with label words. Caption: "Travelling? Read labels in 35+ countries"
 5. **Ingredient guide**, E-numbers tab. Caption: "Every E-number, offline"
-6. **Catch the Halal** leaderboard. Caption: "Play, and win the month's golden pal"
+6. **Bateekh Dash**. Caption: "Run, collect slices, level up your pal"
 7. **Share card** (Story size). Caption: "Share what you find"
 
 Capture them from a TestFlight build on a real iPhone, not from the web preview. Fonts and the camera differ in the preview.
 
 ## Review notes (for Apple)
 
-> No sign-in is needed. To test, tap "Scan for halal" and scan any food barcode, or type 3017620422003 in the barcode field. Travel mode and receipts are part of bateekh+. [Explain how the reviewer unlocks them: real IAP sandbox, or say they're unlocked for review.] Every name on the Catch the Halal leaderboard has a Report option.
+> No sign-in is needed. To test, tap "Scan for halal" and scan any food barcode, or type 3017620422003 in the barcode field. Travel mode and receipts are part of bateekh+. [Explain how the reviewer unlocks them: real IAP sandbox, or say they're unlocked for review.]
 
 ## Still to do (owner)
 

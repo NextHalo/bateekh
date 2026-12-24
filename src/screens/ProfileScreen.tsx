@@ -3,6 +3,7 @@ import { APPEARANCE_KEY, type Appearance } from '../theme';
 import * as WebBrowser from 'expo-web-browser';
 import { PRIVACY_URL, SUPPORT_URL } from '../config';
 import * as Game from '../catch/board';
+import { forgetDash } from '../dash';
 import { remindersSupported } from '../reminders';
 import { forgetInsights } from '../api/insights';
 import { unsubscribe } from '../api/updates';
@@ -356,6 +357,7 @@ export function DataScreen({ nav }: { nav: Nav }) {
       }
       await Game.clearLocal();
     } catch {}
+    await forgetDash();
     // Also remove the email sign-up and this phone's anonymous scan data from bateekh's server.
     if (!(await unsubscribe())) leftBoard = false;
     if (!(await forgetInsights())) leftBoard = false;
@@ -378,7 +380,7 @@ export function DataScreen({ nav }: { nav: Nav }) {
         </Card>
         <Card>
           <T v="h3">{t('Delete everything')}</T>
-          <T v="small">{t('Removes all scans, pantry items, lists, receipts, imported lists, searches and settings from this phone, and your name and scores from the Catch the Halal leaderboard. Your pal starts again. This can’t be undone.')}</T>
+          <T v="small">{t('Removes all scans, pantry items, lists, receipts, imported lists, searches, settings and Bateekh Dash progress from this phone, and your name and scores from the game leaderboard if you joined it. Your pal starts again. This can’t be undone.')}</T>
           {confirming ? (
             <View style={{ gap: 8 }}>
               <T v="bodyBold" style={{ color: colors.haramText }}>{t('Are you sure? This can’t be undone.')}</T>

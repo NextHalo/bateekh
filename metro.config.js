@@ -6,6 +6,8 @@ const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
+// Bateekh Dash ships as one offline web page (assets/dash/dash.html).
+config.resolver.assetExts.push('html');
 const include = process.env.BATEEKH_INCLUDE_RESTRICTED_DATA === '1';
 const stub = path.resolve(__dirname, 'src/data/restricted-stub.json');
 const upstream = config.resolver.resolveRequest;

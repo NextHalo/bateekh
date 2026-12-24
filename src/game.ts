@@ -54,7 +54,7 @@ export const CHARS: Char[] = [
   { id: 'lamp', name: 'Fanoos', kind: 'Ramadan lantern', lv: 99, season: 'ramadan', about: 'Glows during Ramadan. Free for everyone in Ramadan, or with bateekh+.' },
   { id: 'cat', name: 'Qamar', kind: 'moon cat', lv: 99, plus: true, about: 'A sleepy cat with a crescent moon. bateekh+ only.' },
 ];
-/** Catch the Halal: the month's #1 player gets that month's 1-of-1 golden pal ("champ-YYYY-MM"). */
+/** Golden pals won on the old monthly game leaderboard ("champ-YYYY-MM"). Kept so winners keep them. */
 export function championChar(id: string): Char {
   const [y, m] = id.slice(6).split('-').map(Number);
   let month = id.slice(6);
@@ -174,9 +174,9 @@ export const CHALLENGES: Challenge[] = [
   { id: 'owner1', text: 'Find out who owns a brand', goal: 1, kind: 'learn' },
   { id: 'explore1', text: 'Search for a brand or ingredient', goal: 1, kind: 'learn' },
   { id: 'ask1', text: 'Ask bateekh a question', goal: 1, kind: 'learn' },
-  { id: 'game1', text: 'Play a round of Catch the Halal', goal: 1, kind: 'play' },
-  { id: 'game200', text: 'Score 200 or more in Catch the Halal', goal: 1, kind: 'play' },
-  { id: 'game3', text: 'Play Catch the Halal 3 times', goal: 3, kind: 'play' },
+  { id: 'game1', text: 'Play a run of Bateekh Dash', goal: 1, kind: 'play' },
+  { id: 'game200', text: 'Run 300 m in one Bateekh Dash run', goal: 1, kind: 'play' },
+  { id: 'game3', text: 'Play Bateekh Dash 3 times', goal: 3, kind: 'play' },
   { id: 'pal1', text: 'Visit your pal', goal: 1, kind: 'play' },
   { id: 'pantry1', text: 'Save a product to your pantry', goal: 1, kind: 'organise' },
   { id: 'list1', text: 'Add something to a shopping list', goal: 1, kind: 'organise' },

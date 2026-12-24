@@ -4,7 +4,7 @@ import { gate } from '../gate';
 // Home: one clear job, scanning, with what needs your attention right under it. Pal progress,
 // challenges and impact come after shopping tasks. Empty sections are hidden.
 import React, { useMemo, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { lists as allLists, listPantry } from '../db/repo';
 import { niceError } from '../errors';
 import { scanBarcode, scanSample } from '../scan';
@@ -17,12 +17,14 @@ import { formatMoney } from '../money';
 import { CommunityPutBack } from '../components/CommunityPutBack';
 import { current } from '../words';
 import { marketName } from '../markets';
-import { MysteryPal } from '../catch/Mystery';
 import type { Nav } from '../nav';
 import { scansResetOn, useStore } from '../store';
 import { colors } from '../theme';
 import { ScanRow } from './HistoryScreen';
 import { t } from '../i18n';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const DASH_THUMB = require('../../assets/dash/thumb.png');
 
 export function homeMood(st: ReturnType<typeof useStore>): Mood {
   const last = st.history[0]?.at ?? 0;
@@ -103,12 +105,12 @@ export function HomeScreen({ nav }: { nav: Nav }) {
         <View style={{ flex: 1 }}><Btn label={t('Ask')} icon="chat" kind="secondary" small onPress={() => nav.go({ name: 'ask' })} /></View>
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'game' })}>
+      <Pressable accessibilityRole="button" onPress={() => nav.go({ name: 'dash' })}>
         <Card tint={colors.goldBg} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <MysteryPal size={44} label={t('This month’s 1-of-1 golden pal')} />
+          <Image source={DASH_THUMB} style={{ width: 48, height: 48, borderRadius: 12 }} accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
-            <T v="bodyBold">{t('Catch the Halal')}</T>
-            <T v="small">{t('Play, earn XP, and win this month’s 1-of-1 golden pal')}</T>
+            <T v="bodyBold">{t('Bateekh Dash')}</T>
+            <T v="small">{t('Run through the old city, collect slices and earn XP for your pal')}</T>
           </View>
           <Icon name="chevron" size={18} color={colors.muted} />
         </Card>

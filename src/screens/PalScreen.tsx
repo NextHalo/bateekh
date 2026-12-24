@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Pal } from '../components/Pal';
 import { Btn, Card, Header, Screen, T } from '../components/ui';
-import { MysteryPal } from '../catch/Mystery';
 import { BADGES, championChar, charById, CHARS, EVOLVE, EXCL, isRamadan, ITEMS, xpFor, type Char } from '../game';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { homeMood } from './HomeScreen';
 import { t } from '../i18n';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const DASH_THUMB = require('../../assets/dash/thumb.png');
 
 export function PalScreen({ nav }: { nav: Nav }) {
   const st = useStore();
@@ -33,11 +35,11 @@ export function PalScreen({ nav }: { nav: Nav }) {
       </Card>
 
       <Card tint={colors.soft} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <MysteryPal size={60} label={t('This month’s 1-of-1 golden pal')} />
+        <Image source={DASH_THUMB} style={{ width: 64, height: 64, borderRadius: 14 }} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, gap: 6 }}>
-          <T v="bodyBold">{t('Catch the Halal')}</T>
-          <T v="small">{t('Catch halal food, earn XP for your pal, and finish #1 this month to win a 1-of-1 golden pal.')}</T>
-          <Btn label={t('Play')} icon="bolt" small onPress={() => nav.go({ name: 'game' })} />
+          <T v="bodyBold">{t('Bateekh Dash')}</T>
+          <T v="small">{t('Run through the old city, collect slices and earn XP for your pal')}</T>
+          <Btn label={t('Play')} icon="bolt" small onPress={() => nav.go({ name: 'dash' })} />
         </View>
       </Card>
 

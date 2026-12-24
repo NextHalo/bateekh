@@ -4,3 +4,6 @@ global.fetch = jest.fn(() => Promise.reject(new Error('Network disabled in tests
 
 // RevenueCat's native SDK isn't available in tests; builds without a key never call it.
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: {} }));
+
+// react-native-webview has native parts; tests never render the game page.
+jest.mock('react-native-webview', () => ({ WebView: () => null }));

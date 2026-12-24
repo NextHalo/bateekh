@@ -39,7 +39,7 @@ export type Route =
   | { name: 'travel' }
   | { name: 'drafts' }
   | { name: 'draft'; id?: string; scanId?: string }
-  | { name: 'game' }
+  | { name: 'dash' }
   | { name: 'recap' }
   | { name: 'guide' }
   | { name: 'updates' }
