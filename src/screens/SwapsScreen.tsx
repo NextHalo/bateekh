@@ -80,7 +80,7 @@ export function SwapsScreen({ nav, id }: { nav: Nav; id: string }) {
     [original?.id, pool, prices, seen, st.avoidAll.length, st.preferCertified],
   );
   if (!original || !rec) return <View style={{ flex: 1 }}><Header onBack={nav.back} /><Screen><T>{t('This scan is no longer saved.')}</T></Screen></View>;
-  const tag = [...(original.categoryTags ?? [])].reverse()[0] ?? null;
+  const tag = original.categoryTags?.at(-1) ?? null;
   const maxCompare = limits().compareProducts;
 
   async function findMore() {

@@ -123,7 +123,7 @@ export function AskScreen({ nav, id, ids }: { nav: Nav; id?: string; ids?: strin
   }
 
   const ctxLabel = compare.length > 1 ? t('Comparing {n} products', { n: compare.length }) : product ? product.name : null;
-  const last = [...msgs].reverse().find((m) => m.role === 'bateekh');
+  const last = msgs.findLast((m) => m.role === 'bateekh');
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

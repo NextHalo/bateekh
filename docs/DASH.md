@@ -15,3 +15,8 @@ To update it to a new Dash version:
 4. Run the tests (`__tests__/dash.test.ts` checks the message rules).
 
 Ranked play needs the hosted Dash, its server and accounts (the 8.7 app patch). Not in this build.
+
+Modern-code pass (24 Dec): in the Dash source, `src/ui.js` (clearNotices) and `src/competeui.js`
+(rankedStatus) clear elements with `replaceChildren()` instead of `innerHTML = ''`. `toSorted()` and
+`structuredClone()` were NOT used: the app supports iOS 15.1, whose WebView lacks them (iOS 16 and
+15.4). If the app's minimum iOS goes up to 16, those can be switched too.

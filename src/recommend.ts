@@ -78,7 +78,7 @@ const ingredientSet = (r: ScanRecord) => new Set((r.list ? leaves(r.list.nodes).
 export function sameKind(a: ScanRecord, b: ScanRecord): { ok: boolean; shared: string | null; sim: number | null } {
   const ta = specific(a.categoryTags);
   const tb = specific(b.categoryTags);
-  const shared = [...ta].reverse().find((t) => tb.includes(t)) ?? null;
+  const shared = ta.findLast((t) => tb.includes(t)) ?? null;
   if (ta.length && tb.length) return { ok: !!shared, shared, sim: jaccard(new Set(ta), new Set(tb)) };
   // Without tags (typed or older records), only a matching named category counts, never "other".
   const ok = !!a.category && a.category !== 'other' && a.category === b.category;
