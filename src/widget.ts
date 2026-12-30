@@ -3,6 +3,12 @@
 import { Platform } from 'react-native';
 
 export const APP_GROUP = 'group.com.getbateekh.app';
+/**
+ * The widget is switched off until its Apple signing is set up (docs/WIDGET.md). To bring it back:
+ * set this to true, add "@bacons/apple-targets" to the plugins in app.json and the App Group to
+ * ios.entitlements.
+ */
+export const WIDGET_ON = false;
 
 let storage: { set: (k: string, v: string | number | undefined) => void } | null | undefined;
 let reload: (() => void) | null = null;
@@ -10,7 +16,7 @@ let reload: (() => void) | null = null;
 function store() {
   if (storage !== undefined) return storage;
   storage = null;
-  if (Platform.OS !== 'ios') return storage;
+  if (Platform.OS !== 'ios' || !WIDGET_ON) return storage;
   try {
     const { ExtensionStorage } = require('@bacons/apple-targets');
     storage = new ExtensionStorage(APP_GROUP);

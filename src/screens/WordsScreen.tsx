@@ -7,6 +7,7 @@ import { Pal } from '../components/Pal';
 import { Btn, Card, Header, Row, Screen, T } from '../components/ui';
 import { t } from '../i18n';
 import { roughArea } from '../location';
+import { WIDGET_ON } from '../widget';
 import type { Nav } from '../nav';
 import { useStore } from '../store';
 import { colors } from '../theme';
@@ -120,6 +121,8 @@ export function WordsScreen({ nav, id, rain }: { nav: Nav; id?: string; rain?: b
           </>
         )}
 
+        {WIDGET_ON && (
+          <>
         <T v="label">{t('Rain reminders')}</T>
         <Card style={{ padding: 0, gap: 0 }}>
           <Row icon="bell" title={t('Show the rain dua when it rains')} detail={asking ? t('One moment…') : undefined} toggle={{ value: st.rainOn, onChange: () => void toggleRain() }} />
@@ -142,6 +145,8 @@ export function WordsScreen({ nav, id, rain }: { nav: Nav; id?: string; rain?: b
               <T>{t('2. Tap Edit, then Add Widget, and search for bateekh.')}</T>
               <T>{t('3. Pick small or medium and tap Add Widget. For the Lock Screen, touch and hold it, tap Customise, then add bateekh under the clock.')}</T>
             </Card>
+          </>
+        )}
           </>
         )}
       </Screen>

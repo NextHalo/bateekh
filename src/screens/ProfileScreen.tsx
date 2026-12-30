@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { PRIVACY_URL, SUPPORT_URL } from '../config';
 import * as Game from '../catch/board';
 import { forgetDash } from '../dash';
+import { WIDGET_ON } from '../widget';
 import { remindersSupported } from '../reminders';
 import { forgetInsights } from '../api/insights';
 import { unsubscribe } from '../api/updates';
@@ -170,7 +171,7 @@ export function ProfileScreen({ nav }: { nav: Nav }) {
 
       <T v="label">{t('Stay in touch')}</T>
       <Card style={{ padding: 0, gap: 0 }}>
-        <Row icon="heart" title={t('Words from your pal')} detail={t('Widget, kept words and rain reminders')} onPress={() => nav.go({ name: 'words' })} />
+        <Row icon="heart" title={t('Words from your pal')} detail={WIDGET_ON ? t('Widget, kept words and rain reminders') : undefined} onPress={() => nav.go({ name: 'words' })} />
         <Divider />
         <Row icon="mail" title={t('Get updates from bateekh')} detail={st.updates ? st.updates.email : t('News and offers by email')} onPress={() => nav.go({ name: 'updates' })} />
       </Card>
