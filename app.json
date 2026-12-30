@@ -78,7 +78,24 @@
       ],
       "expo-asset",
       "expo-sharing",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "extraPods": [
+              {
+                "name": "RevenueCat",
+                "podspec": "https://raw.githubusercontent.com/RevenueCat/purchases-ios/5.106.0/RevenueCat.podspec"
+              },
+              {
+                "name": "PurchasesHybridCommon",
+                "podspec": "https://raw.githubusercontent.com/RevenueCat/purchases-hybrid-common/21.3.0/PurchasesHybridCommon.podspec"
+              }
+            ]
+          }
+        }
+      ]
     ],
     "scheme": "bateekh",
     "extra": {
