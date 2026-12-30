@@ -10,6 +10,10 @@ jobs:
   build_ios:
     name: Build iOS app
     type: build
+    # App Group and WeatherKit are switched on by hand in the Apple developer site;
+    # Expo's automatic capability changes fail on the widget, so they are turned off.
+    env:
+      EXPO_NO_CAPABILITY_SYNC: '1'
     params:
       platform: ios
       profile: production
