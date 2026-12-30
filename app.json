@@ -76,7 +76,9 @@
           "locationAlwaysPermission": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing",
+      "expo-sqlite"
     ],
     "scheme": "bateekh",
     "extra": {
